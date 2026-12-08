@@ -5,7 +5,7 @@ Letzte Aktualisierung: 08.12.2026
 | Phase | Status |
 |---|---|
 | 0 Planung und Architektur | abgeschlossen |
-| 1 Grundgerüst und Sicherheit | **umgesetzt, Abnahme auf dem iPhone ausstehend** (benötigt Hosting, E-04) |
+| 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
 | 2–10 | nicht begonnen |
 
 ## Entscheidungen
@@ -37,5 +37,4 @@ Letzte Aktualisierung: 08.12.2026
 
 ## Nächste Schritte
 1. Diagnose erneut laufen lassen (Version 0.1.1). E-05 entschieden: Vollverschlüsselung als erstes Arbeitspaket von Phase 2.
-2. Abnahme Phase 1 durch den Auftraggeber.
-3. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).
+2. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).
