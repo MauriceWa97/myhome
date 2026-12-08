@@ -2,6 +2,21 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.2.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.0
+
+### Sicherheit
+- Vollverschlüsselung der Datenbank (E-05): Die Datenbank wird nur noch verschlüsselt gespeichert (AES-256-GCM, zwei Slots gegen Abbruch beim Schreiben). Ohne Entsperren ist keine Datenbank geöffnet; Sperren schließt sie.
+- Sicherungskopien vor Migration, Update und Wiederherstellung sind jetzt verschlüsselt.
+- Schlüsselbund liegt in einer eigenen Datei (nur umschlossene Schlüssel).
+
+### Geändert
+- Bestehende Daten aus 0.1 werden beim ersten Entsperren automatisch übernommen; die alten unverschlüsselten Dateien und Sicherungskopien werden danach gelöscht.
+- Wiederherstellung eines Backups einer anderen Einrichtung stellt Passphrase und Wiederherstellungsschlüssel auf die des Backups um.
+- Technik-Diagnose misst „Verschlüsselte Speicherung“; der Face-ID-Test öffnet die Datenbank nicht erneut.
+
+### Behoben
+- Dateiauswahl (Backup prüfen/wiederherstellen) ist robuster: Eingabefeld wird im Dokument verankert.
+
 ## [0.1.1] – 2026-12-08
 
 ### Behoben

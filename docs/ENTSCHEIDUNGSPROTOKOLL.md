@@ -38,7 +38,10 @@ VFS `opfs-sahpool` im Web-Worker: benötigt keine COOP/COEP-Header (Hosting auf 
 ### ADR-009 Schlüsselhierarchie – UMGESETZT 08.12.2026
 Hauptgeheimnis 32 Byte; umschlossen (AES-256-GCM) mit Argon2id(Passphrase, 64 MiB/3/1), HKDF(Wiederherstellungsschlüssel) und HKDF(Passkey-PRF). Im Speicher nur nicht exportierbare, per HKDF abgeleitete Schlüssel. Backups enthalten nur Passphrase- und Wiederherstellungs-Umschläge.
 
-### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – VORLÄUFIG, wird in Phase 2 durch Vollverschlüsselung ersetzt (Entscheidung 08.12.2026)
+### ADR-011 Vollverschlüsselung der Datenbankdatei (E-05) – UMGESETZT in 0.2.0 (08.12.2026)
+In-Memory-SQLite im Worker; nach jeder Änderung Export → AES-256-GCM (Schlüssel per HKDF `myhome/db/v1`) → einer von zwei Slots im OPFS. Schlüsselbund in eigener Datei. Begründung: keine zusätzliche Krypto-Bibliothek nötig (nur WebCrypto), keine Klartextdatei auf dem Gerät, robuste Wiederherstellung durch zwei Slots. Nachteil: Speicheraufwand wächst mit der Datenbankgröße; Wechsel auf seitenweise Verschlüsselung bei Bedarf. Details: SICHERHEITSKONZEPT.md §2.
+
+### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – ABGELÖST durch ADR-011
 Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Speicher (iOS-Datenschutz), App-Sperre, Backups und künftige Dokumente verschlüsselt, sensible Felder per `sealString`. Endgültige Entscheidung nach Diagnosebericht.
 
 ## Offene Entscheidungen

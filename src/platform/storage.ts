@@ -19,21 +19,6 @@ export function isStandalone(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
 
-/** Legt eine lokale Sicherungskopie im privaten Dateisystem (OPFS) ab. */
-export async function writeLocalSnapshot(name: string, bytes: Uint8Array): Promise<boolean> {
-  try {
-    const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle('snapshots', { create: true });
-    const fh = await dir.getFileHandle(name, { create: true });
-    const w = await (fh as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
-    await w.write(bytes as BufferSource);
-    await w.close();
-    return true;
-  } catch {
-    return false; // Safari unterstützt createWritable erst in neueren Versionen
-  }
-}
-
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1).replace('.', ',')} KB`;

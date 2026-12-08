@@ -7,7 +7,8 @@ export interface Statement {
 
 export interface DatabaseInfo {
   sqliteVersion: string;
-  vfs: 'opfs-sahpool' | 'memory';
+  /** 'opfs-verschluesselt': im Speicher, verschlüsselt in OPFS abgelegt. */
+  vfs: 'opfs-verschluesselt' | 'memory';
   persistent: boolean;
   filename: string;
 }

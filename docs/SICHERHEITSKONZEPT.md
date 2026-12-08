@@ -28,7 +28,16 @@ Backup-Schlüssel – abgeleitet aus DEK per HKDF (Kontext "backup-v1")
 - Klartext-DEK liegt nur im Arbeitsspeicher, solange die App entsperrt ist; als nicht exportierbarer `CryptoKey`, wo möglich.
 - Passphrase-Ableitung: Argon2id (m ≥ 64 MiB, t ≥ 3, p = 1) [Parameter auf iPhone in Phase 1 messen]; Fallback PBKDF2-SHA-256 ≥ 600.000 Iterationen.
 - Jede Verschlüsselung mit zufälligem 96-Bit-Nonce; Zuordnungsdaten (Datensatz-ID, Version) als Additional Authenticated Data.
-- **Offene Entscheidung E-05:** Vollverschlüsselung der SQLite-Datei (SQLite3MultipleCiphers-WASM) oder feldweise Verschlüsselung sensibler Felder + Verlass auf iOS-Datenschutz. Empfehlung: Spike in Phase 1, bevorzugt Vollverschlüsselung, falls Leistung auf iPhone ausreicht.
+- **E-05 umgesetzt (Version 0.2.0, [BESTÄTIGT]): Vollverschlüsselung der Datenbankdatei.**
+  - Die SQLite-Datenbank liegt nur im Arbeitsspeicher des Datenbank-Workers. Nach jeder Änderung wird sie exportiert, mit AES-256-GCM verschlüsselt und im privaten Dateisystem (OPFS, Ordner `myhome/`) gespeichert. Eine unverschlüsselte Datenbankdatei wird nie geschrieben.
+  - Datenbankschlüssel: HKDF-SHA-256 aus dem Hauptgeheimnis, Kontext `myhome/db/v1`, nicht exportierbar. Er existiert nur, solange die App entsperrt ist; beim Sperren wird die Datenbank geschlossen.
+  - Dateiformat: `MYHOMEDB` | Version | Generation (u64) | Nonce + Chiffrat. Zusatzdaten (AAD) binden Datenraum und Generation; vertauschte oder manipulierte Dateien werden abgelehnt.
+  - Zwei abwechselnd beschriebene Slots je Datenraum (`produktiv.a/b.db.enc`, `simulation.a/b.db.enc`). Bricht ein Schreibvorgang ab, bleibt der vorherige Stand lesbar. Sind Dateien vorhanden, aber keine entschlüsselbar, startet die App nicht mit leerer Datenbank, sondern meldet einen Fehler (kein stiller Datenverlust).
+  - Sicherungskopien (vor Migration, vor Update, vor Wiederherstellung) werden ebenso verschlüsselt (`myhome/snapshots/`).
+  - Schlüsselbund (nur umschlossene Geheimnisse) liegt in `myhome/keyring.json`, zusätzlich als Kopie im lokalen Speicher der App.
+  - Übernahme aus Version 0.1: Beim ersten Entsperren werden die unverschlüsselten Altdateien übernommen, verschlüsselt gespeichert und anschließend samt alter Klartext-Sicherungskopien gelöscht.
+  - Wiederherstellung eines Backups einer anderen Einrichtung: Schlüsselbund und Datenbankschlüssel werden auf die des Backups umgestellt; der alte Schlüsselbund bleibt neben der Sicherungskopie erhalten, damit diese lesbar bleibt. Restrisiko: Abbruch genau zwischen Schlüsselwechsel der Datenbank und Speichern des neuen Schlüsselbunds (wenige Millisekunden) → Wiederherstellung dann erneut aus dem Backup.
+  - Leistung: Jeder Speichervorgang verschlüsselt die ganze Datenbank. Bei kleinen Datenbanken (wenige MB) unkritisch; Messwert in der Technik-Diagnose („Verschlüsselte Speicherung“). Wird die Datenbank groß (z. B. > 20 MB), wird auf seitenweise Verschlüsselung (SQLite3MultipleCiphers) umgestellt [OFFEN, nur bei Bedarf].
 
 ## 3. Authentifizierung und App-Sperre
 - Erststart: Master-Passphrase festlegen (≥ 12 Zeichen oder 5 Wörter), Wiederherstellungsschlüssel anzeigen und Ablage bestätigen lassen.

@@ -4,7 +4,7 @@ import { Row, Section, TopBar } from '../components/common';
 import { DEFAULT_ARGON2, deriveFromPassphrase } from '../../core/crypto/kdf';
 import { aesDecrypt, aesEncrypt, importAesKey } from '../../core/crypto/aes';
 import { randomBytes } from '../../core/crypto/encoding';
-import { formatBytes, isStandalone, requestPersistence, storageEstimate, writeLocalSnapshot } from '../../platform/storage';
+import { formatBytes, isStandalone, requestPersistence, storageEstimate } from '../../platform/storage';
 import { platformAuthenticatorAvailable } from '../../platform/passkey';
 import { APP_VERSION } from '../../app/version';
 
@@ -61,15 +61,17 @@ export function Diagnostics() {
     const est = await storageEstimate();
     if (est) add({ name: 'Speicherkontingent', status: 'info', detail: `${formatBytes(est.usage)} belegt von ${formatBytes(est.quota)}` });
 
-    const snap = await writeLocalSnapshot('diagnose-test.bin', randomBytes(16));
-    add({ name: 'Lokale Sicherungskopien (OPFS schreiben)', status: snap ? 'ok' : 'warn', detail: snap ? 'möglich' : 'nicht möglich – Sicherungskopie vor Migration entfällt' });
+    try {
+      const { ms } = await t(() => app.snapshot('diagnose-test'));
+      add({ name: 'Verschlüsselte Speicherung (Export + AES + OPFS)', status: ms < 1000 ? 'ok' : 'warn', detail: `${ms} ms je Speichervorgang` });
+    } catch (e) { add({ name: 'Verschlüsselte Speicherung', status: 'fail', detail: (e as Error).message }); }
 
     const pa = await platformAuthenticatorAvailable();
     add({ name: 'Face ID / Passkeys', status: pa ? 'ok' : 'warn', detail: pa ? 'Plattform-Authentifizierung verfügbar' : 'nicht verfügbar' });
     const keys = await app.keyring();
     if (keys.some((k) => k.kind === 'passkey')) {
       try {
-        const { ms } = await t(() => app.unlockWithFaceId());
+        const { ms } = await t(() => app.verifyFaceId());
         add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'ok', detail: `funktioniert (${ms} ms)` });
       } catch (e) { add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'fail', detail: (e as Error).message }); }
     } else add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'info', detail: 'Noch nicht eingerichtet – unter Sicherheit aktivieren, dann erneut testen' });

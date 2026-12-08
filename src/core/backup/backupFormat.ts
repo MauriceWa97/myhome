@@ -110,7 +110,7 @@ export function readBackupHeader(bytes: Uint8Array): { header: BackupHeader; hea
 }
 
 /** Entschlüsselt und prüft ein Backup vollständig. Verändert keine Daten. */
-export async function openBackup(bytes: Uint8Array, input: UnlockInput): Promise<{ header: BackupHeader; files: BackupFile[] }> {
+export async function openBackup(bytes: Uint8Array, input: UnlockInput): Promise<{ header: BackupHeader; files: BackupFile[]; session: VaultSession }> {
   const { header, headerBytes, bodyOffset } = readBackupHeader(bytes);
   const entry = header.keys.find((k) => k.kind === input.kind);
   if (!entry) throw new BackupError('Dieses Backup enthält keinen passenden Schlüssel');
@@ -141,7 +141,7 @@ export async function openBackup(bytes: Uint8Array, input: UnlockInput): Promise
     files.push({ name: f.name, bytes: b });
     p += f.size;
   }
-  return { header, files };
+  return { header, files, session };
 }
 
 export function backupFileName(h: BackupHeader): string {

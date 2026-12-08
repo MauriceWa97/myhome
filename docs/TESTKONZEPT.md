@@ -26,6 +26,13 @@ Stand: 08.12.2026 · Status: **[EMPFEHLUNG]**
 - Umbuchungen erscheinen nicht als Einnahme/Ausgabe in Auswertungen.
 - Simulationsdaten: Produktivraum enthält nie `is_simulated = 1`.
 
+### Übernahme-Test aus Version 0.1
+Der E2E-Test „Altbestand aus 0.1“ braucht den alten Build unter `dist/_legacy` (sonst übersprungen):
+```
+git worktree add /tmp/legacy 664862a && cd /tmp/legacy && npm ci && npx vite build --outDir <repo>/dist/_legacy
+```
+(nach jedem `npm run build` neu kopieren, da `dist/` geleert wird).
+
 ## 3. Testdaten
 Nur synthetische Daten (Generator mit Seed). Keine echten Kontoauszüge, Verträge oder Dokumente im Repository oder im Firmen-OneDrive.
 

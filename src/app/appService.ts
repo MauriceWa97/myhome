@@ -1,7 +1,7 @@
 import type { SqlDatabase } from '../core/db/types';
-import { WorkerDatabase } from '../core/db/workerDatabase';
+import { VaultFiles, WorkerDatabase, type LegacyData } from '../core/db/workerDatabase';
 import { migrate, schemaVersions } from '../core/db/migrations';
-import { DATASPACE_FILES, type Dataspace } from '../core/dataspace';
+import type { Dataspace } from '../core/dataspace';
 import { EntityStore } from '../core/repo/entityStore';
 import { ModuleRegistry } from '../core/modules/registry';
 import { MODULES } from '../modules/catalog';
@@ -16,7 +16,8 @@ import {
 import { createBackup, openBackup, backupFileName, type BackupHeader } from '../core/backup/backupFormat';
 import { fromBase64 } from '../core/crypto/encoding';
 import { evaluatePrf, registerPasskey } from '../platform/passkey';
-import { requestPersistence, writeLocalSnapshot } from '../platform/storage';
+import { requestPersistence } from '../platform/storage';
+import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices } from '../core/notices';
 import { APP_VERSION } from './version';
 
@@ -29,56 +30,69 @@ export interface BackupRecord {
 
 /**
  * Zentrale Anwendungsschicht: verbindet Datenbank, Schlüssel, Module und Backup.
- * Die Produktiv-DB enthält den Schlüsselbund; der Simulationsraum ist eine eigene DB-Datei.
+ *
+ * Ablauf (E-05): Schlüsselbund-Datei laden → einrichten/entsperren → verschlüsselte
+ * Datenbank öffnen und migrieren. Vor dem Entsperren ist keine Datenbank geöffnet;
+ * beim Sperren wird sie geschlossen und der Schlüssel verworfen.
  */
 export class AppService {
   readonly registry = new ModuleRegistry(MODULES);
-  private prodDb!: SqlDatabase;
-  private activeDb!: SqlDatabase;
+  private readonly vault = new VaultFiles();
+  private keys: KeyEntry[] = [];
+  private legacy: LegacyData | null = null;
+  private prodDb: WorkerDatabase | null = null;
+  private activeDb: WorkerDatabase | null = null;
+  private closing: Promise<void> = Promise.resolve();
   dataspace: Dataspace = 'produktiv';
   session: VaultSession | null = null;
   persistent: boolean | null = null;
+  /** Zwischengespeichert, weil die Sperrlogik auch ohne geöffnete Datenbank laufen muss. */
+  autoLockSeconds = 60;
 
   static async start(): Promise<AppService> {
     const app = new AppService();
-    app.prodDb = await app.openAndMigrate('produktiv');
-    app.activeDb = app.prodDb;
-    logger.attach(app.prodDb);
-    app.registry.applyEnabled(await app.prodSettings.get<string[] | null>('modules.enabled', null));
+    await app.loadKeyring();
     app.persistent = await requestPersistence();
-    logger.info('app', 'gestartet', `Version ${APP_VERSION}`);
     return app;
   }
 
-  private async openAndMigrate(ds: Dataspace): Promise<SqlDatabase> {
-    const db = await WorkerDatabase.open(DATASPACE_FILES[ds]);
-    const result = await migrate(db, this.registry.migrationSets(), async () => {
-      const ok = await writeLocalSnapshot(`vor-migration-${ds}.sqlite3`, await db.exportBytes());
-      logger.info('migration', ok ? 'sicherungskopie-erstellt' : 'sicherungskopie-nicht-moeglich');
-    });
-    if (result.applied.length) logger.info('migration', 'angewendet', result.applied.map((a) => `${a.module}@${a.version}`).join(','));
-    return db;
+  // ---------- Schlüsselbund ----------
+  private async loadKeyring() {
+    let local: string | null = null;
+    try { local = localStorage.getItem(KEYRING_LOCAL_STORAGE); } catch { /* privat */ }
+    const picked = pickKeyring(await this.vault.readText(KEYRING_FILE), local);
+    this.keys = picked.entries;
+    if (picked.source === 'local') await this.vault.writeText(KEYRING_FILE, serializeKeyring(this.keys));
+
+    // Altbestand aus Version 0.1 (unverschlüsselte Datenbank mit Schlüsselbund-Tabelle)
+    const legacy = await this.vault.legacyRead();
+    if (legacy) {
+      if (!this.keys.length && legacy.keyring.length) {
+        this.keys = legacy.keyring.map((r) => ({ ...(JSON.parse(r.data) as WrappedSecret), id: uuidv7(), label: r.label, createdAt: nowIso() }));
+        await this.saveKeyring();
+        logger.info('migration', 'schluesselbund-uebernommen');
+      }
+      if (legacy.files.produktiv || legacy.files.simulation) this.legacy = legacy;
+      else await this.vault.legacyRemove();
+    }
   }
 
-  get db() { return this.activeDb; }
-  get store() { return new EntityStore(this.activeDb, this.dataspace); }
-  get settings() { return new Settings(this.activeDb); }
-  /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
-  get prodSettings() { return new Settings(this.prodDb); }
-  get dbInfo() { return this.activeDb.info(); }
+  private async saveKeyring() {
+    const text = serializeKeyring(this.keys);
+    await this.vault.writeText(KEYRING_FILE, text);
+    try { localStorage.setItem(KEYRING_LOCAL_STORAGE, text); } catch { /* Kopie ist optional */ }
+  }
 
-  // ---------- Schlüsselbund ----------
-  async keyring(): Promise<(WrappedSecret & { id: string; label: string })[]> {
-    const rows = await this.prodDb.query<{ id: string; label: string; data: string }>('SELECT id, label, data FROM keyring ORDER BY created_at');
-    return rows.map((r) => ({ ...(JSON.parse(r.data) as WrappedSecret), id: r.id, label: r.label }));
+  async keyring(): Promise<KeyEntry[]> {
+    return this.keys;
   }
 
   async isSetUp() {
-    return (await this.keyring()).some((k) => k.kind === 'passphrase');
+    return this.keys.some((k) => k.kind === 'passphrase');
   }
 
-  private async storeKey(w: WrappedSecret, label: string) {
-    await this.prodDb.run('INSERT INTO keyring (id, kind, label, data, created_at) VALUES (?, ?, ?, ?, ?)', [uuidv7(), w.kind, label, JSON.stringify(w), nowIso()]);
+  private addKey(w: WrappedSecret, label: string) {
+    this.keys.push({ ...w, id: uuidv7(), label, createdAt: nowIso() });
   }
 
   /** Ersteinrichtung. Gibt den Wiederherstellungsschlüssel zur Anzeige zurück. */
@@ -86,42 +100,56 @@ export class AppService {
     if (await this.isSetUp()) throw new Error('MyHome ist bereits eingerichtet');
     const secret = newMasterSecret();
     const rk = newRecoveryKey();
-    await this.storeKey(await wrapWithPassphrase(secret, passphrase, DEFAULT_ARGON2), 'Passphrase');
-    await this.storeKey(await wrapWithRecovery(secret, rk.bytes), 'Wiederherstellungsschlüssel');
+    this.keys = [];
+    this.addKey(await wrapWithPassphrase(secret, passphrase, DEFAULT_ARGON2), 'Passphrase');
+    this.addKey(await wrapWithRecovery(secret, rk.bytes), 'Wiederherstellungsschlüssel');
     rk.bytes.fill(0);
-    this.session = await openSession(secret);
+    await this.saveKeyring();
+    await this.openData(await openSession(secret));
     logger.info('sicherheit', 'eingerichtet');
     return { recoveryDisplay: rk.display, secret };
   }
 
   async unlock(input: UnlockInput): Promise<void> {
-    const entry = (await this.keyring()).find((k) => k.kind === input.kind);
+    const entry = this.keys.find((k) => k.kind === input.kind);
     if (!entry) throw new Error('Kein passender Schlüssel eingerichtet');
     const secret = await unwrapSecret(entry, input);
-    this.session = await openSession(secret);
+    const session = await openSession(secret);
     secret.fill(0);
+    await this.openData(session);
     logger.info('sicherheit', 'entsperrt', input.kind);
   }
 
   async unlockWithFaceId(): Promise<void> {
-    const entry = (await this.keyring()).find((k) => k.kind === 'passkey');
+    const entry = this.keys.find((k) => k.kind === 'passkey');
     if (!entry?.credentialId || !entry.prfSalt) throw new Error('Face ID ist nicht eingerichtet');
     const prfOutput = await evaluatePrf(entry.credentialId, fromBase64(entry.prfSalt));
     await this.unlock({ kind: 'passkey', prfOutput });
+  }
+
+  /** Prüft Face ID samt Schlüsselableitung, ohne die Sitzung zu verändern (Diagnose). */
+  async verifyFaceId(): Promise<void> {
+    const entry = this.keys.find((k) => k.kind === 'passkey');
+    if (!entry?.credentialId || !entry.prfSalt) throw new Error('Face ID ist nicht eingerichtet');
+    const prfOutput = await evaluatePrf(entry.credentialId, fromBase64(entry.prfSalt));
+    (await unwrapSecret(entry, { kind: 'passkey', prfOutput })).fill(0);
+    prfOutput.fill(0);
   }
 
   /** Richtet Face ID ein. Benötigt das Hauptgeheimnis (direkt nach Einrichtung oder per Passphrase). */
   async enableFaceId(secretOrPassphrase: Uint8Array | string): Promise<void> {
     let secret: Uint8Array;
     if (typeof secretOrPassphrase === 'string') {
-      const entry = (await this.keyring()).find((k) => k.kind === 'passphrase')!;
+      const entry = this.keys.find((k) => k.kind === 'passphrase')!;
       secret = await unwrapSecret(entry, { kind: 'passphrase', passphrase: secretOrPassphrase });
     } else secret = secretOrPassphrase;
     try {
       const reg = await registerPasskey();
-      await this.prodDb.run("DELETE FROM keyring WHERE kind = 'passkey'");
-      await this.storeKey(await wrapWithPasskeyPrf(secret, reg.prfOutput, reg.credentialId, reg.prfSalt), 'Face ID (Passkey)');
+      const w = await wrapWithPasskeyPrf(secret, reg.prfOutput, reg.credentialId, reg.prfSalt);
       reg.prfOutput.fill(0);
+      this.keys = this.keys.filter((k) => k.kind !== 'passkey');
+      this.addKey(w, 'Face ID (Passkey)');
+      await this.saveKeyring();
       logger.info('sicherheit', 'faceid-eingerichtet');
     } finally {
       secret.fill(0);
@@ -129,12 +157,99 @@ export class AppService {
   }
 
   async disableFaceId() {
-    await this.prodDb.run("DELETE FROM keyring WHERE kind = 'passkey'");
+    this.keys = this.keys.filter((k) => k.kind !== 'passkey');
+    await this.saveKeyring();
   }
 
-  lock() {
-    this.session = null;
+  /** Sperrt: Datenbanken schließen (letzter Stand wird verschlüsselt gespeichert), Schlüssel verwerfen. */
+  lock(): Promise<void> {
+    if (!this.session) return this.closing;
     logger.info('sicherheit', 'gesperrt');
+    logger.attach(null);
+    this.session = null;
+    const dbs = [...new Set([this.activeDb, this.prodDb])].filter((d): d is WorkerDatabase => !!d);
+    this.prodDb = this.activeDb = null;
+    this.dataspace = 'produktiv';
+    this.closing = Promise.all(dbs.map((d) => d.close().catch(() => undefined))).then(() => undefined);
+    return this.closing;
+  }
+
+  // ---------- Datenbank ----------
+  private async openData(session: VaultSession) {
+    await this.closing;
+    this.session = session;
+    try {
+      this.prodDb = await this.openAndMigrate('produktiv');
+    } catch (e) {
+      this.session = null;
+      throw e;
+    }
+    this.activeDb = this.prodDb;
+    this.dataspace = 'produktiv';
+    logger.attach(this.prodDb);
+    if (this.legacy) await this.importLegacy(this.legacy);
+    this.registry.applyEnabled(await this.prodSettings.get<string[] | null>('modules.enabled', null));
+    this.autoLockSeconds = await this.prodSettings.get<number>('security.autoLockSeconds', 60);
+    logger.info('app', 'daten-geoeffnet', `Version ${APP_VERSION}`);
+  }
+
+  private async openAndMigrate(ds: Dataspace): Promise<WorkerDatabase> {
+    if (!this.session) throw new Error('Gesperrt');
+    const db = await WorkerDatabase.open(ds, this.session.dbKey);
+    const result = await migrate(db, this.registry.migrationSets(), async () => {
+      await db.snapshot('vor-migration');
+      logger.info('migration', 'sicherungskopie-erstellt');
+    });
+    if (result.applied.length) logger.info('migration', 'angewendet', result.applied.map((a) => `${a.module}@${a.version}`).join(','));
+    return db;
+  }
+
+  /** Übernimmt unverschlüsselte Daten aus Version 0.1 in die verschlüsselte Ablage und löscht die Altdateien. */
+  private async importLegacy(legacy: LegacyData) {
+    const prod = this.prodDb!;
+    const done = await new Settings(prod).get<string | null>('legacy.importedAt', null);
+    if (!done) {
+      if (legacy.files.produktiv) {
+        await prod.importBytes(legacy.files.produktiv);
+        await migrate(prod, this.registry.migrationSets());
+        await prod.run('DELETE FROM keyring'); // Schlüsselbund liegt jetzt in eigener Datei
+      }
+      if (legacy.files.simulation) {
+        const sim = await this.openAndMigrate('simulation');
+        await sim.importBytes(legacy.files.simulation);
+        await migrate(sim, this.registry.migrationSets());
+        await sim.close();
+      }
+      await new Settings(prod).set('legacy.importedAt', nowIso());
+    }
+    await this.vault.legacyRemove();
+    this.legacy = null;
+    logger.info('migration', 'altbestand-verschluesselt-uebernommen');
+  }
+
+  private need(): WorkerDatabase {
+    if (!this.activeDb) throw new Error('Gesperrt');
+    return this.activeDb;
+  }
+
+  get db(): SqlDatabase { return this.need(); }
+  get store() { return new EntityStore(this.need(), this.dataspace); }
+  get settings() { return new Settings(this.need()); }
+  /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
+  get prodSettings() {
+    if (!this.prodDb) throw new Error('Gesperrt');
+    return new Settings(this.prodDb);
+  }
+  get dbInfo() { return this.need().info(); }
+
+  async setAutoLockSeconds(s: number) {
+    this.autoLockSeconds = s;
+    await this.prodSettings.set('security.autoLockSeconds', s);
+  }
+
+  /** Verschlüsselte lokale Sicherungskopie des aktiven Datenraums. */
+  async snapshot(name: string) {
+    return this.need().snapshot(name);
   }
 
   // ---------- Module ----------
@@ -147,7 +262,8 @@ export class AppService {
   // ---------- Datenräume ----------
   async switchDataspace(ds: Dataspace) {
     if (ds === this.dataspace) return;
-    if (this.activeDb !== this.prodDb) await this.activeDb.close();
+    if (!this.prodDb) throw new Error('Gesperrt');
+    if (this.activeDb && this.activeDb !== this.prodDb) await this.activeDb.close();
     this.activeDb = ds === 'produktiv' ? this.prodDb : await this.openAndMigrate('simulation');
     this.dataspace = ds;
     logger.info('datenraum', 'gewechselt', ds);
@@ -158,11 +274,11 @@ export class AppService {
     if (!this.session) throw new Error('Gesperrt');
     const { bytes, header } = await createBackup({
       session: this.session,
-      keys: await this.keyring(),
-      files: [{ name: 'db.sqlite3', bytes: await this.prodDb.exportBytes() }],
+      keys: this.keys,
+      files: [{ name: 'db.sqlite3', bytes: await this.prodDb!.exportBytes() }],
       appVersion: APP_VERSION,
       dataspace: 'produktiv',
-      schemaVersions: await schemaVersions(this.prodDb),
+      schemaVersions: await schemaVersions(this.prodDb!),
     });
     return { bytes, name: backupFileName(header), header };
   }
@@ -180,24 +296,42 @@ export class AppService {
     return { header, files: files.map((f) => ({ name: f.name, size: f.bytes.length })) };
   }
 
-  /** Stellt ein Backup wieder her. Vorher wird der aktuelle Stand lokal gesichert. */
+  /**
+   * Stellt ein Backup wieder her. Vorher wird der aktuelle Stand verschlüsselt lokal gesichert.
+   * Stammt das Backup von einer anderen Einrichtung (anderes Hauptgeheimnis), werden
+   * Schlüsselbund und Datenbankschlüssel auf die des Backups umgestellt.
+   */
   async restoreBackup(bytes: Uint8Array, input: UnlockInput) {
-    const { header, files } = await openBackup(bytes, input);
+    if (!this.session || !this.prodDb) throw new Error('Gesperrt');
+    const { header, files, session } = await openBackup(bytes, input);
     const dbFile = files.find((f) => f.name === 'db.sqlite3');
     if (!dbFile) throw new Error('Backup enthält keine Datenbank');
-    await writeLocalSnapshot('vor-wiederherstellung.sqlite3', await this.prodDb.exportBytes());
-    await this.prodDb.importBytes(dbFile.bytes);
-    await migrate(this.prodDb, this.registry.migrationSets());
     if (this.dataspace !== 'produktiv') await this.switchDataspace('produktiv');
+    const stamp = nowIso().replace(/[:.]/g, '-');
+    await this.prodDb.snapshot(`vor-wiederherstellung-${stamp}`);
+    // Alter Schlüsselbund bleibt erhalten, damit die Sicherungskopie lesbar bleibt.
+    await this.vault.writeText(`snapshots/keyring-vor-wiederherstellung-${stamp}.json`, serializeKeyring(this.keys));
+
+    await this.prodDb.importBytes(dbFile.bytes);
+    await this.prodDb.run('DELETE FROM keyring');
+    const sim = await WorkerDatabase.open('simulation', this.session.dbKey);
+    await sim.rekey(session.dbKey);
+    await sim.close();
+    await this.prodDb.rekey(session.dbKey);
+    this.keys = header.keys.map((k) => ({ ...k, id: uuidv7(), label: k.kind === 'passphrase' ? 'Passphrase' : 'Wiederherstellungsschlüssel', createdAt: nowIso() }));
+    await this.saveKeyring();
+    this.session = session;
+
+    await migrate(this.prodDb, this.registry.migrationSets());
     this.registry.applyEnabled(await this.prodSettings.get<string[] | null>('modules.enabled', null));
-    await this.unlock(input);
+    this.autoLockSeconds = await this.prodSettings.get<number>('security.autoLockSeconds', 60);
     logger.info('backup', 'wiederhergestellt', header.backupId);
     return header;
   }
 
   // ---------- Hinweise ----------
   async refreshNotices() {
-    await evaluateNotices(this.activeDb, this.registry, {
+    await evaluateNotices(this.need(), this.registry, {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,
     });

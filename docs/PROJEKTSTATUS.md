@@ -6,7 +6,8 @@ Letzte Aktualisierung: 08.12.2026
 |---|---|
 | 0 Planung und Architektur | abgeschlossen |
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
-| 2–10 | nicht begonnen |
+| 2 Haushaltsbuch und Finanzplanung | **in Arbeit** (freigegeben 08.12.2026) |
+| 3–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -26,15 +27,22 @@ Letzte Aktualisierung: 08.12.2026
 | 1.7 | Modul-System (31 Module registriert, aktivierbar, Abhängigkeiten), Hinweis-Engine mit „Warum?“, Fehlerprotokoll, Einstellungen | fertig |
 | 1.8 | Hosting: GitHub Pages, https://mauricewa97.github.io/myhome/ (Deploy bei jedem Push auf `main`, vorher Tests und Build) | fertig; Installation auf dem iPhone ausstehend |
 
+## Phase 2 (Stand 08.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 2.0 | Vollverschlüsselung der Datenbank (E-05), Schlüsselbund-Datei, verschlüsselte Sicherungskopien, automatische Übernahme aus 0.1, Schlüsselumstellung bei Wiederherstellung | fertig (0.2.0); iPhone-Diagnose ausstehend |
+| 2.1–2.6 | Konten/Buchungen, Kategorien/Regeln, CSV-Import, Wiederkehrendes, Berichte, Finanzplanung | offen |
+
 ## Tests
-- 39 Einheits-/Integrationstests (Geld, Migrationen, Papierkorb, Historie, Suche, Datenraum-Trennung, Krypto, Backup inkl. Manipulationserkennung, Module, Hinweise): alle grün.
+- Ab 0.2.0: 52 Einheits-/Integrationstests (zusätzlich verschlüsselte Datenbankdatei, Slots, Abbruch beim Schreiben, Schlüsselwechsel, Schlüsselbund-Datei) und 4 End-to-End-Abläufe (zusätzlich: keine Klartext-Datei im OPFS, Übernahme aus 0.1, Wiederherstellung auf neuer Einrichtung): alle grün.
+- Stand 0.1: 39 Einheits-/Integrationstests (Geld, Migrationen, Papierkorb, Historie, Suche, Datenraum-Trennung, Krypto, Backup inkl. Manipulationserkennung, Module, Hinweise): alle grün.
 - 2 End-to-End-Abläufe (Einrichtung → Aufgabe → Suche → Papierkorb → Backup → Module → Simulation → Sperre → Entsperren nach Neuladen; falsche Passphrase): grün in Chrome mit iPhone-Viewport. WebKit-Lauf konnte in der Cloud-Umgebung nicht installiert werden; unter Windows mit `npx playwright install webkit` möglich.
 
 ## Bekannte Einschränkungen / offen
-- E-05: Die SQLite-Datei selbst ist noch nicht verschlüsselt; Schutz durch iOS-Datenschutz + App-Sperre. Werkzeug für feldweise Verschlüsselung sensibler Felder ist vorhanden (`sealString`), Dokumente/Backups sind verschlüsselt. Entscheidung nach iPhone-Messung.
+- E-05 umgesetzt (0.2.0). Jeder Speichervorgang verschlüsselt die gesamte Datenbank; bei großen Datenbanken später seitenweise Verschlüsselung.
 - `npm audit`: 4 Hinweise mittlerer Schwere in Build-Werkzeugen (workbox-build/minimatch), nicht im ausgelieferten App-Code.
 - Schnellerfassung kennt in Phase 1 nur Aufgaben.
 
 ## Nächste Schritte
-1. Diagnose erneut laufen lassen (Version 0.1.1). E-05 entschieden: Vollverschlüsselung als erstes Arbeitspaket von Phase 2.
-2. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).
+1. App auf dem iPhone aktualisieren (0.2.0), entsperren, Technik-Diagnose laufen lassen (neu: „Verschlüsselte Speicherung“).
+2. Phase 2 weiter mit 2.1 Konten und Buchungen.

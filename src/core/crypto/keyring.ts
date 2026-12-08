@@ -82,14 +82,18 @@ export async function unwrapSecret(entry: WrappedSecret, input: UnlockInput): Pr
 /** Entsperrte Sitzung: nur nicht exportierbare, abgeleitete Schlüssel im Speicher. */
 export interface VaultSession {
   dataKey: CryptoKey;
+  /** Schlüssel für die verschlüsselte Datenbankdatei (E-05). */
+  dbKey: CryptoKey;
   deriveBackupKey(salt: Uint8Array): Promise<CryptoKey>;
 }
 
 export async function openSession(secret: Uint8Array): Promise<VaultSession> {
   const base = await crypto.subtle.importKey('raw', secret as BufferSource, 'HKDF', false, ['deriveKey']);
   const dataKey = await hkdfAesKey(base, new Uint8Array(32), 'myhome/data/v1');
+  const dbKey = await hkdfAesKey(base, new Uint8Array(32), 'myhome/db/v1');
   return {
     dataKey,
+    dbKey,
     deriveBackupKey: (salt) => hkdfAesKey(base, salt, 'myhome/backup/v1'),
   };
 }

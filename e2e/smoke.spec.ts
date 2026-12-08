@@ -1,4 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/** Listet alle OPFS-Dateien mit ihren ersten Bytes (Prüfung: nichts unverschlüsselt). */
+async function opfsFiles(page: Page) {
+  return page.evaluate(async () => {
+    const out: { path: string; head: string; size: number }[] = [];
+    async function walk(dir: FileSystemDirectoryHandle, prefix: string) {
+      for await (const [name, h] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+        if (h.kind === 'directory') await walk(h as FileSystemDirectoryHandle, `${prefix}${name}/`);
+        else {
+          const f = await (h as FileSystemFileHandle).getFile();
+          const b = new Uint8Array(await f.arrayBuffer());
+          out.push({ path: prefix + name, size: b.length, head: new TextDecoder().decode(b.subarray(0, 15)) });
+        }
+      }
+    }
+    await walk(await navigator.storage.getDirectory(), '');
+    return out;
+  });
+}
 
 test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', async ({ page }) => {
   const errors: string[] = [];
@@ -80,7 +102,15 @@ test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', asyn
   await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Haushalt' })).toHaveCount(0);
+  await expect(page.locator('.tile').getByText('Kündigung Fitnessstudio prüfen')).toBeVisible();
   await page.screenshot({ path: 'e2e-out/03-nach-entsperren.png' });
+
+  // Vollverschlüsselung: keine unverschlüsselte SQLite-Datei im privaten Dateisystem
+  const files = await opfsFiles(page);
+  expect(files.some((f) => f.path === 'myhome/produktiv.a.db.enc' || f.path === 'myhome/produktiv.b.db.enc')).toBe(true);
+  expect(files.some((f) => f.path.startsWith('myhome/simulation.'))).toBe(true);
+  expect(files.filter((f) => f.head.startsWith('SQLite format'))).toEqual([]);
+  expect(files.filter((f) => f.path.endsWith('.enc')).every((f) => f.head.startsWith('MYHOMEDB'))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -100,4 +130,99 @@ test('falsche Passphrase wird abgelehnt', async ({ page }) => {
   await page.getByLabel('Passphrase').fill('Kaffee Fahrrad Wolke Tisch');
   await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
+});
+
+// Übernahme aus Version 0.1 (unverschlüsselt). Benötigt den alten Build unter dist/_legacy
+// (siehe docs/TESTKONZEPT.md); fehlt er, wird der Test übersprungen.
+test('Altbestand aus 0.1 wird verschlüsselt übernommen', async ({ page }) => {
+  test.skip(!existsSync('dist/_legacy/index.html'), 'alter Build fehlt');
+  await page.goto('/_legacy/');
+  await page.getByRole('button', { name: 'Einrichten' }).click();
+  await page.getByLabel('Passphrase', { exact: true }).fill('Kaffee Fahrrad Wolke Tisch');
+  await page.getByLabel('Wiederholen').fill('Kaffee Fahrrad Wolke Tisch');
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('checkbox').check({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Später' }).click();
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Was ist zu tun?').fill('Alte Aufgabe aus Version 0.1');
+  await page.getByRole('button', { name: 'Heute' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.locator('.tile').getByText('Alte Aufgabe aus Version 0.1')).toBeVisible();
+  const before = await opfsFiles(page);
+  expect(before.some((f) => f.path.startsWith('.myhome-pool/'))).toBe(true);
+  // alte Service-Worker/Worker-Handles freigeben
+  await page.evaluate(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); });
+  await page.goto('about:blank');
+
+  await page.goto('/');
+  await page.getByLabel('Passphrase').fill('Kaffee Fahrrad Wolke Tisch');
+  await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
+  await expect(page.locator('.tile').getByText('Alte Aufgabe aus Version 0.1')).toBeVisible();
+  const after = await opfsFiles(page);
+  expect(after.filter((f) => f.path.startsWith('.myhome-pool') || f.path.startsWith('snapshots/'))).toEqual([]);
+  expect(after.filter((f) => f.head.startsWith('SQLite format'))).toEqual([]);
+
+  // nach Neuladen weiterhin entsperrbar (Schlüsselbund-Datei)
+  await page.reload();
+  await page.getByLabel('Passphrase').fill('Kaffee Fahrrad Wolke Tisch');
+  await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
+  await expect(page.locator('.tile').getByText('Alte Aufgabe aus Version 0.1')).toBeVisible();
+});
+
+async function setup(page: Page, pass: string) {
+  await page.getByRole('button', { name: 'Einrichten' }).click();
+  await page.getByLabel('Passphrase', { exact: true }).fill(pass);
+  await page.getByLabel('Wiederholen').fill(pass);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('checkbox').check({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Später' }).click();
+}
+
+test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async ({ page }, info) => {
+  await page.goto('/');
+  await setup(page, 'Erste Einrichtung Passphrase');
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Was ist zu tun?').fill('Aufgabe aus dem Backup');
+  await page.getByRole('button', { name: 'Heute' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Backup & Wiederherstellung/ }).click();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Backup jetzt erstellen' }).click();
+  // Pfad ohne Umlaute (Chrome überträgt sonst keine Datei an das Eingabefeld)
+  const backupPath = join(tmpdir(), `myhome-e2e-${info.workerIndex}.myhome-backup`);
+  await (await dl).saveAs(backupPath);
+
+  // Gerät „zurücksetzen“ und neu einrichten (anderes Hauptgeheimnis); App vorher verlassen,
+  // damit kein Worker mehr Dateien geöffnet hat.
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    const root = await navigator.storage.getDirectory();
+    for await (const [name] of (root as unknown as { entries(): AsyncIterable<[string]> }).entries()) await root.removeEntry(name, { recursive: true });
+  });
+  await page.goto('/');
+  await setup(page, 'Zweite Einrichtung Passphrase');
+  await expect(page.locator('.tile').getByText('Aufgabe aus dem Backup')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Backup & Wiederherstellung/ }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Aus Backup wiederherstellen' }).click();
+  await (await chooser).setFiles(backupPath);
+  await page.getByLabel('Schlüssel', { exact: true }).fill('Erste Einrichtung Passphrase');
+  await page.getByRole('checkbox', { name: /Aktuelle Daten/ }).check();
+  await page.getByRole('button', { name: 'Wiederherstellen', exact: true }).click();
+  await expect(page.getByText('Wiederherstellung abgeschlossen', { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  // Nach Neuladen gilt die Passphrase des Backups
+  await page.reload();
+  await page.getByLabel('Passphrase').fill('Zweite Einrichtung Passphrase');
+  await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
+  await expect(page.getByText('Passphrase ist falsch.')).toBeVisible();
+  await page.getByLabel('Passphrase').fill('Erste Einrichtung Passphrase');
+  await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
+  await expect(page.locator('.tile').getByText('Aufgabe aus dem Backup')).toBeVisible();
 });

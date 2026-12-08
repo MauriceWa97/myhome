@@ -13,7 +13,6 @@ import { SearchSheet } from './screens/Search';
 import { Icon } from './components/Icon';
 import { AREA_LABEL, type Area } from '../core/modules/types';
 import { logger } from '../core/log';
-import { writeLocalSnapshot } from '../platform/storage';
 
 const TABS: Area[] = ['uebersicht', 'finanzen', 'organisation', 'haushalt', 'zuhause'];
 
@@ -38,17 +37,15 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
   const hiddenAt = useRef<number | null>(null);
   useEffect(() => {
     if (!app) return;
-    const onVis = async () => {
+    const onVis = () => {
       if (document.hidden) {
         hiddenAt.current = Date.now();
         setHidden(true);
-        const secs = await app.prodSettings.get<number>('security.autoLockSeconds', 60);
-        if (secs === 0 && app.session) { app.lock(); setPhase({ kind: 'gesperrt' }); }
+        if (app.autoLockSeconds === 0 && app.session) { void app.lock(); setPhase({ kind: 'gesperrt' }); }
       } else {
         setHidden(false);
-        const secs = await app.prodSettings.get<number>('security.autoLockSeconds', 60);
-        if (app.session && hiddenAt.current && Date.now() - hiddenAt.current >= secs * 1000) {
-          app.lock();
+        if (app.session && hiddenAt.current && Date.now() - hiddenAt.current >= app.autoLockSeconds * 1000) {
+          void app.lock();
           setPhase({ kind: 'gesperrt' });
         }
         hiddenAt.current = null;
@@ -78,7 +75,7 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
       <div className={hidden ? 'hidden-content' : undefined} style={{ height: '100%' }}>
         {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} />}
         {phase.kind === 'gesperrt' && <Lock onUnlocked={onUnlocked} />}
-        {phase.kind === 'offen' && <Shell app={app} updater={updater} onLock={() => { app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
+        {phase.kind === 'offen' && <Shell app={app} updater={updater} onLock={() => { void app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
       </div>
     </ServiceCtx.Provider>
   );
@@ -121,7 +118,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
             <div className="tile breit" style={{ minHeight: 0, marginBottom: 12 }}>
               <b>Update verfügbar</b>
               <span className="small muted">Vor dem Update wird automatisch eine lokale Sicherungskopie angelegt.</span>
-              <button className="btn" onClick={async () => { await writeLocalSnapshot('vor-update.sqlite3', await app.db.exportBytes()); await updater.apply(); }}>Jetzt aktualisieren</button>
+              <button className="btn" onClick={async () => { await app.snapshot('vor-update'); await updater.apply(); }}>Jetzt aktualisieren</button>
             </div>
           )}
           {content}

@@ -49,6 +49,11 @@ export class SqliteEngine {
     if (check[0]?.integrity_check !== 'ok') throw new Error('Integritätsprüfung nach Import fehlgeschlagen');
   }
 
+  /** Anzahl aller Änderungen seit dem Öffnen (sqlite3_total_changes64). */
+  totalChanges(): bigint {
+    return this.db.changes(true, true);
+  }
+
   info(): DatabaseInfo {
     return { ...this.meta, sqliteVersion: this.sqlite3.version.libVersion };
   }
@@ -58,8 +63,11 @@ export class SqliteEngine {
   }
 }
 
-/** Öffnet eine In-Memory-Datenbank (Tests, Fallback ohne OPFS). */
-export function openMemoryEngine(sqlite3: Sqlite3Static, filename = ':memory:'): SqliteEngine {
+/**
+ * Öffnet eine In-Memory-Datenbank. Im Browser wird sie vom Worker verschlüsselt
+ * gespeichert (`persistent`); in Tests bleibt sie flüchtig.
+ */
+export function openMemoryEngine(sqlite3: Sqlite3Static, filename = ':memory:', persistent = false): SqliteEngine {
   const open = async (bytes?: Uint8Array) => {
     const db = new sqlite3.oo1.DB(':memory:', 'c');
     if (bytes) {
@@ -78,5 +86,5 @@ export function openMemoryEngine(sqlite3: Sqlite3Static, filename = ':memory:'):
     return db;
   };
   const db = new sqlite3.oo1.DB(':memory:', 'c');
-  return new SqliteEngine(sqlite3, db, { vfs: 'memory', persistent: false, filename }, (b) => open(b));
+  return new SqliteEngine(sqlite3, db, { vfs: persistent ? 'opfs-verschluesselt' : 'memory', persistent, filename }, (b) => open(b));
 }

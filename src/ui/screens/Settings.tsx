@@ -111,7 +111,7 @@ function SecurityPage() {
         <div className="row">
           <div className="segmented" style={{ flex: 1 }}>
             {[0, 60, 300, 900].map((s) => (
-              <button key={s} className={autoLock.data === s ? 'on' : ''} onClick={async () => { await app.prodSettings.set('security.autoLockSeconds', s); refresh(); }}>
+              <button key={s} className={autoLock.data === s ? 'on' : ''} onClick={async () => { await app.setAutoLockSeconds(s); refresh(); }}>
                 {s === 0 ? 'Sofort' : `${s / 60} Min.`}
               </button>
             ))}
