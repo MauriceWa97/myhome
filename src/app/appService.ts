@@ -202,6 +202,7 @@ export class AppService {
       logger.info('migration', 'sicherungskopie-erstellt');
     });
     if (result.applied.length) logger.info('migration', 'angewendet', result.applied.map((a) => `${a.module}@${a.version}`).join(','));
+    if (await new Ledger(db, new EntityStore(db, ds)).ensureDefaultCategories()) logger.info('finanzen', 'standardkategorien-angelegt', ds);
     return db;
   }
 

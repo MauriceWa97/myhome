@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../../AppContext';
 import { Sheet, localToday, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
@@ -58,19 +58,40 @@ export function TransactionSheet({ tx, defaultAccountId, onClose }: { tx?: Trans
   const [status, setStatus] = useState<TxStatus>(tx?.status ?? 'tatsaechlich');
   const [tax, setTax] = useState(!!tx?.is_tax_relevant);
   const [notes, setNotes] = useState(tx?.notes ?? '');
+  const [categoryId, setCategoryId] = useState(tx?.category_source === 'manuell' ? tx.category_id ?? '' : '');
+  const [learn, setLearn] = useState(false);
   const [err, setErr] = useState('');
   const list = accounts.data ?? [];
   const acc = accountId || list[0]?.id || '';
   const parsed = parseAmount(amount);
+  const categories = useAsync(() => app.ledger.categories(kind), [kind]);
+  const sign = kind === 'ausgabe' ? -1 : 1;
+  const [preview, setPreview] = useState<{ name: string; reason: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const t = setTimeout(async () => {
+      const m = await app.ledger.match({ counterparty: counterparty || null, purpose: purpose || null, amountMinor: sign });
+      const name = m ? (await app.ledger.categories()).find((c) => c.id === m.categoryId)?.name : undefined;
+      if (alive) setPreview(m && name ? { name, reason: m.reason } : null);
+    }, 200);
+    return () => { alive = false; clearTimeout(t); };
+  }, [app, counterparty, purpose, sign]);
 
   async function save() {
     if (!parsed) { setErr('Bitte einen Betrag eingeben, z. B. 12,99'); return; }
     const abs = parsed.minor < 0n ? negate(parsed) : parsed;
     const value = kind === 'ausgabe' ? negate(abs) : abs;
     try {
+      const manual = categoryId || null;
       const data = { accountId: acc, date, amount: value, counterparty, purpose, status, isTaxRelevant: tax, notes };
-      if (tx) await app.ledger.updateTransaction(tx.id, data, tx.version);
-      else await app.ledger.addTransaction(data);
+      if (tx) {
+        // Kategorie nur ändern, wenn sich die manuelle Auswahl geändert hat
+        const before = tx.category_source === 'manuell' ? tx.category_id : null;
+        await app.ledger.updateTransaction(tx.id, manual !== before ? { ...data, categoryId: manual } : data, tx.version);
+      } else await app.ledger.addTransaction({ ...data, categoryId: manual });
+      if (learn && manual && counterparty.trim()) {
+        await app.ledger.createRule({ field: 'gegenpartei', op: 'enthaelt', value: counterparty.trim(), direction: kind, categoryId: manual, priority: 100 });
+      }
       refresh();
       toast(tx ? 'Buchung geändert' : 'Buchung gespeichert');
       onClose();
@@ -95,6 +116,21 @@ export function TransactionSheet({ tx, defaultAccountId, onClose }: { tx?: Trans
         <div className="field"><label htmlFor="fp">Verwendungszweck</label><input id="fp" className="input" value={purpose} onChange={(e) => setPurpose(e.target.value)} /></div>
         <div className="field"><label htmlFor="fd">Datum</label><input id="fd" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <AccountSelect id="fk" label="Konto" value={acc} onChange={setAccountId} accounts={list} />
+        <div className="field">
+          <label htmlFor="fkat">Kategorie</label>
+          <select id="fkat" className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">{preview ? `Automatisch: ${preview.name}` : 'Automatisch (keine Regel passt)'}</option>
+            {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          {!categoryId && preview && <span className="small muted">Warum? {preview.reason}</span>}
+          {tx && !categoryId && tx.category_source === 'regel' && !preview && <span className="small muted">Bisher: {tx.category_name} – {tx.category_reason}</span>}
+        </div>
+        {categoryId && counterparty.trim().length >= 2 && (
+          <label className="row" style={{ padding: '4px 0' }}>
+            <input type="checkbox" className="toggle" checked={learn} onChange={(e) => setLearn(e.target.checked)} />
+            <span className="grow small">Künftig „{counterparty.trim()}“ automatisch so zuordnen</span>
+          </label>
+        )}
         <StatusSwitch value={status} onChange={setStatus} />
         <label className="row" style={{ padding: '8px 0' }}>
           <input type="checkbox" className="toggle" checked={tax} onChange={(e) => setTax(e.target.checked)} />
@@ -110,7 +146,6 @@ export function TransactionSheet({ tx, defaultAccountId, onClose }: { tx?: Trans
           <button className="btn danger" onClick={async () => { await app.ledger.deleteTransaction(tx.id); refresh(); toast('In den Papierkorb verschoben'); onClose(); }}><Icon name="trash" size={18} /> Löschen</button>
         </>
       )}
-      <p className="footnote">Kategorien und automatische Zuordnung folgen im nächsten Schritt.</p>
     </Sheet>
   );
 }

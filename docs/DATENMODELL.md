@@ -35,6 +35,7 @@ Stand: 08.12.2026 · Status: **[EMPFEHLUNG – vorläufig, wird je Phase verfein
 
 ### Finanzen (Module 02, 03)
 [BESTÄTIGT ab 0.3.0] Tabellennamen mit Präfix `fin_` (`fin_account`, `fin_category`, `fin_transaction`), Migration `finance.ledger` v1. Ausgaben negativ, Einnahmen positiv (Cent). Umbuchung = zwei Buchungen mit gemeinsamer `transfer_group_id`, ohne Kategorie (DB-Prüfregel), werden gemeinsam gelöscht und wiederhergestellt. Anfangssaldo gilt zum `opening_date`; frühere Buchungen zählen nicht zum Kontostand.
+Migration `finance.ledger` v2: `category_source` (manuell | regel), `category_reason` (Begründung), `category_rule_id`. Buchungsregeln liegen in der Kern-Tabelle `rule` (module `finance.ledger`, kind `kategorie`, definition JSON: field, op, value, direction, categoryId, priority). Standardkategorien werden je Datenraum beim ersten Öffnen angelegt.
 - `account` (Girokonto, Bargeld, Sparkonto, Depot, Kreditkarte; opening_balance_minor)
 - `transaction` (account_id, booking_date, value_date, amount_minor, counterparty, purpose, category_id, status: **geplant | tatsächlich**, import_hash für Duplikaterkennung, transfer_group_id für Umbuchungen, recurrence_id)
 - `category` (Baum, Typ Einnahme/Ausgabe, steuerrelevant ja/nein)

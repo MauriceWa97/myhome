@@ -49,5 +49,16 @@ CREATE INDEX fin_tx_transfer ON fin_transaction(transfer_group_id);
 CREATE INDEX fin_tx_import ON fin_transaction(import_hash);
 `,
     },
+    {
+      version: 2,
+      name: 'Herkunft der Kategorie (manuell/Regel) mit Begründung',
+      sql: `
+ALTER TABLE fin_transaction ADD COLUMN category_source TEXT CHECK (category_source IS NULL OR category_source IN ('manuell', 'regel'));
+ALTER TABLE fin_transaction ADD COLUMN category_reason TEXT;
+ALTER TABLE fin_transaction ADD COLUMN category_rule_id TEXT;
+UPDATE fin_transaction SET category_source = 'manuell', category_reason = 'Manuell zugeordnet' WHERE category_id IS NOT NULL;
+CREATE INDEX fin_tx_category ON fin_transaction(category_id);
+`,
+    },
   ],
 };

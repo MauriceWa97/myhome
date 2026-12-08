@@ -2,6 +2,7 @@ import type { SqlDatabase, SqlValue, Statement } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
 import { money, toDb, negate, type Money } from '../../core/money';
 import { uuidv7 } from '../../core/ids';
+import { categorize, validateRule, DEFAULT_CATEGORIES, type CategoryRule, type CategoryRuleDef, type CategoryMatch } from './categorize';
 
 /** Haushaltsbuch (Modul 02): Konten, Buchungen, Soll/Ist, Umbuchungen. */
 
@@ -53,6 +54,18 @@ export interface TxRow {
   transfer_group_id: string | null;
   is_tax_relevant: number;
   notes: string | null;
+  category_source: 'manuell' | 'regel' | null;
+  category_reason: string | null;
+  category_rule_id: string | null;
+  version: number;
+}
+
+export interface CategoryRow {
+  id: string;
+  name: string;
+  kind: 'ausgabe' | 'einnahme';
+  is_tax_relevant: number;
+  sort: number;
   version: number;
 }
 
@@ -154,11 +167,31 @@ export class Ledger {
     checkDate(t.date);
     if (t.valueDate) checkDate(t.valueDate, 'Wertstellung');
     if (t.amount.minor === 0n) throw new LedgerError('Betrag darf nicht 0 sein');
+    const cat = t.categoryId ? await this.manualCategory(t.categoryId) : await this.autoCategory({ counterparty: clean(t.counterparty), purpose: clean(t.purpose), amountMinor: toDb(t.amount) });
     return this.store.create('fin_transaction', {
       account_id: t.accountId, booking_date: t.date, value_date: t.valueDate ?? null, amount_minor: toDb(t.amount),
-      counterparty: clean(t.counterparty), purpose: clean(t.purpose), category_id: t.categoryId ?? null,
+      counterparty: clean(t.counterparty), purpose: clean(t.purpose), ...cat,
       status: t.status ?? 'tatsaechlich', is_tax_relevant: t.isTaxRelevant ? 1 : 0, notes: clean(t.notes),
     });
+  }
+
+  private async manualCategory(id: string) {
+    const c = await this.store.get<CategoryRow & { deleted_at: string | null }>('fin_category', id);
+    if (!c || c.deleted_at) throw new LedgerError('Kategorie nicht gefunden');
+    return { category_id: id, category_source: 'manuell', category_reason: 'Manuell zugeordnet', category_rule_id: null } as const;
+  }
+
+  private async autoCategory(tx: { counterparty: string | null; purpose: string | null; amountMinor: number }) {
+    const m = await this.match(tx);
+    return m
+      ? { category_id: m.categoryId, category_source: 'regel', category_reason: m.reason, category_rule_id: m.ruleId } as const
+      : { category_id: null, category_source: null, category_reason: null, category_rule_id: null } as const;
+  }
+
+  /** Vorschau: welche Kategorie würde eine Regel vergeben? */
+  async match(tx: { counterparty: string | null; purpose: string | null; amountMinor: number }): Promise<CategoryMatch | null> {
+    const [rules, cats] = await Promise.all([this.rules(), this.categories()]);
+    return categorize(tx, rules, new Map(cats.map((c) => [c.id, c.name])));
   }
 
   async updateTransaction(id: string, patch: Partial<Omit<NewTransaction, 'accountId'>> & { accountId?: string }, version?: number) {
@@ -172,10 +205,22 @@ export class Ledger {
     if (patch.amount !== undefined) { if (patch.amount.minor === 0n) throw new LedgerError('Betrag darf nicht 0 sein'); p.amount_minor = toDb(patch.amount); }
     if (patch.counterparty !== undefined) p.counterparty = clean(patch.counterparty);
     if (patch.purpose !== undefined) p.purpose = clean(patch.purpose);
-    if (patch.categoryId !== undefined) p.category_id = patch.categoryId;
+    if (patch.categoryId !== undefined) {
+      if (patch.categoryId) Object.assign(p, await this.manualCategory(patch.categoryId));
+      else if (cur.category_id) Object.assign(p, { category_id: null, category_source: null, category_reason: null, category_rule_id: null });
+    }
     if (patch.status !== undefined) p.status = patch.status;
     if (patch.isTaxRelevant !== undefined) p.is_tax_relevant = patch.isTaxRelevant ? 1 : 0;
     if (patch.notes !== undefined) p.notes = clean(patch.notes);
+    // Nicht manuell zugeordnete Buchungen nach Änderung erneut über Regeln kategorisieren
+    const manualNow = p.category_source === 'manuell' || (cur.category_source === 'manuell' && patch.categoryId === undefined);
+    if (!manualNow) {
+      Object.assign(p, await this.autoCategory({
+        counterparty: (p.counterparty as string | null | undefined) !== undefined ? (p.counterparty as string | null) : cur.counterparty,
+        purpose: (p.purpose as string | null | undefined) !== undefined ? (p.purpose as string | null) : cur.purpose,
+        amountMinor: (p.amount_minor as number | undefined) ?? cur.amount_minor,
+      }));
+    }
     await this.store.update('fin_transaction', id, p, version);
   }
 
@@ -241,7 +286,7 @@ export class Ledger {
     const rows = await this.db.query<TxRow & { counter_account_id: string | null }>(`
       SELECT t.*, c.name AS category_name,
         (SELECT o.account_id FROM fin_transaction o WHERE o.transfer_group_id = t.transfer_group_id AND o.id <> t.id AND o.deleted_at IS NULL) AS counter_account_id
-      FROM fin_transaction t LEFT JOIN fin_category c ON c.id = t.category_id
+      FROM fin_transaction t LEFT JOIN fin_category c ON c.id = t.category_id AND c.deleted_at IS NULL
       WHERE ${where.join(' AND ')}
       ORDER BY t.booking_date DESC, t.created_at DESC${limit}`, params);
     return rows.map((r) => ({ ...r, amount: money(r.amount_minor) }));
@@ -256,5 +301,95 @@ export class Ledger {
     const inc = r?.inc ?? 0;
     const exp = r?.exp ?? 0;
     return { income: money(inc), expense: money(exp), net: money(inc + exp) };
+  }
+
+  // ---------- Kategorien ----------
+  /** Legt Standardkategorien an, wenn der Datenraum noch keine hat (einmalig). */
+  async ensureDefaultCategories(): Promise<boolean> {
+    const n = (await this.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM fin_category'))[0]?.n ?? 0;
+    if (n > 0) return false;
+    const st: Statement[] = [];
+    DEFAULT_CATEGORIES.forEach((c, i) => st.push(...this.store.createStatements('fin_category', { name: c.name, kind: c.kind, is_tax_relevant: c.tax ? 1 : 0, sort: i }).statements));
+    await this.store.batch(st);
+    return true;
+  }
+
+  categories(kind?: 'ausgabe' | 'einnahme'): Promise<CategoryRow[]> {
+    return this.store.list<CategoryRow>('fin_category', kind ? { where: 'kind = ?', params: [kind], orderBy: 'kind, sort, name' } : { orderBy: 'kind, sort, name' });
+  }
+
+  async createCategory(input: { name: string; kind: 'ausgabe' | 'einnahme'; isTaxRelevant?: boolean }): Promise<string> {
+    const name = clean(input.name);
+    if (!name) throw new LedgerError('Name fehlt');
+    const exists = await this.db.query('SELECT 1 FROM fin_category WHERE deleted_at IS NULL AND kind = ? AND lower(name) = lower(?)', [input.kind, name]);
+    if (exists.length) throw new LedgerError('Diese Kategorie gibt es bereits');
+    const n = (await this.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM fin_category'))[0]?.n ?? 0;
+    return this.store.create('fin_category', { name, kind: input.kind, is_tax_relevant: input.isTaxRelevant ? 1 : 0, sort: n });
+  }
+
+  async updateCategory(id: string, patch: { name?: string; isTaxRelevant?: boolean }, version?: number) {
+    const p: Record<string, SqlValue> = {};
+    if (patch.name !== undefined) { const n = clean(patch.name); if (!n) throw new LedgerError('Name fehlt'); p.name = n; }
+    if (patch.isTaxRelevant !== undefined) p.is_tax_relevant = patch.isTaxRelevant ? 1 : 0;
+    await this.store.update('fin_category', id, p, version);
+  }
+
+  /** Kategorie in den Papierkorb. Buchungen behalten den Verweis und erscheinen bis zur Wiederherstellung als „Ohne Kategorie“. */
+  deleteCategory(id: string) {
+    return this.store.softDelete('fin_category', id);
+  }
+
+  // ---------- Regeln ----------
+  async rules(): Promise<CategoryRule[]> {
+    const rows = await this.db.query<{ id: string; definition: string; enabled: number }>(
+      "SELECT id, definition, enabled FROM rule WHERE module = 'finance.ledger' AND kind = 'kategorie' AND deleted_at IS NULL ORDER BY created_at");
+    return rows.map((r) => ({ ...(JSON.parse(r.definition) as CategoryRuleDef), id: r.id, enabled: r.enabled === 1 }));
+  }
+
+  async createRule(def: CategoryRuleDef): Promise<string> {
+    const err = validateRule(def);
+    if (err) throw new LedgerError(err);
+    await this.manualCategory(def.categoryId);
+    return this.store.create('rule', { module: 'finance.ledger', kind: 'kategorie', definition: JSON.stringify(def), enabled: 1 });
+  }
+
+  async updateRule(id: string, def: CategoryRuleDef, enabled = true) {
+    const err = validateRule(def);
+    if (err) throw new LedgerError(err);
+    await this.store.update('rule', id, { definition: JSON.stringify(def), enabled: enabled ? 1 : 0 });
+  }
+
+  deleteRule(id: string) {
+    return this.store.softDelete('rule', id);
+  }
+
+  /**
+   * Wendet die Regeln erneut an. Manuell zugeordnete Kategorien bleiben immer erhalten;
+   * Umbuchungen erhalten nie eine Kategorie. Gibt die Anzahl geänderter Buchungen zurück.
+   */
+  async applyRules(): Promise<number> {
+    const [rules, cats] = await Promise.all([this.rules(), this.categories()]);
+    const names = new Map(cats.map((c) => [c.id, c.name]));
+    const rows = await this.db.query<TxRow>(
+      "SELECT * FROM fin_transaction WHERE deleted_at IS NULL AND transfer_group_id IS NULL AND (category_source IS NULL OR category_source = 'regel')");
+    const st: Statement[] = [];
+    for (const r of rows) {
+      const m = categorize({ counterparty: r.counterparty, purpose: r.purpose, amountMinor: r.amount_minor }, rules, names);
+      const next = m ? { category_id: m.categoryId, category_source: 'regel', category_reason: m.reason, category_rule_id: m.ruleId } : { category_id: null, category_source: null, category_reason: null, category_rule_id: null };
+      if (next.category_id === r.category_id && next.category_reason === r.category_reason) continue;
+      st.push(...(await this.store.updateStatements('fin_transaction', r.id, next)));
+    }
+    if (st.length) await this.store.batch(st);
+    return st.filter((s) => s.sql.startsWith('UPDATE fin_transaction')).length;
+  }
+
+  /** Summen je Kategorie (nur gebuchte, ohne Umbuchungen). */
+  async totalsByCategory(from: string, to: string): Promise<{ categoryId: string | null; name: string; kind: 'ausgabe' | 'einnahme'; total: Money; count: number }[]> {
+    const rows = await this.db.query<{ cid: string | null; name: string | null; total: number; n: number; sign: number }>(`
+      SELECT c.id AS cid, c.name AS name, SUM(t.amount_minor) AS total, COUNT(*) AS n, CASE WHEN t.amount_minor < 0 THEN -1 ELSE 1 END AS sign
+      FROM fin_transaction t LEFT JOIN fin_category c ON c.id = t.category_id AND c.deleted_at IS NULL
+      WHERE t.deleted_at IS NULL AND t.transfer_group_id IS NULL AND t.status = 'tatsaechlich' AND t.booking_date BETWEEN ? AND ?
+      GROUP BY c.id, sign ORDER BY SUM(t.amount_minor)`, [from, to]);
+    return rows.map((r) => ({ categoryId: r.cid, name: r.name ?? 'Ohne Kategorie', kind: r.sign < 0 ? 'ausgabe' : 'einnahme', total: money(r.total), count: r.n }));
   }
 }

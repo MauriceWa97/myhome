@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon';
 import { formatMoney, sum } from '../../../core/money';
 import { ACCOUNT_KIND_LABEL, type Account, type Transaction } from '../../../modules/finance/ledger';
 import { AccountSheet, Amount, TransactionSheet, TransferSheet } from './forms';
+import { CategoriesView } from './CategoriesView';
 
 type SheetState =
   | { kind: 'tx'; tx?: Transaction; accountId?: string }
@@ -23,6 +24,7 @@ function TxRow({ tx, accounts, onOpen, showAccount }: { tx: Transaction; account
   const acc = accounts.find((a) => a.id === tx.account_id);
   const parts = [fmtDate(tx.booking_date)];
   if (showAccount && acc) parts.push(acc.name);
+  if (tx.category_name) parts.push(tx.category_name);
   if (tx.purpose) parts.push(tx.purpose);
   return (
     <Row
@@ -41,6 +43,7 @@ function TxRow({ tx, accounts, onOpen, showAccount }: { tx: Transaction; account
 export function LedgerScreen() {
   const { app, tick, pop } = useApp();
   const [accountId, setAccountId] = useState<string | null>(null);
+  const [showCategories, setShowCategories] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(null);
   const today = localToday();
   const month = monthRange(today);
@@ -48,6 +51,7 @@ export function LedgerScreen() {
   const all = accounts.data ?? [];
   const active = all.filter((a) => !a.is_archived);
   const totals = useAsync(() => app.ledger.totals(month.from, month.to), [tick, month.from]);
+  const byCat = useAsync(() => app.ledger.totalsByCategory(month.from, month.to), [tick, month.from]);
   const txs = useAsync(() => app.ledger.transactions({ accountId: accountId ?? undefined, limit: accountId ? 200 : 25 }), [tick, accountId]);
   const openTx = (tx: Transaction) => setSheet(tx.transfer_group_id ? { kind: 'transfer', tx } : { kind: 'tx', tx });
 
@@ -56,6 +60,8 @@ export function LedgerScreen() {
       : sheet.kind === 'transfer' ? <TransferSheet tx={sheet.tx} defaultFromId={sheet.fromId} onClose={() => setSheet(null)} />
         : <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />
   );
+
+  if (showCategories) return <CategoriesView onBack={() => setShowCategories(false)} />;
 
   const account = accountId ? all.find((a) => a.id === accountId) : undefined;
   if (accountId && account) {
@@ -109,6 +115,16 @@ export function LedgerScreen() {
             <Row title="Einnahmen" right={totals.data ? <Amount value={totals.data.income} /> : null} chevron={false} />
             <Row title="Ausgaben" right={totals.data ? <Amount value={totals.data.expense} /> : null} chevron={false} />
             <Row title={<b>Saldo</b>} right={totals.data ? <b><Amount value={totals.data.net} /></b> : null} chevron={false} />
+          </Section>
+          {(byCat.data ?? []).some((c) => c.kind === 'ausgabe') && (
+            <Section title="Ausgaben nach Kategorie (dieser Monat)">
+              {(byCat.data ?? []).filter((c) => c.kind === 'ausgabe').map((c) => (
+                <Row key={c.categoryId ?? 'ohne'} title={c.name} sub={`${c.count} Buchung${c.count > 1 ? 'en' : ''}`} right={<Amount value={c.total} />} chevron={false} />
+              ))}
+            </Section>
+          )}
+          <Section>
+            <Row icon="list" color="var(--bg-3)" title="Kategorien & Regeln" onClick={() => setShowCategories(true)} />
           </Section>
           <Section title="Letzte Buchungen">
             {(txs.data ?? []).length === 0 && <div className="row muted">Noch keine Buchungen.</div>}

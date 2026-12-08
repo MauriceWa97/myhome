@@ -283,3 +283,37 @@ test('Haushaltsbuch: Konten, Ausgabe per Schnellerfassung, Umbuchung, geplante B
   await page.screenshot({ path: 'e2e-out/05-haushaltsbuch.png' });
   expect(errors).toEqual([]);
 });
+
+test('Kategorien: manuell zuordnen, Regel lernen, automatisch mit Begründung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Kategorien Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+  await page.getByLabel('Betrag in €').fill('23,45');
+  await page.getByLabel('Empfänger').fill('REWE');
+  await page.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+  await page.getByText('Künftig „REWE“ automatisch so zuordnen').click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+  await page.getByLabel('Betrag in €').fill('6,55');
+  await page.getByLabel('Empfänger').fill('Rewe City Berlin');
+  await expect(page.getByRole('option', { name: 'Automatisch: Lebensmittel' })).toBeAttached();
+  await expect(page.getByText(/Warum\? Regel: Empfänger\/Auftraggeber enthält „REWE“/)).toBeVisible();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  const section = page.locator('section', { hasText: 'Ausgaben nach Kategorie' });
+  await expect(section.getByRole('row').or(section.locator('.row')).filter({ hasText: 'Lebensmittel' })).toContainText('2 Buchungen');
+  await expect(section.locator('.row').filter({ hasText: 'Lebensmittel' })).toContainText('−30,00 €');
+
+  await page.getByRole('button', { name: 'Kategorien & Regeln' }).click();
+  await expect(page.getByRole('button', { name: /„REWE“ → Lebensmittel Empfänger\/Auftraggeber enthält · nur Ausgaben/ })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/06-regeln.png' });
+  expect(errors).toEqual([]);
+});

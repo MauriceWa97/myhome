@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.4.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.2
+
+### Hinzugefügt
+- Kategorien: 21 Standardkategorien je Datenraum, eigene Kategorien, Kennzeichen „steuerlich relevant“.
+- Buchungsregeln (Empfänger/Zweck, enthält/beginnt mit/ist gleich, nur Ausgaben/Einnahmen, Priorität) mit nachvollziehbarer Begründung („Warum?“) an jeder automatisch zugeordneten Buchung.
+- Beim Erfassen: Vorschau der automatischen Kategorie und Option „Künftig automatisch so zuordnen“.
+- Regeln nachträglich auf vorhandene Buchungen anwenden; manuell zugeordnete Kategorien bleiben immer erhalten.
+- Monatsübersicht „Ausgaben nach Kategorie“.
+
+### Geändert
+- Datenbank-Migration `finance.ledger` v2 (Herkunft und Begründung der Kategorie).
+
 ## [0.3.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.1
 
 ### Hinzugefügt

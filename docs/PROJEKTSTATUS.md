@@ -32,9 +32,11 @@ Letzte Aktualisierung: 08.12.2026
 |---|---|---|
 | 2.0 | Vollverschlüsselung der Datenbank (E-05), Schlüsselbund-Datei, verschlüsselte Sicherungskopien, automatische Übernahme aus 0.1, Schlüsselumstellung bei Wiederherstellung | fertig (0.2.0); iPhone-Diagnose ausstehend |
 | 2.1 | Konten (Anfangssaldo, Archiv), Buchungen (Ausgabe/Einnahme, geplant/gebucht, steuerlich relevant), Umbuchungen zwischen eigenen Konten, Monatssummen, Kachel „Konten“, Ausgabe per Schnellerfassung | fertig (0.3.0); **Belege** folgen mit der verschlüsselten Dokumentenablage |
-| 2.2–2.6 | Kategorien/Regeln, CSV-Import, Wiederkehrendes, Berichte, Finanzplanung | offen |
+| 2.2 | Kategorien (Standardsatz, eigene, steuerlich relevant), Buchungsregeln (Feld, Bedingung, Richtung, Priorität) mit Begründung „Warum?“, Regel lernen beim Erfassen, Regeln nachträglich anwenden (manuelle Zuordnung bleibt), Ausgaben nach Kategorie | fertig (0.4.0) |
+| 2.3–2.6 | CSV-Import, Wiederkehrendes, Berichte, Finanzplanung | offen |
 
 ## Tests
+- Ab 0.4.0: 69 Einheits-/Integrationstests (zusätzlich Kategorisierung, Migration finance.ledger v1→v2) und 6 End-to-End-Abläufe (zusätzlich Kategorien/Regeln).
 - Ab 0.3.0: 61 Einheits-/Integrationstests (zusätzlich Haushaltsbuch: Kontostand in Cent, Soll/Ist, Umbuchungen, Papierkorb-Gruppen, Simulationstrennung) und 5 End-to-End-Abläufe (zusätzlich Haushaltsbuch). 
 - Ab 0.2.0: 52 Einheits-/Integrationstests (zusätzlich verschlüsselte Datenbankdatei, Slots, Abbruch beim Schreiben, Schlüsselwechsel, Schlüsselbund-Datei) und 4 End-to-End-Abläufe (zusätzlich: keine Klartext-Datei im OPFS, Übernahme aus 0.1, Wiederherstellung auf neuer Einrichtung): alle grün.
 - Stand 0.1: 39 Einheits-/Integrationstests (Geld, Migrationen, Papierkorb, Historie, Suche, Datenraum-Trennung, Krypto, Backup inkl. Manipulationserkennung, Module, Hinweise): alle grün.
@@ -47,4 +49,4 @@ Letzte Aktualisierung: 08.12.2026
 
 ## Nächste Schritte
 1. App auf dem iPhone aktualisieren (0.2.0), entsperren, Technik-Diagnose laufen lassen (neu: „Verschlüsselte Speicherung“).
-2. Phase 2 weiter mit 2.2 Kategorien und Buchungsregeln, danach 2.3 CSV-Import.
+2. Phase 2 weiter mit 2.3 CSV-Import (Bankprofile, Vorschau, Dublettenerkennung).
