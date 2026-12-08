@@ -81,7 +81,7 @@ Nur bei Bedarf und im Kontext anfragen: Kamera (Scanner), Mitteilungen (falls We
 
 ## 10. Schutz vor versehentlicher Offenlegung
 - Datenschutz-Modus: Beträge auf dem Dashboard ausblendbar (Tippen zum Anzeigen).
-- Exporte immer verschlüsselt, unverschlüsselter Export nur mit Warnhinweis.
+- Exporte immer verschlüsselt, unverschlüsselter Export nur mit Warnhinweis. Umgesetzt (0.7.0): CSV-Export und Druck/PDF im Haushaltsbuch sind bewusst unverschlüsselt (Weitergabe an Steuerberatung, Excel/Numbers); die Ansicht weist direkt am Export-Knopf darauf hin. CSV-Felder werden gegen Formel-Injektion geschützt (vorangestelltes Apostroph bei = + - @).
 - Fehlerprotokoll enthält keine Inhalte (nur IDs, Codes); Export des Logs zeigt Vorschau.
 - Keine personenbezogenen Daten in URLs (wichtig für Kurzbefehle-Umwege).
 

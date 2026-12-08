@@ -386,3 +386,87 @@ test('Wiederkehrend: Miete und Jahresbeitrag, Fixkosten pro Monat, geplante Term
   await expect(page.getByRole('button', { name: /Vermieter\s*geplant/ }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Berichte, Suche mit Filtern, CSV-Export und Druckansicht', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Berichte Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  const book = async (kind: 'Ausgabe' | 'Einnahme', amount: string, who: string, cat?: string) => {
+    await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+    await page.getByRole('radio', { name: kind }).click();
+    await page.getByLabel('Betrag in €').fill(amount);
+    await page.getByLabel(kind === 'Ausgabe' ? 'Empfänger' : 'Auftraggeber').fill(who);
+    if (cat) await page.getByLabel('Kategorie').selectOption({ label: cat });
+    await page.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await book('Einnahme', '2.000', 'Arbeitgeber Muster');
+  await book('Ausgabe', '23,45', 'Supermarkt Beispiel', 'Lebensmittel');
+  await book('Ausgabe', '60', '=SUMME(A1)', 'Lebensmittel');
+  await book('Ausgabe', '850', 'Vermieter Muster', 'Miete & Nebenkosten');
+  await book('Ausgabe', '120', 'Bürobedarf Muster', 'Arbeitsmittel');
+
+  // Monatsbericht
+  await page.getByRole('button', { name: 'Berichte (Monat & Jahr)' }).click();
+  const overview = page.locator('section').filter({ hasText: 'Übersicht' });
+  await expect(overview.getByText('2.000,00 €')).toBeVisible();
+  await expect(overview.getByText('−1.053,45 €')).toBeVisible();
+  await expect(overview.getByText('+946,55 €', { exact: true })).toBeVisible();
+  await expect(page.getByText('47,3 %')).toBeVisible();
+  const tax = page.locator('section').filter({ hasText: 'Steuerlich relevant' });
+  await expect(tax.getByText('−120,00 €')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/12-bericht-monat.png', fullPage: true });
+
+  // Druckansicht (hell, ohne Bedienelemente)
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('button', { name: 'Drucken oder als PDF sichern' }).last()).toBeHidden();
+  await page.screenshot({ path: 'e2e-out/13-bericht-druck.png', fullPage: true });
+  await page.emulateMedia({ media: 'screen' });
+
+  // Jahr
+  await page.getByRole('radio', { name: 'Jahr' }).click();
+  await expect(page.getByText('Monatsverlauf')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/14-bericht-jahr.png' });
+
+  // Drill-down auf Kategorie → gefilterte Buchungsliste
+  await page.getByRole('button', { name: /^Lebensmittel/ }).click();
+  await expect(page.getByText('2 Buchungen')).toBeVisible();
+  await expect(page.getByLabel('Kategorie')).toHaveValue(/.+/);
+
+  // CSV-Export der gefilterten Liste
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Als CSV exportieren' }).last().click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/^MyHome-Buchungen_\d{4}-01-01_bis_\d{4}-12-31\.csv$/);
+  const path = join(tmpdir(), `export-${Date.now()}.csv`);
+  await file.saveAs(path);
+  const csv = (await import('node:fs')).readFileSync(path, 'utf8');
+  expect(csv.charCodeAt(0)).toBe(0xfeff);
+  expect(csv).toContain("'=SUMME(A1)");
+  expect(csv).toContain(';-23,45;gebucht;nein;nein;');
+  expect(csv.trim().split('\r\n')).toHaveLength(3);
+
+  // Zurück: Bericht bleibt im Jahresmodus; Freitextsuche über alle Buchungen
+  await page.getByRole('button', { name: 'Berichte', exact: true }).click();
+  await expect(page.getByText('Monatsverlauf')).toBeVisible();
+  await page.getByRole('button', { name: 'Haushaltsbuch' }).click();
+  await page.getByRole('button', { name: 'Alle Buchungen & Suche' }).click();
+  await expect(page.getByText('5 Buchungen')).toBeVisible();
+  await page.getByPlaceholder('Suchen in Empfänger, Zweck, Notiz').fill('vermieter');
+  await expect(page.getByText('1 Buchung', { exact: true })).toBeVisible();
+  await page.getByPlaceholder('Suchen in Empfänger, Zweck, Notiz').fill('');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByLabel('Betrag ab €').fill('50');
+  await page.getByLabel('Art').selectOption('ausgabe');
+  await expect(page.getByText('3 Buchungen')).toBeVisible();
+  await page.getByText('Nur steuerlich relevante').click();
+  await expect(page.getByText('1 Buchung', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/15-buchungen-filter.png' });
+  expect(errors).toEqual([]);
+});

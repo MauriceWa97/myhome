@@ -130,3 +130,27 @@ button.row:active { background: var(--bg-2); }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Berichte */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.period { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 0; }
+.period h3 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; text-align: center; }
+.bar { height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden; margin: 4px 0; }
+.bar span { display: block; height: 100%; border-radius: 3px; }
+.month-label { background: none; border: 0; color: var(--accent); width: 40px; text-align: left; padding: 0; min-height: 32px; }
+.filters { margin-top: 4px; }
+.print-only { display: none; }
+
+@media print {
+  :root { color-scheme: light; }
+  html, body, .app, .main { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+  .main { padding: 0 !important; }
+  .tabbar, .fab, .toast, .sim-banner, .no-print, .back, .iconbtn, .chev { display: none !important; }
+  .print-only { display: block; color: #000; }
+  .group { background: #fff !important; border: 1px solid #bbb; break-inside: avoid; }
+  .row { color: #000 !important; }
+  .row + .row::before { border-top-color: #ccc; }
+  .section-title, .footnote, .muted, .row .sub, .small { color: #333 !important; }
+  .bar { background: #e6e6e6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .topbar h2 { color: #000; text-align: left; font-size: 22px; }
+}

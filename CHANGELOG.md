@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.7.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.5
+
+### Hinzugefügt
+- Berichte: Monat und Jahr mit Einnahmen, Ausgaben, Saldo, Vergleich mit Vormonat/Vorjahr, Sparquote, Kategorien mit Anteil und Balken, Monatsverlauf im Jahr, steuerlich relevante Summen.
+- Tipp auf eine Kategorie im Bericht öffnet die passenden Buchungen.
+- „Alle Buchungen & Suche“: Freitext sowie Filter nach Konto, Kategorie (auch „ohne Kategorie“), Art, Status, Zeitraum, Betragsspanne und „steuerlich relevant“; Anzahl und Summen.
+- CSV-Export der gefilterten Buchungen (Semikolon, Dezimalkomma, für Excel/Numbers); Schutz vor Formel-Injektion.
+- „Drucken oder als PDF sichern“ mit heller Druckansicht.
+
+### Geändert
+- Treffer der globalen Suche öffnen das zugehörige Modul (z. B. Buchungen → Haushaltsbuch).
+- Betragseingabe ohne Komma liest „2.000“ als 2.000 € (deutsche Tausendertrennung).
+
 ## [0.6.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.4
 
 ### Hinzugefügt

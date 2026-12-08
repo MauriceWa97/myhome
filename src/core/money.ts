@@ -97,6 +97,8 @@ export function parseDecimal(input: string): { num: bigint; den: bigint } {
 export function parseEuroInput(input: string): Money {
   let s = input.trim().replace(/\s|€/g, '');
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  // Ohne Komma: „2.000“ oder „1.250.000“ als deutsche Tausendertrennung lesen.
+  else if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   const m = /^([+-]?)(\d+)(?:\.(\d{1,2}))?$/.exec(s);
   if (!m) throw new MoneyError(`Ungültiger Betrag: ${input}`);
   const cents = BigInt(m[2]!) * 100n + BigInt((m[3] ?? '').padEnd(2, '0') || '0');

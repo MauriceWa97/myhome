@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../AppContext';
-import { Sheet, localToday, useAsync } from '../../components/common';
+import { Row, Sheet, fmtDate, localToday, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
 import { formatMoney, negate, parseEuroInput, money, type Money } from '../../../core/money';
 import { ACCOUNT_KIND_LABEL, type Account, type AccountKind, type Transaction, type TxStatus } from '../../../modules/finance/ledger';
@@ -272,5 +272,26 @@ export function AccountSheet({ account, onClose }: { account?: Account; onClose:
       )}
       <p className="footnote">Es wird keine Verbindung zur Bank hergestellt. Die vollständige IBAN wird bewusst nicht gespeichert.</p>
     </Sheet>
+  );
+}
+
+/** Listenzeile einer Buchung. */
+export function TxRow({ tx, accounts, onOpen, showAccount }: { tx: Transaction; accounts: Account[]; onOpen: () => void; showAccount?: boolean }) {
+  const acc = accounts.find((a) => a.id === tx.account_id);
+  const parts = [fmtDate(tx.booking_date)];
+  if (showAccount && acc) parts.push(acc.name);
+  if (tx.category_name) parts.push(tx.category_name);
+  if (tx.recurrence_id) parts.push('wiederkehrend');
+  if (tx.purpose) parts.push(tx.purpose);
+  return (
+    <Row
+      icon={tx.transfer_group_id ? 'swap' : tx.amount.minor > 0n ? 'plus' : 'finanzen'}
+      color={tx.transfer_group_id ? 'var(--bg-3)' : 'var(--c-finanzen)'}
+      title={<>{tx.counterparty || (tx.amount.minor > 0n ? 'Einnahme' : 'Ausgabe')}{tx.status === 'geplant' && <span className="badge" style={{ marginLeft: 6 }}>geplant</span>}</>}
+      sub={parts.join(' · ')}
+      right={<Amount value={tx.amount} planned={tx.status === 'geplant'} />}
+      onClick={onOpen}
+      chevron={false}
+    />
   );
 }

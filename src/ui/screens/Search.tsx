@@ -9,6 +9,7 @@ export function SearchSheet({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[]>([]);
   const labels = Object.fromEntries(registeredTables().map(([t, s]) => [t, s.label]));
+  const modules = Object.fromEntries(registeredTables().map(([t, s]) => [t, s.module]));
 
   useEffect(() => {
     const active = new Set(app.registry.enabledIds());
@@ -24,7 +25,7 @@ export function SearchSheet({ onClose }: { onClose: () => void }) {
         {q && hits.length === 0 && <div className="row muted">Keine Treffer.</div>}
         {hits.map((h) => (
           <Row key={h.entity_type + h.entity_id} title={h.title} sub={`${labels[h.entity_type] ?? h.entity_type} · ${h.snippet}`}
-            onClick={() => { onClose(); if (h.entity_type === 'task') push({ kind: 'module', id: 'org.tasks' }); }} />
+            onClick={() => { onClose(); const m = h.entity_type === 'task' ? 'org.tasks' : modules[h.entity_type]; if (m && m !== 'core') push({ kind: 'module', id: m }); }} />
         ))}
       </div>
     </Sheet>

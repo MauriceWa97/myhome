@@ -4,10 +4,12 @@ import { Row, Section, TopBar, fmtDate, useAsync, localToday } from '../../compo
 import { Icon } from '../../components/Icon';
 import { formatMoney, sum } from '../../../core/money';
 import { ACCOUNT_KIND_LABEL, type Account, type Transaction } from '../../../modules/finance/ledger';
-import { AccountSheet, Amount, TransactionSheet, TransferSheet } from './forms';
+import { AccountSheet, Amount, TransactionSheet, TransferSheet, TxRow } from './forms';
 import { CategoriesView } from './CategoriesView';
 import { ImportView } from './ImportView';
 import { RecurringView } from './RecurringView';
+import { ReportsView, resetReportPeriod } from './ReportsView';
+import { TransactionsView, type TxViewFilter } from './TransactionsView';
 
 type SheetState =
   | { kind: 'tx'; tx?: Transaction; accountId?: string }
@@ -22,26 +24,6 @@ function monthRange(today: string) {
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, '0')}` };
 }
 
-function TxRow({ tx, accounts, onOpen, showAccount }: { tx: Transaction; accounts: Account[]; onOpen: () => void; showAccount?: boolean }) {
-  const acc = accounts.find((a) => a.id === tx.account_id);
-  const parts = [fmtDate(tx.booking_date)];
-  if (showAccount && acc) parts.push(acc.name);
-  if (tx.category_name) parts.push(tx.category_name);
-  if (tx.recurrence_id) parts.push('wiederkehrend');
-  if (tx.purpose) parts.push(tx.purpose);
-  return (
-    <Row
-      icon={tx.transfer_group_id ? 'swap' : tx.amount.minor > 0n ? 'plus' : 'finanzen'}
-      color={tx.transfer_group_id ? 'var(--bg-3)' : 'var(--c-finanzen)'}
-      title={<>{tx.counterparty || (tx.amount.minor > 0n ? 'Einnahme' : 'Ausgabe')}{tx.status === 'geplant' && <span className="badge" style={{ marginLeft: 6 }}>geplant</span>}</>}
-      sub={parts.join(' · ')}
-      right={<Amount value={tx.amount} planned={tx.status === 'geplant'} />}
-      onClick={onOpen}
-      chevron={false}
-    />
-  );
-}
-
 /** Haushaltsbuch: Kontenübersicht, Monatssummen, letzte Buchungen; Kontoansicht. */
 export function LedgerScreen() {
   const { app, tick, pop } = useApp();
@@ -49,6 +31,8 @@ export function LedgerScreen() {
   const [showCategories, setShowCategories] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showRecurring, setShowRecurring] = useState(false);
+  const [showReports, setShowReports] = useState(false);
+  const [txView, setTxView] = useState<TxViewFilter | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const today = localToday();
   const month = monthRange(today);
@@ -66,6 +50,8 @@ export function LedgerScreen() {
         : <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />
   );
 
+  if (txView) return <TransactionsView initial={Object.keys(txView).length ? txView : undefined} onBack={() => setTxView(null)} backLabel={showReports ? 'Berichte' : 'Haushaltsbuch'} />;
+  if (showReports) return <ReportsView onBack={() => { setShowReports(false); resetReportPeriod(); }} onShowTransactions={(f) => setTxView(f)} />;
   if (showRecurring) return <RecurringView onBack={() => setShowRecurring(false)} />;
   if (showImport) return <ImportView onBack={() => setShowImport(false)} />;
   if (showCategories) return <CategoriesView onBack={() => setShowCategories(false)} />;
@@ -130,6 +116,10 @@ export function LedgerScreen() {
               ))}
             </Section>
           )}
+          <Section>
+            <Row icon="list" color="var(--c-finanzen)" title="Alle Buchungen & Suche" onClick={() => setTxView({})} />
+            <Row icon="finanzen" color="var(--c-finanzen)" title="Berichte (Monat & Jahr)" onClick={() => setShowReports(true)} />
+          </Section>
           <Section>
             <Row icon="backup" color="var(--bg-3)" title="Kontoauszug importieren (CSV)" onClick={() => setShowImport(true)} />
             <Row icon="swap" color="var(--bg-3)" title="Wiederkehrend & Fixkosten" onClick={() => setShowRecurring(true)} />

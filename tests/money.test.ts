@@ -24,6 +24,9 @@ describe('Geld', () => {
     expect(parseEuroInput('12,5').minor).toBe(1250n);
     expect(parseEuroInput('-3').minor).toBe(-300n);
     expect(parseEuroInput('7 €').minor).toBe(700n);
+    expect(parseEuroInput('2.000').minor).toBe(200000n);
+    expect(parseEuroInput('1.250.000').minor).toBe(125000000n);
+    expect(parseEuroInput('12.50').minor).toBe(1250n);
     expect(() => parseEuroInput('1,234')).toThrow(MoneyError);
     expect(() => parseEuroInput('abc')).toThrow(MoneyError);
   });

@@ -72,7 +72,32 @@ export interface CategoryRow {
   version: number;
 }
 
+export interface TxFilter {
+  accountId?: string;
+  from?: string;
+  to?: string;
+  status?: TxStatus;
+  limit?: number;
+  /** Freitext in Gegenpartei, Zweck, Notiz (Groß-/Kleinschreibung egal). */
+  text?: string;
+  /** Kategorie-ID oder 'ohne' für unkategorisierte Buchungen. */
+  categoryId?: string;
+  kind?: 'ausgabe' | 'einnahme' | 'umbuchung';
+  taxOnly?: boolean;
+  minAbs?: Money;
+  maxAbs?: Money;
+}
+
+export interface MonthTotals {
+  month: string; // YYYY-MM
+  income: Money;
+  expense: Money;
+  net: Money;
+}
+
 export interface Transaction extends TxRow {
+  account_name?: string;
+  category_tax?: number | null;
   amount: Money;
   /** Bei Umbuchungen: das Gegenkonto. */
   counter_account_id?: string | null;
@@ -278,18 +303,31 @@ export class Ledger {
     return this.store.softDelete('fin_transaction', id);
   }
 
-  async transactions(filter: { accountId?: string; from?: string; to?: string; status?: TxStatus; limit?: number } = {}): Promise<Transaction[]> {
+  async transactions(filter: TxFilter = {}): Promise<Transaction[]> {
     const where = ['t.deleted_at IS NULL'];
     const params: SqlValue[] = [];
+    if (filter.text?.trim()) {
+      where.push("(lower(coalesce(t.counterparty, '') || ' ' || coalesce(t.purpose, '') || ' ' || coalesce(t.notes, '')) LIKE ? ESCAPE '\\')");
+      params.push(`%${filter.text.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    }
+    if (filter.categoryId === 'ohne') where.push('t.category_id IS NULL AND t.transfer_group_id IS NULL');
+    else if (filter.categoryId) { where.push('t.category_id = ?'); params.push(filter.categoryId); }
+    if (filter.kind === 'ausgabe') where.push('t.amount_minor < 0 AND t.transfer_group_id IS NULL');
+    if (filter.kind === 'einnahme') where.push('t.amount_minor > 0 AND t.transfer_group_id IS NULL');
+    if (filter.kind === 'umbuchung') where.push('t.transfer_group_id IS NOT NULL');
+    if (filter.taxOnly) where.push('(t.is_tax_relevant = 1 OR c.is_tax_relevant = 1)');
+    if (filter.minAbs !== undefined) { where.push('abs(t.amount_minor) >= ?'); params.push(toDb(filter.minAbs)); }
+    if (filter.maxAbs !== undefined) { where.push('abs(t.amount_minor) <= ?'); params.push(toDb(filter.maxAbs)); }
     if (filter.accountId) { where.push('t.account_id = ?'); params.push(filter.accountId); }
     if (filter.from) { where.push('t.booking_date >= ?'); params.push(filter.from); }
     if (filter.to) { where.push('t.booking_date <= ?'); params.push(filter.to); }
     if (filter.status) { where.push('t.status = ?'); params.push(filter.status); }
     const limit = filter.limit ? ` LIMIT ${Math.max(1, Math.floor(filter.limit))}` : '';
     const rows = await this.db.query<TxRow & { counter_account_id: string | null }>(`
-      SELECT t.*, c.name AS category_name,
+      SELECT t.*, c.name AS category_name, c.is_tax_relevant AS category_tax, a.name AS account_name,
         (SELECT o.account_id FROM fin_transaction o WHERE o.transfer_group_id = t.transfer_group_id AND o.id <> t.id AND o.deleted_at IS NULL) AS counter_account_id
       FROM fin_transaction t LEFT JOIN fin_category c ON c.id = t.category_id AND c.deleted_at IS NULL
+      JOIN fin_account a ON a.id = t.account_id
       WHERE ${where.join(' AND ')}
       ORDER BY t.booking_date DESC, t.created_at DESC${limit}`, params);
     return rows.map((r) => ({ ...r, amount: money(r.amount_minor) }));
@@ -583,7 +621,35 @@ export class Ledger {
     return this.db.query<{ n: number; oldest: string | null }>(
       "SELECT COUNT(*) AS n, MIN(booking_date) AS oldest FROM fin_transaction WHERE status = 'geplant' AND deleted_at IS NULL AND booking_date < ? AND (transfer_group_id IS NULL OR amount_minor < 0)", [today]);
   }
+
+  // ---------- Berichte ----------
+  /** Einnahmen/Ausgaben je Monat eines Jahres (nur gebucht, ohne Umbuchungen); alle 12 Monate. */
+  async monthlyTotals(year: number): Promise<MonthTotals[]> {
+    const rows = await this.db.query<{ m: string; inc: number | null; exp: number | null }>(`
+      SELECT substr(booking_date, 1, 7) AS m,
+        SUM(CASE WHEN amount_minor > 0 THEN amount_minor END) AS inc, SUM(CASE WHEN amount_minor < 0 THEN amount_minor END) AS exp
+      FROM fin_transaction WHERE deleted_at IS NULL AND transfer_group_id IS NULL AND status = 'tatsaechlich' AND booking_date BETWEEN ? AND ?
+      GROUP BY m`, [`${year}-01-01`, `${year}-12-31`]);
+    return Array.from({ length: 12 }, (_, i) => {
+      const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+      const r = rows.find((x) => x.m === month);
+      const inc = r?.inc ?? 0;
+      const exp = r?.exp ?? 0;
+      return { month, income: money(inc), expense: money(exp), net: money(inc + exp) };
+    });
+  }
+
+  /** Summe steuerlich relevanter Buchungen (Buchung oder Kategorie markiert). */
+  async taxRelevantTotals(from: string, to: string): Promise<{ income: Money; expense: Money; count: number }> {
+    const [r] = await this.db.query<{ inc: number | null; exp: number | null; n: number }>(`
+      SELECT SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor END) AS inc, SUM(CASE WHEN t.amount_minor < 0 THEN t.amount_minor END) AS exp, COUNT(*) AS n
+      FROM fin_transaction t LEFT JOIN fin_category c ON c.id = t.category_id AND c.deleted_at IS NULL
+      WHERE t.deleted_at IS NULL AND t.transfer_group_id IS NULL AND t.status = 'tatsaechlich' AND t.booking_date BETWEEN ? AND ?
+        AND (t.is_tax_relevant = 1 OR c.is_tax_relevant = 1)`, [from, to]);
+    return { income: money(r?.inc ?? 0), expense: money(r?.exp ?? 0), count: r?.n ?? 0 };
+  }
 }
+
 
 export interface RecurrenceInput {
   accountId: string;
