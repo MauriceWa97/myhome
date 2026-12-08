@@ -356,3 +356,33 @@ test('CSV-Import: Vorschau, Import, erneuter Import erkennt Dubletten, Rückgän
   await expect(page.getByRole('button', { name: 'Girokonto Girokonto 0,00 €' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Wiederkehrend: Miete und Jahresbeitrag, Fixkosten pro Monat, geplante Termine', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Serien Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Wiederkehrend & Fixkosten' }).click();
+
+  await page.getByRole('button', { name: '+ Neu' }).click();
+  await page.getByLabel('Betrag in €').fill('800');
+  await page.getByLabel('Empfänger').fill('Vermieter');
+  await page.getByLabel('Kategorie').selectOption({ label: 'Miete & Nebenkosten' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await page.getByRole('button', { name: '+ Neu' }).click();
+  await page.getByLabel('Betrag in €').fill('120');
+  await page.getByLabel('Empfänger').fill('Haftpflicht');
+  await page.getByLabel('Rhythmus').selectOption('jaehrlich');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await expect(page.locator('.row').filter({ hasText: 'Fixkosten' }).first()).toContainText('−810,00 €');
+  await page.screenshot({ path: 'e2e-out/08-wiederkehrend.png' });
+  await page.getByRole('button', { name: 'Haushaltsbuch' }).click();
+  await expect(page.getByRole('button', { name: /Vermieter\s*geplant/ }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

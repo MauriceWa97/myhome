@@ -19,7 +19,7 @@ const bal = async (l: Ledger, id: string) => (await l.accounts()).find((a) => a.
 describe('Haushaltsbuch', () => {
   it('Migrationen finance.ledger sind angelegt', async () => {
     const { db } = await setup();
-    expect((await schemaVersions(db))['finance.ledger']).toBe(3);
+    expect((await schemaVersions(db))['finance.ledger']).toBe(4);
   });
 
   it('Kontostand = Anfangssaldo + gebuchte Beträge, exakt in Cent', async () => {

@@ -1,6 +1,7 @@
 import type { Area, ModuleManifest, TileDef } from '../core/modules/types';
 import { coreModule } from './core';
 import { LEDGER_MIGRATIONS } from './finance/schema';
+import { LEDGER_NOTICE_RULES } from './finance/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -15,9 +16,11 @@ const DEFS: Def[] = [
       fin_account: { module: 'finance.ledger', label: 'Konto', titleField: 'name', bodyFields: ['institution', 'notes'] },
       fin_category: { module: 'finance.ledger', label: 'Kategorie', titleField: 'name' },
       fin_import_batch: { module: 'finance.ledger', label: 'Import', titleField: 'file_name' },
+      fin_recurrence: { module: 'finance.ledger', label: 'Wiederkehrende Buchung', titleField: 'counterparty', bodyFields: ['purpose'] },
       fin_transaction: { module: 'finance.ledger', label: 'Buchung', titleField: 'counterparty', bodyFields: ['purpose', 'notes'], groupColumn: 'transfer_group_id' },
     },
     tiles: [tile('finance.ledger.konten', 'Konten', 'breit')],
+    noticeRules: LEDGER_NOTICE_RULES,
   }],
   [3, 'finance.planning', 'Finanzplanung', 'finanzen', 2, 'Budgets, Sparziele, Rücklagen, Prognosen.', { requires: ['finance.ledger'] }],
   [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.'],

@@ -21,6 +21,7 @@ import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, typ
 import { evaluateNotices } from '../core/notices';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
+import { localDate } from '../modules/core';
 
 export interface BackupRecord {
   at: string;
@@ -335,6 +336,13 @@ export class AppService {
 
   // ---------- Hinweise ----------
   async refreshNotices() {
+    if (this.registry.isEnabled('finance.ledger')) {
+      try {
+        await this.ledger.runRecurrences(localDate(new Date()));
+      } catch (e) {
+        logger.error('finanzen', 'serien-fehlgeschlagen', (e as Error).message);
+      }
+    }
     await evaluateNotices(this.need(), this.registry, {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,

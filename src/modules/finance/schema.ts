@@ -71,5 +71,24 @@ ALTER TABLE fin_transaction ADD COLUMN import_batch_id TEXT;
 CREATE INDEX fin_tx_batch ON fin_transaction(import_batch_id);
 `,
     },
+    {
+      version: 4,
+      name: 'Wiederkehrende Buchungen',
+      sql: `
+CREATE TABLE fin_recurrence (${STD},
+  account_id TEXT NOT NULL,
+  to_account_id TEXT,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor <> 0),
+  counterparty TEXT, purpose TEXT, category_id TEXT,
+  interval TEXT NOT NULL CHECK (interval IN ('woechentlich', 'monatlich', 'quartalsweise', 'halbjaehrlich', 'jaehrlich')),
+  start_date TEXT NOT NULL, end_date TEXT,
+  next_date TEXT,
+  auto_book INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT,
+  CHECK (to_account_id IS NULL OR (amount_minor > 0 AND category_id IS NULL)));
+CREATE INDEX fin_tx_recurrence ON fin_transaction(recurrence_id, booking_date);
+`,
+    },
   ],
 };

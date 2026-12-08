@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.6.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.4
+
+### Hinzugefügt
+- Wiederkehrende Buchungen: wöchentlich, monatlich, vierteljährlich, halbjährlich, jährlich; Monatsende-Regel (31. → letzter Tag); optionales Ende; pausieren.
+- Wiederkehrende Umbuchungen, z. B. Sparpläne.
+- Geplante Termine werden rund zwei Monate im Voraus angelegt; „automatisch buchen“ für Daueraufträge ohne Import.
+- Übersicht „Wiederkehrend & Fixkosten“ mit monatlich umgerechneten Fixkosten und Einnahmen.
+- Hinweis, wenn geplante Buchungen fällig sind.
+- CSV-Import ersetzt passende geplante Buchungen (gleicher Betrag, ±5 Tage) automatisch.
+
+### Geändert
+- Datenbank-Migration `finance.ledger` v4 (Serien).
+
 ## [0.5.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.3
 
 ### Hinzugefügt

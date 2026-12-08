@@ -7,6 +7,7 @@ import { ACCOUNT_KIND_LABEL, type Account, type Transaction } from '../../../mod
 import { AccountSheet, Amount, TransactionSheet, TransferSheet } from './forms';
 import { CategoriesView } from './CategoriesView';
 import { ImportView } from './ImportView';
+import { RecurringView } from './RecurringView';
 
 type SheetState =
   | { kind: 'tx'; tx?: Transaction; accountId?: string }
@@ -26,6 +27,7 @@ function TxRow({ tx, accounts, onOpen, showAccount }: { tx: Transaction; account
   const parts = [fmtDate(tx.booking_date)];
   if (showAccount && acc) parts.push(acc.name);
   if (tx.category_name) parts.push(tx.category_name);
+  if (tx.recurrence_id) parts.push('wiederkehrend');
   if (tx.purpose) parts.push(tx.purpose);
   return (
     <Row
@@ -46,6 +48,7 @@ export function LedgerScreen() {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showRecurring, setShowRecurring] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(null);
   const today = localToday();
   const month = monthRange(today);
@@ -63,6 +66,7 @@ export function LedgerScreen() {
         : <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />
   );
 
+  if (showRecurring) return <RecurringView onBack={() => setShowRecurring(false)} />;
   if (showImport) return <ImportView onBack={() => setShowImport(false)} />;
   if (showCategories) return <CategoriesView onBack={() => setShowCategories(false)} />;
 
@@ -128,6 +132,7 @@ export function LedgerScreen() {
           )}
           <Section>
             <Row icon="backup" color="var(--bg-3)" title="Kontoauszug importieren (CSV)" onClick={() => setShowImport(true)} />
+            <Row icon="swap" color="var(--bg-3)" title="Wiederkehrend & Fixkosten" onClick={() => setShowRecurring(true)} />
             <Row icon="list" color="var(--bg-3)" title="Kategorien & Regeln" onClick={() => setShowCategories(true)} />
           </Section>
           <Section title="Letzte Buchungen">
