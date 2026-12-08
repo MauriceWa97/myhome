@@ -1,0 +1,59 @@
+# Entscheidungsprotokoll
+
+Format je Eintrag: Kontext · Optionen · Empfehlung · Status · Datum.
+Status: **BESTÄTIGT** (vom Auftraggeber) · **EMPFOHLEN** (wartet auf Freigabe) · **OFFEN** (Entscheidung nötig) · **ABGELEHNT**.
+
+## Bestätigte Festlegungen (aus dem Projektauftrag v0.3, 08.12.2026)
+| ID | Festlegung |
+|---|---|
+| B-01 | Name MyHome, nur iPhone, nur persönliche Nutzung, Oberfläche Deutsch, nur Dark Mode |
+| B-02 | Lokale Datenhaltung primär, Offline-First, verschlüsseltes Cloud-Backup |
+| B-03 | Ziel 0 € laufende Kosten; kostenpflichtige Dienste nur nach Genehmigung |
+| B-04 | Home Assistant als bevorzugte Smart-Home-Zentrale; Simulationsmodus |
+| B-05 | Ausgeschlossen: Wohnungssuche, Bankanbindung, Trade Republic, MyWardrobe, Pflicht-KI, Pflicht-Hardware, Mehrbenutzer, Windows-/iPad-App |
+| B-06 | Freigabepflicht für Technologie, Kosten, Architekturänderungen, Umfang, Sicherheitskompromisse, Datenverlust, Deployment, Datenübermittlung, destruktive Änderungen, reale kritische Gerätesteuerung |
+
+## Architekturentscheidungen (ADR)
+
+### ADR-001 Technologie – BESTÄTIGT am 08.12.2026 (Variante B, PWA, später nativ erweiterbar)
+Kontext: Windows-Laptop, kein Mac, 0 €. Optionen: Native (A), PWA (B), Hybrid Capacitor (C), React Native (D).
+Empfehlung: **B „PWA-first, Capacitor-ready“** mit Entscheidungspunkt nach Phase 4. Begründung: TECHNOLOGIEVERGLEICH.md (Matrix B 412, C 382, A 346).
+
+### ADR-002 Local-first ohne eigenen Server – EMPFOHLEN
+Keine Nutzdaten auf Servern; Hosting nur für statischen Code.
+
+### ADR-003 Datenbank SQLite-WASM auf OPFS – UMGESETZT 08.12.2026
+VFS `opfs-sahpool` im Web-Worker: benötigt keine COOP/COEP-Header (Hosting auf GitHub/Cloudflare Pages möglich), Safari ab 16.4. Fallback: flüchtige In-Memory-DB mit deutlicher Warnung.
+
+### ADR-004 Geld als ganzzahlige Cent-Werte – EMPFOHLEN
+
+### ADR-005 Envelope-Verschlüsselung mit Passkey-PRF, Passphrase, Wiederherstellungsschlüssel – EMPFOHLEN
+
+### ADR-006 Modul-Manifest, Kern-Entitäten, Link-Tabelle, Domain-Events – EMPFOHLEN
+
+### ADR-007 Datenräume Produktiv/Simulation physisch getrennt – EMPFOHLEN
+
+### ADR-008 Navigation mit 5 Tabs (Wohnung + Smart Home = „Zuhause“) – EMPFOHLEN
+
+### ADR-009 Schlüsselhierarchie – UMGESETZT 08.12.2026
+Hauptgeheimnis 32 Byte; umschlossen (AES-256-GCM) mit Argon2id(Passphrase, 64 MiB/3/1), HKDF(Wiederherstellungsschlüssel) und HKDF(Passkey-PRF). Im Speicher nur nicht exportierbare, per HKDF abgeleitete Schlüssel. Backups enthalten nur Passphrase- und Wiederherstellungs-Umschläge.
+
+### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – VORLÄUFIG
+Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Speicher (iOS-Datenschutz), App-Sperre, Backups und künftige Dokumente verschlüsselt, sensible Felder per `sealString`. Endgültige Entscheidung nach Diagnosebericht.
+
+## Offene Entscheidungen
+
+| ID | Frage | Empfehlung | Benötigt bis |
+|---|---|---|---|
+| ~~E-01~~ | Wo wird entwickelt? | **entschieden 08.12.2026: Ordner `Desktop\Neu97` (Firmen-OneDrive) bleibt Projektordner.** Risiko R-01 vom Auftraggeber akzeptiert; Regel: keine echten persönlichen Daten im Ordner. | erledigt |
+| ~~E-02~~ | Freigabe Technologie (ADR-001) | **entschieden 08.12.2026: Variante B** | erledigt |
+| E-03 | Jährlich 99 € für Apple Developer Program akzeptabel (jetzt oder später)? | Jetzt nein; Neubewertung nach Phase 4 | Phase 4 |
+| **E-04** | Hosting-Anbieter und Adresse (kostenlose Subdomain vs. eigene Domain ~10–15 €/Jahr) | GitHub Pages (öffentliches Repo, nur Code) oder Cloudflare Pages (privat) – siehe INSTALLATION-IPHONE.md | **jetzt (Abnahme Phase 1)** |
+| E-05 | DB-Vollverschlüsselung vs. feldweise | Vollverschlüsselung, falls Spike erfolgreich | Phase 1 (Spike) |
+| E-06 | Automatisches Backup-Ziel | Google Drive App-Ordner (privates Konto) + manuell iCloud Drive | Phase 1 |
+| E-07 | 5 Tabs oder 6 Hauptbereiche | 5 Tabs | Phase 1 |
+| E-08 | Anrede in der App (Du/Sie) | Du | Phase 1 |
+| E-09 | Notfallzentrale ohne Entsperrung lesbar? | Nein, aber separater Kurzbefehl-Export als PDF im iPhone | Phase 5 |
+| E-10 | Fernzugriff Smart Home | Tailscale | Phase 8 |
+| E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
+| E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |

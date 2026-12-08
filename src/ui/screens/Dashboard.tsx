@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { useApp } from '../AppContext';
+import { Icon } from '../components/Icon';
+import { TopBar, fmtDate, fmtDateTime, useAsync, localToday } from '../components/common';
+import { openNotices, dismissNotice } from '../../core/notices';
+import type { TileSize } from '../../core/modules/types';
+import { formatBytes, storageEstimate } from '../../platform/storage';
+import { APP_VERSION } from '../../app/version';
+
+interface LayoutEntry { id: string; size: TileSize; hidden?: boolean }
+
+const SIZES: TileSize[] = ['klein', 'breit', 'gross'];
+
+export function Dashboard() {
+  const { app, tick, refresh, push, openSearch } = useApp();
+  const [editing, setEditing] = useState(false);
+  const tiles = app.registry.activeTiles();
+  const layout = useAsync(() => app.prodSettings.get<LayoutEntry[]>('dashboard.layout', []), [tick]);
+
+  // Gespeicherte Reihenfolge + neue Kacheln anhängen; nur aktive Module.
+  const merged: (LayoutEntry & { title: string })[] = [];
+  for (const e of layout.data ?? []) {
+    const t = tiles.find((x) => x.id === e.id);
+    if (t) merged.push({ ...e, title: t.title });
+  }
+  for (const t of tiles) if (!merged.some((m) => m.id === t.id)) merged.push({ id: t.id, size: t.defaultSize, title: t.title });
+
+  async function save(next: LayoutEntry[]) {
+    await app.prodSettings.set('dashboard.layout', next.map(({ id, size, hidden }) => ({ id, size, hidden })));
+    refresh();
+  }
+  const move = (i: number, d: number) => {
+    const next = [...merged];
+    const [x] = next.splice(i, 1);
+    next.splice(Math.max(0, Math.min(next.length, i + d)), 0, x!);
+    save(next);
+  };
+  const resize = (i: number) => save(merged.map((m, j) => (j === i ? { ...m, size: SIZES[(SIZES.indexOf(m.size) + 1) % 3]! } : m)));
+  const toggle = (i: number) => save(merged.map((m, j) => (j === i ? { ...m, hidden: !m.hidden } : m)));
+
+  const greeting = (() => {
+    const h = new Date().getHours();
+    return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
+  })();
+
+  return (
+    <>
+      <TopBar
+        title="Übersicht"
+        right={
+          <>
+            <button className="iconbtn" aria-label="Suchen" onClick={openSearch}><Icon name="search" /></button>
+            <button className="iconbtn" aria-label={editing ? 'Fertig' : 'Kacheln bearbeiten'} onClick={() => setEditing(!editing)}>
+              {editing ? 'Fertig' : <Icon name="grid" />}
+            </button>
+            <button className="iconbtn" aria-label="Einstellungen" onClick={() => push({ kind: 'settings' })}><Icon name="einstellungen" /></button>
+          </>
+        }
+      />
+      <p className="muted" style={{ margin: '-6px 0 14px' }}>{greeting} · {fmtDate(localToday())}</p>
+      <div className="grid">
+        {merged.map((m, i) =>
+          m.hidden && !editing ? null : (
+            <div key={m.id} className={`tile ${m.size}`} style={m.hidden ? { opacity: 0.4 } : undefined}>
+              <TileBody id={m.id} title={m.title} />
+              {editing && (
+                <div className="edit">
+                  <button onClick={() => move(i, -1)} aria-label="Nach vorne">◀</button>
+                  <button onClick={() => resize(i)} aria-label="Größe ändern">{m.size}</button>
+                  <button onClick={() => toggle(i)}>{m.hidden ? 'Zeigen' : 'Ausblenden'}</button>
+                  <button onClick={() => move(i, 1)} aria-label="Nach hinten">▶</button>
+                </div>
+              )}
+            </div>
+          ),
+        )}
+      </div>
+      {tiles.length === 0 && <p className="muted">Keine Kacheln – aktiviere Module in den Einstellungen.</p>}
+    </>
+  );
+}
+
+function TileBody({ id, title }: { id: string; title: string }) {
+  const { app, tick, refresh, push } = useApp();
+  switch (id) {
+    case 'core.hinweise':
+      return <NoticesTile title={title} />;
+    case 'org.tasks.heute':
+      return <TasksTile title={title} />;
+    case 'core.backup':
+      return <BackupTile title={title} />;
+    case 'core.speicher':
+      return <StorageTile title={title} />;
+    case 'core.status':
+      return (
+        <>
+          <h3><Icon name="shield" size={14} /> {title}</h3>
+          <div>Daten verschlüsselt · {app.dataspace === 'simulation' ? 'Simulationsraum' : 'persönlicher Datenraum'}</div>
+          <div className="small muted">{app.registry.all().filter((m) => m.nr > 0 && app.registry.isEnabled(m.id)).length} von 31 Modulen aktiv · Version {APP_VERSION}</div>
+        </>
+      );
+    case 'core.schnellzugriff':
+      return (
+        <>
+          <h3>{title}</h3>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="chip" onClick={() => push({ kind: 'settings', page: 'backup' })}>Backup</button>
+            <button className="chip" onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Aufgaben</button>
+            <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
+          </div>
+        </>
+      );
+    default:
+      void tick; void refresh;
+      return <h3>{title}</h3>;
+  }
+}
+
+function NoticesTile({ title }: { title: string }) {
+  const { app, tick, refresh } = useApp();
+  const notices = useAsync(() => openNotices(app.db, new Set(app.registry.enabledIds())), [tick]);
+  const [open, setOpen] = useState<string | null>(null);
+  const list = notices.data ?? [];
+  return (
+    <>
+      <h3><Icon name="alert" size={14} /> {title}</h3>
+      {list.length === 0 && <div className="muted">Alles im grünen Bereich.</div>}
+      {list.map((n) => (
+        <div key={n.id} className="notice">
+          <span className={`badge ${n.severity === 'kritisch' ? 'crit' : n.severity === 'warnung' ? 'warn' : ''}`}>{n.severity}</span>
+          <div style={{ flex: 1 }}>
+            <button className="back" style={{ color: 'var(--text)', padding: 0, minHeight: 0, textAlign: 'left' }} onClick={() => setOpen(open === n.id ? null : n.id)}>{n.title}</button>
+            {open === n.id && (
+              <div className="small muted">
+                <b>Warum?</b> {n.explanation}{' '}
+                <button className="back small" style={{ minHeight: 0, padding: 0 }} onClick={async () => { await dismissNotice(app.db, n.id); refresh(); }}>Ausblenden</button>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function TasksTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const tasks = useAsync(() => app.store.list<{ id: string; title: string; due_date: string | null }>('task', { where: "status = 'offen'", orderBy: 'due_date ASC NULLS LAST' }), [tick]);
+  const list = (tasks.data ?? []).slice(0, 4);
+  const today = localToday();
+  return (
+    <>
+      <h3><Icon name="organisation" size={14} /> {title}</h3>
+      {list.length === 0 && <div className="muted">Keine offenen Aufgaben.</div>}
+      {list.map((t) => (
+        <div key={t.id} style={{ display: 'flex', gap: 8 }}>
+          <span style={{ flex: 1 }}>{t.title}</span>
+          {t.due_date && <span className={`small ${t.due_date < today ? 'badge crit' : 'muted'}`}>{fmtDate(t.due_date)}</span>}
+        </div>
+      ))}
+      <button className="back small" style={{ minHeight: 0, padding: 0, marginTop: 'auto' }} onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Alle anzeigen</button>
+    </>
+  );
+}
+
+function BackupTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const last = useAsync(() => app.prodSettings.get<string | null>('backup.lastAt', null), [tick]);
+  const days = last.data ? Math.floor((Date.now() - Date.parse(last.data)) / 86_400_000) : null;
+  return (
+    <button className="back" style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }} onClick={() => push({ kind: 'settings', page: 'backup' })}>
+      <h3><Icon name="backup" size={14} /> {title}</h3>
+      <div className="big" style={{ color: days === null || days > 7 ? 'var(--warn)' : 'var(--ok)' }}>{days === null ? '–' : days === 0 ? 'Heute' : `${days} T`}</div>
+      <div className="small muted">{last.data ? `zuletzt ${fmtDateTime(last.data)}` : 'noch kein Backup'}</div>
+    </button>
+  );
+}
+
+function StorageTile({ title }: { title: string }) {
+  const { app } = useApp();
+  const est = useAsync(storageEstimate, []);
+  return (
+    <>
+      <h3><Icon name="storage" size={14} /> {title}</h3>
+      <div className="big num">{est.data ? formatBytes(est.data.usage) : '–'}</div>
+      <div className="small muted">{app.persistent ? 'dauerhaft gesichert' : app.persistent === false ? 'nicht dauerhaft!' : 'Status unbekannt'}</div>
+    </>
+  );
+}

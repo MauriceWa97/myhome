@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppService } from '../app/appService';
+import { ServiceCtx } from './useAppService';
+import { AppCtx, type Route } from './AppContext';
+import { Setup } from './screens/Setup';
+import { Lock } from './screens/Lock';
+import { Dashboard } from './screens/Dashboard';
+import { AreaScreen, ModulePlaceholder } from './screens/Area';
+import { TasksScreen } from './screens/Tasks';
+import { Settings } from './screens/Settings';
+import { QuickAdd } from './screens/QuickAdd';
+import { SearchSheet } from './screens/Search';
+import { Icon } from './components/Icon';
+import { AREA_LABEL, type Area } from '../core/modules/types';
+import { logger } from '../core/log';
+import { writeLocalSnapshot } from '../platform/storage';
+
+const TABS: Area[] = ['uebersicht', 'finanzen', 'organisation', 'haushalt', 'zuhause'];
+
+type Phase = { kind: 'laden' } | { kind: 'fehler'; message: string } | { kind: 'einrichten' } | { kind: 'gesperrt' } | { kind: 'offen' };
+
+export function App({ updater }: { updater: { needRefresh: boolean; apply(): Promise<void> } }) {
+  const [app, setApp] = useState<AppService | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: 'laden' });
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    AppService.start().then(
+      async (a) => {
+        setApp(a);
+        setPhase((await a.isSetUp()) ? { kind: 'gesperrt' } : { kind: 'einrichten' });
+      },
+      (e: Error) => setPhase({ kind: 'fehler', message: e.message }),
+    );
+  }, []);
+
+  // Automatische Sperre + Sichtschutz im App-Umschalter (SICHERHEITSKONZEPT.md §3)
+  const hiddenAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!app) return;
+    const onVis = async () => {
+      if (document.hidden) {
+        hiddenAt.current = Date.now();
+        setHidden(true);
+        const secs = await app.prodSettings.get<number>('security.autoLockSeconds', 60);
+        if (secs === 0 && app.session) { app.lock(); setPhase({ kind: 'gesperrt' }); }
+      } else {
+        setHidden(false);
+        const secs = await app.prodSettings.get<number>('security.autoLockSeconds', 60);
+        if (app.session && hiddenAt.current && Date.now() - hiddenAt.current >= secs * 1000) {
+          app.lock();
+          setPhase({ kind: 'gesperrt' });
+        }
+        hiddenAt.current = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onVis); };
+  }, [app]);
+
+  const onUnlocked = useCallback(async () => {
+    if (!app) return;
+    setPhase({ kind: 'offen' });
+    try {
+      await app.store.purgeExpired(30);
+    } catch (e) {
+      logger.error('start', 'nacharbeiten-fehlgeschlagen', (e as Error).message);
+    }
+  }, [app]);
+
+  if (phase.kind === 'laden') return <div className="fullscreen"><div className="logo"><Icon name="zuhause" size={40} color="#fff" /></div><p className="center muted">MyHome wird geladen …</p></div>;
+  if (phase.kind === 'fehler') return <div className="fullscreen"><h1>Start fehlgeschlagen</h1><p className="error">{phase.message}</p><button className="btn" onClick={() => location.reload()}>Neu laden</button></div>;
+  if (!app) return null;
+
+  return (
+    <ServiceCtx.Provider value={app}>
+      <div className={hidden ? 'hidden-content' : undefined} style={{ height: '100%' }}>
+        {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} />}
+        {phase.kind === 'gesperrt' && <Lock onUnlocked={onUnlocked} />}
+        {phase.kind === 'offen' && <Shell app={app} updater={updater} onLock={() => { app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
+      </div>
+    </ServiceCtx.Provider>
+  );
+}
+
+function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; updater: { needRefresh: boolean; apply(): Promise<void> } }) {
+  const [tab, setTabState] = useState<Area>('uebersicht');
+  const [stack, setStack] = useState<Route[]>([]);
+  const [tick, setTick] = useState(0);
+  const [toastMsg, setToast] = useState<string | null>(null);
+  const [quick, setQuick] = useState(false);
+  const [searchOpen, setSearch] = useState(false);
+  const mainRef = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(() => {
+    setTick((t) => t + 1);
+    app.refreshNotices().then(() => setTick((t) => t + 1), () => undefined);
+  }, [app]);
+  useEffect(() => { refresh(); }, [refresh]); // Hinweise nach dem Entsperren auswerten
+  const toast = useCallback((m: string) => { setToast(m); setTimeout(() => setToast(null), 3500); }, []);
+  const setTab = (a: Area) => { setTabState(a); setStack([]); mainRef.current?.scrollTo(0, 0); };
+  const push = (r: Route) => { setStack((s) => [...s, r]); mainRef.current?.scrollTo(0, 0); };
+  const pop = () => setStack((s) => s.slice(0, -1));
+
+  // Tabs ohne aktive Module ausblenden (außer Übersicht)
+  const visibleTabs = TABS.filter((t) => t === 'uebersicht' || app.registry.all().some((m) => m.area === t && app.registry.isEnabled(m.id)));
+  const top = stack[stack.length - 1];
+
+  let content;
+  if (top?.kind === 'settings') content = <Settings page={top.page} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : <ModulePlaceholder id={top.id} />;
+  else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
+
+  return (
+    <AppCtx.Provider value={{ app, tick, refresh, toast, tab, setTab, push, pop, openSearch: () => setSearch(true), lockNow: onLock }}>
+      <div className={`app ${app.dataspace === 'simulation' ? 'simulation' : ''}`}>
+        {app.dataspace === 'simulation' && <div className="sim-banner" role="status">SIMULATION – keine persönlichen Daten</div>}
+        <main className="main" ref={mainRef}>
+          {updater.needRefresh && (
+            <div className="tile breit" style={{ minHeight: 0, marginBottom: 12 }}>
+              <b>Update verfügbar</b>
+              <span className="small muted">Vor dem Update wird automatisch eine lokale Sicherungskopie angelegt.</span>
+              <button className="btn" onClick={async () => { await writeLocalSnapshot('vor-update.sqlite3', await app.db.exportBytes()); await updater.apply(); }}>Jetzt aktualisieren</button>
+            </div>
+          )}
+          {content}
+        </main>
+        <button className="fab" aria-label="Schnellerfassung" onClick={() => setQuick(true)}><Icon name="plus" size={28} /></button>
+        <nav className="tabbar" aria-label="Hauptbereiche">
+          {visibleTabs.map((t) => (
+            <button key={t} className={`tab ${tab === t && stack.length === 0 ? 'active' : tab === t ? 'active' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+              <Icon name={t} size={25} />
+              {AREA_LABEL[t]}
+            </button>
+          ))}
+        </nav>
+        {quick && <QuickAdd onClose={() => setQuick(false)} />}
+        {searchOpen && <SearchSheet onClose={() => setSearch(false)} />}
+        {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      </div>
+    </AppCtx.Provider>
+  );
+}

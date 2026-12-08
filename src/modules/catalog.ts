@@ -1,0 +1,46 @@
+import type { Area, ModuleManifest, TileDef } from '../core/modules/types';
+import { coreModule } from './core';
+
+type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
+
+const tile = (id: string, title: string, defaultSize: TileDef['defaultSize'] = 'klein'): TileDef => ({ id, title, defaultSize });
+
+/** Alle 31 Module laut MODULKATALOG.md. Fachlogik folgt in den jeweiligen Phasen. */
+const DEFS: Def[] = [
+  [1, 'core.dashboard', 'Dashboard', 'uebersicht', 1, 'Konfigurierbare Startseite mit Kacheln.', { core: true, tiles: [tile('core.status', 'Status', 'breit'), tile('core.schnellzugriff', 'Schnellzugriff', 'breit')] }],
+  [2, 'finance.ledger', 'Haushaltsbuch', 'finanzen', 2, 'Einnahmen, Ausgaben, Konten, Import, Kategorien.'],
+  [3, 'finance.planning', 'Finanzplanung', 'finanzen', 2, 'Budgets, Sparziele, Rücklagen, Prognosen.', { requires: ['finance.ledger'] }],
+  [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.'],
+  [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', { requires: ['contracts.contracts'] }],
+  [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.'],
+  [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.'],
+  [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.'],
+  [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')] }],
+  [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
+  [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.'],
+  [12, 'home.warranty', 'Garantie & Gewährleistung', 'zuhause', 5, 'Garantien und Gewährleistung getrennt.'],
+  [13, 'home.manuals', 'Bedienungsanleitungen', 'zuhause', 5, 'Handbücher und Pflegehinweise.'],
+  [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.'],
+  [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.'],
+  [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.'],
+  [17, 'household.shopping', 'Einkaufsliste', 'haushalt', 6, 'Manuelle und vorgeschlagene Einkaufslisten.'],
+  [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.'],
+  [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.'],
+  [20, 'energy.power', 'Strom & Energie', 'zuhause', 7, 'Zählerstände, Tarife, Kosten, Prognosen.'],
+  [21, 'energy.climate', 'Heizung & Raumklima', 'zuhause', 7, 'Temperatur, Feuchte, Heizpläne.'],
+  [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.'],
+  [23, 'smarthome.devices', 'Smart Home', 'zuhause', 8, 'Geräte über Home Assistant und Simulator.'],
+  [24, 'smarthome.automations', 'Automatisierungen', 'zuhause', 8, 'Wenn-Dann-Regeln, Szenen, Historie.', { requires: ['smarthome.devices'] }],
+  [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.'],
+  [26, 'home.lease', 'Mietwohnung', 'zuhause', 5, 'Mietvertrag, Nebenkosten, Mängel, Schriftverkehr.'],
+  [27, 'core.documents', 'Dokumente', 'organisation', 3, 'PDF, Fotos, Scanner, Volltextsuche.', { core: true }],
+  [28, 'home.emergency', 'Notfallzentrale', 'zuhause', 5, 'Notfallkontakte und wichtige Infos, offline.'],
+  [29, 'core.assistant', 'Assistent', 'uebersicht', 9, 'Regelbasierte Hinweise mit Begründung.', { core: true, tiles: [tile('core.hinweise', 'Hinweise', 'breit')] }],
+  [30, 'platform.ios', 'iPhone-Integration', 'einstellungen', 10, 'Kurzbefehle, Kalender-Export, Mitteilungen.'],
+  [31, 'core.settings', 'Einstellungen & Sicherheit', 'einstellungen', 1, 'Module, Sicherheit, Backup, Datenschutz.', { core: true, tiles: [tile('core.backup', 'Backup', 'klein'), tile('core.speicher', 'Speicher', 'klein')] }],
+];
+
+export const MODULES: ModuleManifest[] = [
+  coreModule,
+  ...DEFS.map(([nr, id, name, area, phase, description, extra]) => ({ nr, id, name, area, phase, description, ...extra })),
+];

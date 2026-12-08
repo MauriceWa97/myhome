@@ -1,0 +1,89 @@
+# Vorläufiges Datenmodell
+
+Stand: 08.12.2026 · Status: **[EMPFEHLUNG – vorläufig, wird je Phase verfeinert]**
+
+## 1. Konventionen
+- Primärschlüssel: UUIDv7 (zeitlich sortierbar), Text.
+- Jede Tabelle: `id`, `created_at`, `updated_at`, `deleted_at` (Papierkorb), `version` (optimistische Sperre), `is_simulated` (0/1).
+- Zeitpunkte: ISO-8601 UTC. Kalendertage (Fristen, MHD): `YYYY-MM-DD` ohne Zeitzone.
+- **Geld:** `amount_minor INTEGER` (Cent) + `currency TEXT` (Standard `EUR`). Niemals Gleitkomma. Prozentsätze/Tarife als Dezimal-Text (z. B. `"0.3241"` €/kWh) und Berechnung mit Dezimalbibliothek; Rundung kaufmännisch (half-up) nur am Ende, Rundungsregel pro Berechnung dokumentiert.
+- **Mengen:** `quantity TEXT` (Dezimal) + `unit TEXT` (g, kg, ml, l, Stück, kWh, m³).
+- Aufzählungen als Text mit CHECK-Constraint.
+- Sensible Felder (IBAN, Vertragsnummern, Zugangsdaten) markiert als `sensitive` → feldweise verschlüsselt, falls keine Vollverschlüsselung der DB (Entscheidung E-05).
+
+## 2. Kern-Entitäten (gehören keinem Fachmodul)
+
+| Entität | Wichtige Felder | Zweck |
+|---|---|---|
+| `residence` | name, address, move_in, move_out, is_current | Wohnung / Umzüge |
+| `room` | residence_id, name, area_m2, floor, photo_doc_id | Räume |
+| `item` | name, category, room_id, manufacturer, model, serial_no, purchase_date, price_minor, status (aktiv/verkauft/entsorgt) | Gegenstand (Inventar, Geräte) |
+| `document` | title, mime, size, sha256, storage_key, encrypted_key_ref, ocr_text, category, issued_at | Datei einmal gespeichert, mehrfach referenziert (Deduplizierung über sha256) |
+| `contact` | name, role (Vermieter, Hausverwaltung, Handwerker, Versicherung …), phone, email, address, notes | Ansprechpartner |
+| `organization` | name, type (Händler, Anbieter, Versicherer, Bank) | Firmen |
+| `event` | title, start, end, all_day, source_module, source_id, recurrence (RRULE) | Kalendereinträge (auch abgeleitete) |
+| `task` | title, due_date, priority, status, recurrence, checklist (JSON), source_module, source_id | Aufgaben |
+| `deadline` | kind, date, basis (Berechnungsgrundlage, Text), is_manual_override, reminder_offsets, source_* | Fristen mit nachvollziehbarer Herleitung |
+| `notice` | rule_id, severity, title, explanation, source_*, status (neu/gesehen/erledigt/ignoriert) | Hinweise des Assistenten |
+| `link` | from_type, from_id, to_type, to_id, relation, created_at | modulübergreifende Verknüpfung |
+| `tag` / `entity_tag` | name, color | Freie Schlagworte |
+| `change_log` | entity_type, entity_id, field, old_value, new_value, at, actor (Nutzer/Regel/Import) | Änderungshistorie |
+| `setting` | key, value (JSON) | Einstellungen, Modulaktivierung, Dashboard-Layout |
+| `rule` | module, kind, definition (JSON), enabled, version | Buchungsregeln, Hinweisregeln, Automatisierungen |
+
+## 3. Fachentitäten nach Modulgruppen (Auszug)
+
+### Finanzen (Module 02, 03)
+- `account` (Girokonto, Bargeld, Sparkonto, Depot, Kreditkarte; opening_balance_minor)
+- `transaction` (account_id, booking_date, value_date, amount_minor, counterparty, purpose, category_id, status: **geplant | tatsächlich**, import_hash für Duplikaterkennung, transfer_group_id für Umbuchungen, recurrence_id)
+- `category` (Baum, Typ Einnahme/Ausgabe, steuerrelevant ja/nein)
+- `recurrence` (RRULE, Betrag, Konto, Kategorie, nächstes Datum)
+- `import_batch` (Datei-Dokument, Format, Bank-Profil, Anzahl, Duplikate)
+- `budget` (Zeitraum, Kategorie, Betrag), `savings_goal`, `reserve_pot`, `asset_snapshot` (manueller Depotwert je Datum), `installment_plan`, `receivable` (Forderung/Auslage), `simulation_scenario` (Anschaffung, Wohnkosten)
+
+### Verträge und Versicherungen (04, 05)
+- `contract` (organization_id, contract_no*, start, min_term, renewal_term, notice_period, notice_rule, cost_minor, interval, status, cancellation_status) → erzeugt `deadline` (Kündigungsfrist) mit Herleitung
+- `contract_price_history`
+- `insurance` erweitert `contract` 1:1 (coverage, deductible_minor, policy_no*)
+- `claim` (Schadensfall: Datum, Beschreibung, Status, Erstattung)
+
+### Organisation (06, 07, 08, 09, 19)
+- `order` (merchant, order_date, total_minor, delivery_status, tracking_no, return_deadline, return_status, refund_open_minor)
+- `order_line` (→ item nach Lieferung)
+- `wish_item` (priority, target_price_minor, url, budget_minor, status) + `price_observation`
+- `waste_type`, `waste_pickup` (→ event)
+
+### Wohnung (10, 11, 12, 13, 25, 26, 28)
+- `move_project` (Umzug: Checklisten, Kosten), `handover_protocol` (Zählerstände, Mängel, Fotos)
+- `warranty` (item_id, kind: **herstellergarantie**, provider, start, end, conditions) und `statutory_warranty` (item_id, **gesetzliche Gewährleistung**, seller, start = Übergabe, end, Hinweis auf Beweislastumkehr – getrennte Tabellen)
+- `repair` / `complaint`
+- `manual` = document mit Link zu item
+- `maintenance_plan` (item_id, interval, action) und `maintenance_log`
+- `lease` (Mietvertrag: Kaltmiete, Nebenkosten, Kaution, Vermieter-contact), `utility_statement` (Nebenkostenabrechnung), `defect` (Mangel), `correspondence`
+- `emergency_info` (Sicherungskasten, Absperrhahn, Notfallkontakte) – immer offline verfügbar, optional ohne Face ID lesbar (Entscheidung E-09)
+
+### Haushalt (14, 15, 16, 17, 18)
+- `cleaning_plan`, `cleaning_log`, `supply` (Reinigungs-/Waschmittel mit Bestand und Mindestbestand)
+- `laundry_program`, `laundry_run`
+- `food_item` (product_id, location: Kühlschrank/Gefrier/Vorrat, quantity, unit, **best_before** (MHD) und **use_by** (Verbrauchsdatum) als getrennte Felder, opened_at)
+- `product` (Barcode, Name, Standardeinheit, Kategorie, letzter Preis)
+- `shopping_list`, `shopping_list_item` (→ transaction nach Einkauf)
+- `recipe`, `recipe_ingredient` (product_id, quantity, unit), `meal_plan_entry`
+
+### Energie und Smart Home (20–24)
+- `meter` (Strom/Wasser/Gas/Wärme, residence_id, meter_no), `meter_reading` (Datum, Wert, **source: manuell | gerät | simuliert**)
+- `tariff` (Arbeitspreis, Grundpreis, gültig ab/bis)
+- `device` (residence_id, room_id, item_id?, adapter, external_id, capabilities JSON, is_simulated)
+- `sensor_sample` (device_id, metric, value, at, **source**) – verdichtet (Stundenmittel) nach 30 Tagen
+- `scene`, `automation` (Trigger, Bedingungen, Aktionen, Sicherheitsklasse), `automation_run` (Ausführungshistorie, Ergebnis, Fehler)
+
+## 4. Herkunftskennzeichnung von Messwerten (Pflicht)
+Jeder Messwert hat `source`. Diagramme und Prognosen zeigen die Herkunft sichtbar an. Prognosen sind als **Prognose** beschriftet und werden nie in `meter_reading` gespeichert. Simulierte Werte existieren nur im Simulationsraum.
+
+## 5. Dokumentspeicher
+- Dateien liegen verschlüsselt im Origin Private File System (OPFS) unter zufälligem `storage_key`; jede Datei mit eigenem Dateischlüssel, der mit dem Datenschlüssel umschlossen wird.
+- Deduplizierung über SHA-256 des Klartexts (nur lokal berechnet).
+- OCR-Text wird in den FTS-Index übernommen (nur lokal).
+
+## 6. Migrationen
+Jedes Modul liefert nummerierte Migrationen (`0001_init.sql` …). Migrationen sind nur vorwärts; vor Ausführung automatisches lokales Backup; Tests prüfen Migration von jeder veröffentlichten Version.
