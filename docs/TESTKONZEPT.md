@@ -33,6 +33,9 @@ git worktree add /tmp/legacy 664862a && cd /tmp/legacy && npm ci && npx vite bui
 ```
 (nach jedem `npm run build` neu kopieren, da `dist/` geleert wird).
 
+### CSV-Bankformate
+Die Bankprofile werden mit synthetischen Beispieldateien im Stil der jeweiligen Exporte getestet (`tests/csvImport.test.ts`). Echte Exporte prüft nur der Auftraggeber auf seinem Gerät; Formatabweichungen werden als neue synthetische Testdatei nachgebildet.
+
 ## 3. Testdaten
 Nur synthetische Daten (Generator mit Seed). Keine echten Kontoauszüge, Verträge oder Dokumente im Repository oder im Firmen-OneDrive.
 

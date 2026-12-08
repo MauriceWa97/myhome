@@ -2,6 +2,7 @@ import type { SqlDatabase, SqlValue, Statement } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
 import { money, toDb, negate, type Money } from '../../core/money';
 import { uuidv7 } from '../../core/ids';
+import type { ImportRow } from './csvImport';
 import { categorize, validateRule, DEFAULT_CATEGORIES, type CategoryRule, type CategoryRuleDef, type CategoryMatch } from './categorize';
 
 /** Haushaltsbuch (Modul 02): Konten, Buchungen, Soll/Ist, Umbuchungen. */
@@ -391,5 +392,57 @@ export class Ledger {
       WHERE t.deleted_at IS NULL AND t.transfer_group_id IS NULL AND t.status = 'tatsaechlich' AND t.booking_date BETWEEN ? AND ?
       GROUP BY c.id, sign ORDER BY SUM(t.amount_minor)`, [from, to]);
     return rows.map((r) => ({ categoryId: r.cid, name: r.name ?? 'Ohne Kategorie', kind: r.sign < 0 ? 'ausgabe' : 'einnahme', total: money(r.total), count: r.n }));
+  }
+
+  // ---------- CSV-Import ----------
+  /** Vorhandene Buchungen eines Kontos für die Dublettenprüfung. */
+  existingForImport(accountId: string) {
+    return this.db.query<{ booking_date: string; amount_minor: number; import_hash: string | null; counterparty: string | null }>(
+      'SELECT booking_date, amount_minor, import_hash, counterparty FROM fin_transaction WHERE account_id = ? AND deleted_at IS NULL AND transfer_group_id IS NULL', [accountId]);
+  }
+
+  /**
+   * Übernimmt die ausgewählten Zeilen atomar als gebuchte Umsätze inkl. automatischer
+   * Kategorisierung und legt einen Importlauf an (rückgängig machbar).
+   */
+  async importRows(accountId: string, rows: ImportRow[], meta: { fileName: string; profile: string | null }): Promise<{ batchId: string; imported: number }> {
+    await this.requireAccount(accountId);
+    const chosen = rows.filter((r) => r.selected && (r.state === 'neu' || r.state === 'moeglich'));
+    const [rules, cats] = await Promise.all([this.rules(), this.categories()]);
+    const names = new Map(cats.map((c) => [c.id, c.name]));
+    const batch = this.store.createStatements('fin_import_batch', {
+      account_id: accountId, file_name: meta.fileName.slice(0, 200), profile: meta.profile,
+      rows_total: rows.length, rows_imported: chosen.length,
+      rows_duplicate: rows.filter((r) => r.state === 'dublette').length,
+      rows_skipped: rows.length - chosen.length - rows.filter((r) => r.state === 'dublette').length,
+    });
+    const st: Statement[] = [...batch.statements];
+    for (const r of chosen) {
+      checkDate(r.date);
+      const amount = money(r.amountMinor);
+      const m = categorize({ counterparty: r.counterparty, purpose: r.purpose, amountMinor: toDb(amount) }, rules, names);
+      st.push(...this.store.createStatements('fin_transaction', {
+        account_id: accountId, booking_date: r.date, value_date: r.valueDate, amount_minor: toDb(amount),
+        counterparty: clean(r.counterparty), purpose: clean(r.purpose), status: 'tatsaechlich',
+        import_hash: r.hash, import_batch_id: batch.id,
+        category_id: m?.categoryId ?? null, category_source: m ? 'regel' : null, category_reason: m?.reason ?? null, category_rule_id: m?.ruleId ?? null,
+      }).statements);
+    }
+    await this.store.batch(st);
+    return { batchId: batch.id, imported: chosen.length };
+  }
+
+  imports() {
+    return this.db.query<{ id: string; account_id: string; account_name: string; file_name: string; profile: string | null; rows_total: number; rows_imported: number; rows_duplicate: number; rows_skipped: number; created_at: string }>(`
+      SELECT b.*, a.name AS account_name FROM fin_import_batch b JOIN fin_account a ON a.id = b.account_id
+      WHERE b.deleted_at IS NULL ORDER BY b.created_at DESC LIMIT 50`);
+  }
+
+  /** Macht einen Import rückgängig: alle Buchungen des Laufs in den Papierkorb. */
+  async undoImport(batchId: string): Promise<number> {
+    const ids = await this.db.query<{ id: string }>('SELECT id FROM fin_transaction WHERE import_batch_id = ? AND deleted_at IS NULL', [batchId]);
+    for (const { id } of ids) await this.store.softDelete('fin_transaction', id);
+    await this.store.softDelete('fin_import_batch', batchId);
+    return ids.length;
   }
 }

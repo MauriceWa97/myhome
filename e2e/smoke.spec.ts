@@ -317,3 +317,42 @@ test('Kategorien: manuell zuordnen, Regel lernen, automatisch mit Begründung', 
   await page.screenshot({ path: 'e2e-out/06-regeln.png' });
   expect(errors).toEqual([]);
 });
+
+test('CSV-Import: Vorschau, Import, erneuter Import erkennt Dubletten, Rückgängig', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const { writeFileSync } = await import('node:fs');
+  const csvPath = join(tmpdir(), `myhome-e2e-${info.workerIndex}.csv`);
+  writeFileSync(csvPath, '﻿"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)"\n'
+    + '"08.12.26";"08.12.26";"Vorgemerkt";"Ich";"Online-Shop";"Bestellung";"Ausgang";"DE00";"-19,99 €"\n'
+    + '"06.12.26";"06.12.26";"Gebucht";"Erika Beispiel";"Ich";"Kino";"Eingang";"DE00";"12,50 €"\n'
+    + '"05.12.26";"05.12.26";"Gebucht";"Ich";"Streamingdienst";"Abo";"Ausgang";"DE00";"-12,99 €"\n');
+  await page.goto('/');
+  await setup(page, 'Import Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Kontoauszug importieren (CSV)' }).click();
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'CSV-Datei wählen' }).click();
+  await (await chooser).setFiles(csvPath);
+  await expect(page.getByText('Erkannt: DKB (Format ab 2023)')).toBeVisible();
+  await expect(page.getByRole('button', { name: '2 Buchungen importieren' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/07-import.png' });
+  await page.getByRole('button', { name: '2 Buchungen importieren' }).click();
+  await expect(page.getByText('2 Buchungen importiert')).toBeVisible();
+
+  const chooser2 = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'CSV-Datei wählen' }).click();
+  await (await chooser2).setFiles(csvPath);
+  await expect(page.getByRole('button', { name: '0 Buchungen importieren' })).toBeDisabled();
+  await expect(page.getByText('Bereits importiert2', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText('2 Buchungen in den Papierkorb verschoben')).toBeVisible();
+  await page.getByRole('button', { name: 'Haushaltsbuch' }).click();
+  await expect(page.getByRole('button', { name: 'Girokonto Girokonto 0,00 €' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

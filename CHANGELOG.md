@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.5.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.3
+
+### Hinzugefügt
+- CSV-Import von Kontoumsätzen: erkennt Zeichensatz, Trennzeichen, Vorspann und Spalten; Bankprofile für Sparkasse (CSV-CAMT V2), ING, DKB, Volksbank/Raiffeisenbank und comdirect; unbekannte Formate über Spaltennamen, manuell anpassbar.
+- Vorschau mit Status je Zeile: neu, bereits importiert, mögliche Dublette (ähnliche Handbuchung), vorgemerkt, nicht lesbar.
+- Importierte Buchungen werden automatisch kategorisiert; jeder Import lässt sich rückgängig machen.
+- Die Importdatei wird nur auf dem Gerät gelesen und nicht gespeichert.
+
+### Geändert
+- Datenbank-Migration `finance.ledger` v3 (Importläufe).
+
 ## [0.4.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.2
 
 ### Hinzugefügt

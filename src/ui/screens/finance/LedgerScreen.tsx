@@ -6,6 +6,7 @@ import { formatMoney, sum } from '../../../core/money';
 import { ACCOUNT_KIND_LABEL, type Account, type Transaction } from '../../../modules/finance/ledger';
 import { AccountSheet, Amount, TransactionSheet, TransferSheet } from './forms';
 import { CategoriesView } from './CategoriesView';
+import { ImportView } from './ImportView';
 
 type SheetState =
   | { kind: 'tx'; tx?: Transaction; accountId?: string }
@@ -44,6 +45,7 @@ export function LedgerScreen() {
   const { app, tick, pop } = useApp();
   const [accountId, setAccountId] = useState<string | null>(null);
   const [showCategories, setShowCategories] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(null);
   const today = localToday();
   const month = monthRange(today);
@@ -61,6 +63,7 @@ export function LedgerScreen() {
         : <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />
   );
 
+  if (showImport) return <ImportView onBack={() => setShowImport(false)} />;
   if (showCategories) return <CategoriesView onBack={() => setShowCategories(false)} />;
 
   const account = accountId ? all.find((a) => a.id === accountId) : undefined;
@@ -124,6 +127,7 @@ export function LedgerScreen() {
             </Section>
           )}
           <Section>
+            <Row icon="backup" color="var(--bg-3)" title="Kontoauszug importieren (CSV)" onClick={() => setShowImport(true)} />
             <Row icon="list" color="var(--bg-3)" title="Kategorien & Regeln" onClick={() => setShowCategories(true)} />
           </Section>
           <Section title="Letzte Buchungen">

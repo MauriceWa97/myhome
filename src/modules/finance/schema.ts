@@ -60,5 +60,16 @@ UPDATE fin_transaction SET category_source = 'manuell', category_reason = 'Manue
 CREATE INDEX fin_tx_category ON fin_transaction(category_id);
 `,
     },
+    {
+      version: 3,
+      name: 'CSV-Import: Importläufe',
+      sql: `
+CREATE TABLE fin_import_batch (${STD},
+  account_id TEXT NOT NULL, file_name TEXT NOT NULL, profile TEXT,
+  rows_total INTEGER NOT NULL, rows_imported INTEGER NOT NULL, rows_duplicate INTEGER NOT NULL, rows_skipped INTEGER NOT NULL);
+ALTER TABLE fin_transaction ADD COLUMN import_batch_id TEXT;
+CREATE INDEX fin_tx_batch ON fin_transaction(import_batch_id);
+`,
+    },
   ],
 };

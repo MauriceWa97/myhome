@@ -14,6 +14,7 @@ const DEFS: Def[] = [
     tables: {
       fin_account: { module: 'finance.ledger', label: 'Konto', titleField: 'name', bodyFields: ['institution', 'notes'] },
       fin_category: { module: 'finance.ledger', label: 'Kategorie', titleField: 'name' },
+      fin_import_batch: { module: 'finance.ledger', label: 'Import', titleField: 'file_name' },
       fin_transaction: { module: 'finance.ledger', label: 'Buchung', titleField: 'counterparty', bodyFields: ['purpose', 'notes'], groupColumn: 'transfer_group_id' },
     },
     tiles: [tile('finance.ledger.konten', 'Konten', 'breit')],
