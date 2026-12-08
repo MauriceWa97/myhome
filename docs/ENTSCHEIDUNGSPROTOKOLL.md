@@ -38,7 +38,7 @@ VFS `opfs-sahpool` im Web-Worker: benötigt keine COOP/COEP-Header (Hosting auf 
 ### ADR-009 Schlüsselhierarchie – UMGESETZT 08.12.2026
 Hauptgeheimnis 32 Byte; umschlossen (AES-256-GCM) mit Argon2id(Passphrase, 64 MiB/3/1), HKDF(Wiederherstellungsschlüssel) und HKDF(Passkey-PRF). Im Speicher nur nicht exportierbare, per HKDF abgeleitete Schlüssel. Backups enthalten nur Passphrase- und Wiederherstellungs-Umschläge.
 
-### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – VORLÄUFIG
+### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – VORLÄUFIG, wird in Phase 2 durch Vollverschlüsselung ersetzt (Entscheidung 08.12.2026)
 Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Speicher (iOS-Datenschutz), App-Sperre, Backups und künftige Dokumente verschlüsselt, sensible Felder per `sealString`. Endgültige Entscheidung nach Diagnosebericht.
 
 ## Offene Entscheidungen
@@ -49,7 +49,7 @@ Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Sp
 | ~~E-02~~ | Freigabe Technologie (ADR-001) | **entschieden 08.12.2026: Variante B** | erledigt |
 | E-03 | Jährlich 99 € für Apple Developer Program akzeptabel (jetzt oder später)? | Jetzt nein; Neubewertung nach Phase 4 | Phase 4 |
 | ~~E-04~~ | Hosting | **entschieden 08.12.2026: GitHub Pages, öffentliches Repo `MauriceWa97/myhome`, Adresse https://mauricewa97.github.io/myhome/** | erledigt |
-| E-05 | DB-Vollverschlüsselung vs. feldweise | Vollverschlüsselung, falls Spike erfolgreich | Phase 1 (Spike) |
+| ~~E-05~~ | DB-Vollverschlüsselung vs. feldweise | **entschieden 08.12.2026: Vollverschlüsselung der SQLite-Datei, umzusetzen als erstes Arbeitspaket von Phase 2 (vor Finanzdaten)** | erledigt |
 | E-06 | Automatisches Backup-Ziel | Google Drive App-Ordner (privates Konto) + manuell iCloud Drive | Phase 1 |
 | E-07 | 5 Tabs oder 6 Hauptbereiche | 5 Tabs | Phase 1 |
 | E-08 | Anrede in der App (Du/Sie) | Du | Phase 1 |

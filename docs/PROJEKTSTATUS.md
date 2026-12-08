@@ -36,6 +36,6 @@ Letzte Aktualisierung: 08.12.2026
 - Schnellerfassung kennt in Phase 1 nur Aufgaben.
 
 ## Nächste Schritte
-1. Diagnose erneut laufen lassen (Version 0.1.1), Entscheidung E-05.
+1. Diagnose erneut laufen lassen (Version 0.1.1). E-05 entschieden: Vollverschlüsselung als erstes Arbeitspaket von Phase 2.
 2. Abnahme Phase 1 durch den Auftraggeber.
 3. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).
