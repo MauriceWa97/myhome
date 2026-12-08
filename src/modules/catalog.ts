@@ -2,6 +2,8 @@ import type { Area, ModuleManifest, TileDef } from '../core/modules/types';
 import { coreModule } from './core';
 import { LEDGER_MIGRATIONS } from './finance/schema';
 import { LEDGER_NOTICE_RULES } from './finance/notices';
+import { PLANNING_MIGRATIONS } from './planning/schema';
+import { PLANNING_NOTICE_RULES } from './planning/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -22,7 +24,17 @@ const DEFS: Def[] = [
     tiles: [tile('finance.ledger.konten', 'Konten', 'breit')],
     noticeRules: LEDGER_NOTICE_RULES,
   }],
-  [3, 'finance.planning', 'Finanzplanung', 'finanzen', 2, 'Budgets, Sparziele, Rücklagen, Prognosen.', { requires: ['finance.ledger'] }],
+  [3, 'finance.planning', 'Finanzplanung', 'finanzen', 2, 'Budgets, Sparziele, Rücklagen, Prognosen.', {
+    requires: ['finance.ledger'],
+    migrations: PLANNING_MIGRATIONS,
+    tables: {
+      plan_budget: { module: 'finance.planning', label: 'Budget', titleField: 'notes' },
+      plan_goal: { module: 'finance.planning', label: 'Sparziel/Rücklage', titleField: 'name', bodyFields: ['notes'] },
+      plan_goal_entry: { module: 'finance.planning', label: 'Einzahlung/Entnahme', titleField: 'notes' },
+    },
+    tiles: [tile('finance.planning.budgets', 'Budgets & Sparziele', 'breit')],
+    noticeRules: PLANNING_NOTICE_RULES,
+  }],
   [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.'],
   [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', { requires: ['contracts.contracts'] }],
   [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.'],

@@ -1,0 +1,41 @@
+import type { NoticeRule } from '../../core/modules/types';
+import { formatMoney } from '../../core/money';
+import { localDate } from '../core';
+import { Ledger } from '../finance/ledger';
+import { Planning } from './planning';
+import type { EntityStore } from '../../core/repo/entityStore';
+
+/** Hinweisregeln der Finanzplanung. Schreibt nichts; liest Buchungen über die Haushaltsbuch-API. */
+const reader = (db: Parameters<NoticeRule['evaluate']>[0]['db']) => new Planning(db, null as unknown as EntityStore, Ledger.reader(db));
+
+export const PLANNING_NOTICE_RULES: NoticeRule[] = [
+  {
+    id: 'finance.budget',
+    description: 'Warnt, wenn ein Monatsbudget die Warnschwelle erreicht oder überschritten ist.',
+    async evaluate({ db, now }) {
+      const month = localDate(now).slice(0, 7);
+      const budgets = await reader(db).budgets(month);
+      return budgets.filter((b) => b.is_active && b.level !== 'ok').map((b) => ({
+        dedupeKey: `${b.id}:${month}`,
+        severity: b.level === 'ueberschritten' ? 'warnung' as const : 'info' as const,
+        title: b.level === 'ueberschritten' ? `Budget „${b.name}“ überschritten` : `Budget „${b.name}“ zu ${b.percent} % verbraucht`,
+        explanation: `Diesen Monat ausgegeben: ${formatMoney(b.used)} von ${formatMoney(b.limit)}${b.level === 'ueberschritten' ? ` (${formatMoney({ ...b.left, minor: -b.left.minor })} darüber)` : ` (noch ${formatMoney(b.left)} frei)`}. Regel: Warnung ab ${b.warn_percent} % des Monatsbudgets, nur gebuchte Ausgaben.`,
+        sourceId: b.id,
+      }));
+    },
+  },
+  {
+    id: 'finance.toepfe-ungedeckt',
+    description: 'Warnt, wenn Sparziele/Rücklagen mehr Geld vorsehen, als auf dem verknüpften Konto liegt.',
+    async evaluate({ db, now }) {
+      const alloc = await reader(db).allocation(localDate(now));
+      return alloc.filter((a) => a.free.minor < 0n).map((a) => ({
+        dedupeKey: a.accountId,
+        severity: 'warnung' as const,
+        title: `Töpfe auf „${a.name}“ nicht gedeckt`,
+        explanation: `Auf dem Konto liegen ${formatMoney(a.balance)}, deine Sparziele und Rücklagen dort summieren sich auf ${formatMoney(a.allocated)}. Regel: Summe der Töpfe größer als Kontostand.`,
+        sourceId: a.accountId,
+      }));
+    },
+  },
+];

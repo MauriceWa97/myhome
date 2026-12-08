@@ -102,6 +102,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       );
     case 'finance.ledger.konten':
       return <AccountsTile title={title} />;
+    case 'finance.planning.budgets':
+      return <PlanningTile title={title} />;
     case 'core.schnellzugriff':
       return (
         <>
@@ -110,6 +112,7 @@ function TileBody({ id, title }: { id: string; title: string }) {
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'backup' })}>Backup</button>
             <button className="chip" onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Aufgaben</button>
             {app.registry.isEnabled('finance.ledger') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>Haushaltsbuch</button>}
+            {app.registry.isEnabled('finance.planning') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.planning' })}>Planung</button>}
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
           </div>
         </>
@@ -134,6 +137,31 @@ function AccountsTile({ title }: { title: string }) {
         </div>
       ))}
       {list.length > 1 && <div className="small muted">Gesamt {formatMoney(sum(list.map((a) => a.balance)))}</div>}
+    </button>
+  );
+}
+
+function PlanningTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const budgets = useAsync(() => app.planning.budgets(today.slice(0, 7)), [tick]);
+  const goals = useAsync(() => app.planning.goals(today), [tick]);
+  const b = (budgets.data ?? []).filter((x) => x.is_active);
+  const g = goals.data ?? [];
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'finance.planning' })}>
+      <h3><Icon name="finanzen" size={14} /> {title}</h3>
+      {budgets.data && goals.data && b.length === 0 && g.length === 0 && <div className="muted">Noch keine Budgets oder Sparziele – hier tippen.</div>}
+      {b.slice(0, 3).map((x) => (
+        <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{x.name}</span><span className="num" style={{ color: x.level === 'ueberschritten' ? 'var(--crit)' : x.level === 'warnung' ? 'var(--warn)' : undefined }}>{x.left.minor >= 0n ? `noch ${formatMoney(x.left)}` : `${formatMoney({ ...x.left, minor: -x.left.minor })} drüber`}</span>
+        </div>
+      ))}
+      {g.slice(0, 2).map((x) => (
+        <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{x.name}</span><span className="num">{x.progress.percent} %</span>
+        </div>
+      ))}
     </button>
   );
 }

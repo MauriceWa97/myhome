@@ -1,5 +1,5 @@
 import type { SqlDatabase, SqlValue, Statement } from '../../core/db/types';
-import type { EntityStore } from '../../core/repo/entityStore';
+import { EntityStore } from '../../core/repo/entityStore';
 import { money, toDb, negate, type Money } from '../../core/money';
 import { uuidv7, nowIso } from '../../core/ids';
 import type { ImportRow } from './csvImport';
@@ -138,6 +138,18 @@ export class Ledger {
     private readonly db: SqlDatabase,
     private readonly store: EntityStore,
   ) {}
+
+  /** Nur lesender Zugriff (z. B. für Hinweisregeln anderer Module); Schreibversuche schlagen fehl. */
+  static reader(db: SqlDatabase): Ledger {
+    const inner = new EntityStore(db, 'produktiv');
+    const ro = new Proxy(inner, {
+      get(target, prop, recv) {
+        if (prop === 'get' || prop === 'list') return Reflect.get(target, prop, recv).bind(target);
+        throw new LedgerError('Nur lesender Zugriff');
+      },
+    });
+    return new Ledger(db, ro);
+  }
 
   // ---------- Konten ----------
   async createAccount(input: { name: string; kind: AccountKind; openingBalance?: Money; openingDate: string; institution?: string | null; ibanLast4?: string | null; notes?: string | null }): Promise<string> {

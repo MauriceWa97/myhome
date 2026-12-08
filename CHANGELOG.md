@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.8.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.6a
+
+### Hinzugefügt
+- Modul Finanzplanung: Monatsbudgets je Ausgabenkategorie oder für alle Ausgaben, mit Warnschwelle (Standard 80 %), Fortschrittsbalken und Prognose inklusive geplanter Ausgaben.
+- Hinweise, wenn ein Budget die Warnschwelle erreicht oder überschritten ist.
+- Sparziele und Rücklagentöpfe: Zielbetrag, optional Termin, Monatsrate und Konto; nötige Monatsrate, Fortschritt, Einzahlungen und Entnahmen mit Verlauf.
+- Deckungsprüfung: Hinweis, wenn die Töpfe auf einem Konto mehr vorsehen, als dort liegt.
+- Startseiten-Kachel „Budgets & Sparziele“, Zugang auch aus dem Haushaltsbuch.
+
+### Geändert
+- Datenbank-Migration `finance.planning` v1.
+
 ## [0.7.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.5
 
 ### Hinzugefügt

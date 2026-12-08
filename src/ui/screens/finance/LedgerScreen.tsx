@@ -26,7 +26,7 @@ function monthRange(today: string) {
 
 /** Haushaltsbuch: Kontenübersicht, Monatssummen, letzte Buchungen; Kontoansicht. */
 export function LedgerScreen() {
-  const { app, tick, pop } = useApp();
+  const { app, tick, pop, push } = useApp();
   const [accountId, setAccountId] = useState<string | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -119,6 +119,7 @@ export function LedgerScreen() {
           <Section>
             <Row icon="list" color="var(--c-finanzen)" title="Alle Buchungen & Suche" onClick={() => setTxView({})} />
             <Row icon="finanzen" color="var(--c-finanzen)" title="Berichte (Monat & Jahr)" onClick={() => setShowReports(true)} />
+            {app.registry.isEnabled('finance.planning') && <Row icon="finanzen" color="var(--c-finanzen)" title="Budgets & Sparziele" onClick={() => push({ kind: 'module', id: 'finance.planning' })} />}
           </Section>
           <Section>
             <Row icon="backup" color="var(--bg-3)" title="Kontoauszug importieren (CSV)" onClick={() => setShowImport(true)} />

@@ -21,6 +21,7 @@ import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, typ
 import { evaluateNotices } from '../core/notices';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
+import { Planning } from '../modules/planning/planning';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -240,6 +241,7 @@ export class AppService {
   get settings() { return new Settings(this.need()); }
   /** Haushaltsbuch des aktiven Datenraums. */
   get ledger() { return new Ledger(this.need(), this.store); }
+  get planning() { return new Planning(this.need(), this.store, this.ledger); }
   /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
   get prodSettings() {
     if (!this.prodDb) throw new Error('Gesperrt');

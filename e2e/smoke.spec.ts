@@ -470,3 +470,71 @@ test('Berichte, Suche mit Filtern, CSV-Export und Druckansicht', async ({ page }
   await page.screenshot({ path: 'e2e-out/15-buchungen-filter.png' });
   expect(errors).toEqual([]);
 });
+
+test('Finanzplanung: Budget mit Warnung, Sparziel mit Einzahlung, Rücklage, Deckung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Planung Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Tagesgeld');
+  await page.getByLabel('Kontoart').selectOption('spar');
+  await page.getByLabel('Anfangssaldo in €').fill('200');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+  await page.getByLabel('Betrag in €').fill('90');
+  await page.getByLabel('Empfänger').fill('Supermarkt');
+  await page.getByLabel('Konto').selectOption({ label: 'Girokonto' });
+  await page.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Planung über die Startseite öffnen
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.locator('.tile').getByText('Noch keine Budgets oder Sparziele').click();
+  await page.getByRole('button', { name: 'Budget hinzufügen' }).click();
+  await page.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+  await page.getByLabel('Betrag pro Monat in €').fill('100');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Lebensmittel: 90 % verbraucht' })).toBeVisible();
+  await expect(page.getByText('90,00 € von 100,00 € · noch 10,00 €')).toBeVisible();
+
+  // Doppeltes Budget wird abgelehnt
+  await page.getByRole('button', { name: 'Budget hinzufügen' }).click();
+  await page.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+  await page.getByLabel('Betrag pro Monat in €').fill('50');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Für diese Kategorie gibt es schon ein Budget');
+  await page.keyboard.press('Escape');
+
+  // Sparziel mit Rate, auf Tagesgeld
+  await page.getByRole('button', { name: 'Sparziel hinzufügen' }).click();
+  await page.getByLabel('Name').fill('Urlaub');
+  await page.getByLabel('Zielbetrag in €').fill('1.200');
+  await page.getByLabel('Liegt auf Konto (optional)').selectOption({ label: 'Tagesgeld' });
+  await page.getByLabel('Geplante Monatsrate in € (optional)').fill('100');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: /^Urlaub/ }).click();
+  await page.getByRole('button', { name: 'Einzahlen' }).click();
+  await page.getByLabel('Betrag in €').fill('300');
+  await page.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(page.getByLabel('Stand')).toHaveText('300,00 €');
+  await expect(page.getByText('In etwa 9 Monaten', { exact: false }).or(page.getByText('in etwa 9 Monaten', { exact: false }))).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/17-sparziel.png' });
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Deckung: Tagesgeld 200 €, Topf 300 € → fehlen 100 €
+  await expect(page.getByText('fehlen 100,00 €')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/16-planung.png', fullPage: true });
+
+  // Hinweis auf der Startseite
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText('Budget „Lebensmittel“ zu 90 % verbraucht')).toBeVisible();
+  await expect(page.getByText('Töpfe auf „Tagesgeld“ nicht gedeckt')).toBeVisible();
+  expect(errors).toEqual([]);
+});
