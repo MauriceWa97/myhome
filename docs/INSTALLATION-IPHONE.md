@@ -1,6 +1,6 @@
 # Installation auf dem iPhone
 
-Stand: 08.12.2026 · Status: **[OFFEN – Hosting wartet auf Freigabe E-04]**
+Stand: 08.12.2026 · Status: **Gehostet auf GitHub Pages: https://mauricewa97.github.io/myhome/**
 
 ## Warum ein Hosting nötig ist
 Eine Web-App kann nur über eine **HTTPS-Adresse** zum Home-Bildschirm hinzugefügt werden und erst dann Face ID (Passkeys), dauerhaften Speicher und Offline-Betrieb nutzen. Gehostet wird **nur der App-Code** (HTML, JavaScript, SQLite-WASM). Persönliche Daten verlassen das iPhone nicht.

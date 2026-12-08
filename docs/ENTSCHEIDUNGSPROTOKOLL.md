@@ -48,7 +48,7 @@ Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Sp
 | ~~E-01~~ | Wo wird entwickelt? | **entschieden 08.12.2026: Ordner `Desktop\Neu97` (Firmen-OneDrive) bleibt Projektordner.** Risiko R-01 vom Auftraggeber akzeptiert; Regel: keine echten persönlichen Daten im Ordner. | erledigt |
 | ~~E-02~~ | Freigabe Technologie (ADR-001) | **entschieden 08.12.2026: Variante B** | erledigt |
 | E-03 | Jährlich 99 € für Apple Developer Program akzeptabel (jetzt oder später)? | Jetzt nein; Neubewertung nach Phase 4 | Phase 4 |
-| **E-04** | Hosting-Anbieter und Adresse (kostenlose Subdomain vs. eigene Domain ~10–15 €/Jahr) | GitHub Pages (öffentliches Repo, nur Code) oder Cloudflare Pages (privat) – siehe INSTALLATION-IPHONE.md | **jetzt (Abnahme Phase 1)** |
+| ~~E-04~~ | Hosting | **entschieden 08.12.2026: GitHub Pages, öffentliches Repo `MauriceWa97/myhome`, Adresse https://mauricewa97.github.io/myhome/** | erledigt |
 | E-05 | DB-Vollverschlüsselung vs. feldweise | Vollverschlüsselung, falls Spike erfolgreich | Phase 1 (Spike) |
 | E-06 | Automatisches Backup-Ziel | Google Drive App-Ordner (privates Konto) + manuell iCloud Drive | Phase 1 |
 | E-07 | 5 Tabs oder 6 Hauptbereiche | 5 Tabs | Phase 1 |

@@ -12,6 +12,7 @@ Letzte Aktualisierung: 08.12.2026
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
 - E-02 Technologie: PWA, später nativ erweiterbar (bestätigt 08.12.2026).
 - Phase 1 freigegeben am 08.12.2026.
+- E-04 Hosting: GitHub Pages, öffentliches Repo (bestätigt 08.12.2026). Der Deploy-Workflow liegt nur im GitHub-Repository (`.github/workflows/deploy.yml`), nicht im lokalen Ordner.
 
 ## Ergebnis Phase 1 (Stand 08.12.2026)
 | AP | Inhalt | Stand |
@@ -23,7 +24,7 @@ Letzte Aktualisierung: 08.12.2026
 | 1.5 | Passphrase (Argon2id 64 MiB), Wiederherstellungsschlüssel, Face ID per Passkey-PRF, Auto-Sperre, Sichtschutz, Verzögerung bei Fehlversuchen | fertig, Face ID **auf dem iPhone zu testen** |
 | 1.6 | Backup v1: verschlüsselt, blockweise authentifiziert, prüfen, wiederherstellen (mit Sicherung des alten Stands), Verlauf | fertig; automatisches Cloud-Ziel offen (E-06) |
 | 1.7 | Modul-System (31 Module registriert, aktivierbar, Abhängigkeiten), Hinweis-Engine mit „Warum?“, Fehlerprotokoll, Einstellungen | fertig |
-| 1.8 | Hosting und Installation | **wartet auf Freigabe E-04** |
+| 1.8 | Hosting: GitHub Pages, https://mauricewa97.github.io/myhome/ (Deploy bei jedem Push auf `main`, vorher Tests und Build) | fertig; Installation auf dem iPhone ausstehend |
 
 ## Tests
 - 39 Einheits-/Integrationstests (Geld, Migrationen, Papierkorb, Historie, Suche, Datenraum-Trennung, Krypto, Backup inkl. Manipulationserkennung, Module, Hinweise): alle grün.
@@ -35,6 +36,6 @@ Letzte Aktualisierung: 08.12.2026
 - Schnellerfassung kennt in Phase 1 nur Aufgaben.
 
 ## Nächste Schritte
-1. Freigabe Hosting (E-04) → Installation auf dem iPhone → Diagnosebericht.
+1. Installation auf dem iPhone → Diagnosebericht.
 2. Abnahme Phase 1 durch den Auftraggeber.
 3. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).
