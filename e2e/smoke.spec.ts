@@ -226,3 +226,60 @@ test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async
   await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
   await expect(page.locator('.tile').getByText('Aufgabe aus dem Backup')).toBeVisible();
 });
+
+test('Haushaltsbuch: Konten, Ausgabe per Schnellerfassung, Umbuchung, geplante Buchung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Haushaltsbuch Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000,00');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Tagesgeld');
+  await page.getByLabel('Kontoart').selectOption('spar');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('button', { name: /^Tagesgeld Sparkonto/ })).toBeVisible();
+
+  // Ausgabe über die Schnellerfassung
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByRole('tab', { name: 'Ausgabe' }).click();
+  await page.getByLabel('Betrag in €').fill('45,99');
+  await page.getByLabel('Empfänger').fill('Supermarkt');
+  await page.getByLabel('Konto').selectOption({ label: 'Girokonto' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  // Umbuchung
+  await page.getByRole('button', { name: 'Umbuchung' }).click();
+  await page.getByLabel('Betrag in €').fill('300');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await expect(page.getByRole('button', { name: 'Girokonto Girokonto 654,01 €' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tagesgeld Sparkonto 300,00 €' })).toBeVisible();
+  await expect(page.getByText('−45,99 €').first()).toBeVisible();
+
+  // Geplante Miete im Konto, Stand mit Planung
+  await page.getByRole('button', { name: /^Girokonto Girokonto/ }).click();
+  await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+  await page.getByLabel('Betrag in €').fill('800');
+  await page.getByLabel('Empfänger').fill('Vermieter');
+  await page.getByRole('radio', { name: 'Geplant' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByLabel('Kontostand')).toHaveText('654,01 €');
+  await expect(page.getByText('mit geplanten Buchungen: −145,99 €')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/04-konto.png' });
+  await page.getByText('Vermieter').click();
+  await page.getByRole('button', { name: 'Als gebucht markieren' }).click();
+  await expect(page.getByLabel('Kontostand')).toHaveText('−145,99 €');
+
+  // Umbuchung löschen → beide Seiten weg
+  await page.getByText('Umbuchung an Tagesgeld').click();
+  await page.getByRole('button', { name: 'Löschen' }).click();
+  await expect(page.getByLabel('Kontostand')).toHaveText('154,01 €');
+  await page.getByRole('button', { name: 'Konten' }).click();
+  await expect(page.getByRole('button', { name: 'Tagesgeld Sparkonto 0,00 €' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/05-haushaltsbuch.png' });
+  expect(errors).toEqual([]);
+});

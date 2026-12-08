@@ -20,6 +20,7 @@ import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices } from '../core/notices';
 import { APP_VERSION } from './version';
+import { Ledger } from '../modules/finance/ledger';
 
 export interface BackupRecord {
   at: string;
@@ -235,6 +236,8 @@ export class AppService {
   get db(): SqlDatabase { return this.need(); }
   get store() { return new EntityStore(this.need(), this.dataspace); }
   get settings() { return new Settings(this.need()); }
+  /** Haushaltsbuch des aktiven Datenraums. */
+  get ledger() { return new Ledger(this.need(), this.store); }
   /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
   get prodSettings() {
     if (!this.prodDb) throw new Error('Gesperrt');

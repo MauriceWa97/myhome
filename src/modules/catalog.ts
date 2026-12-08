@@ -1,5 +1,6 @@
 import type { Area, ModuleManifest, TileDef } from '../core/modules/types';
 import { coreModule } from './core';
+import { LEDGER_MIGRATIONS } from './finance/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -8,7 +9,15 @@ const tile = (id: string, title: string, defaultSize: TileDef['defaultSize'] = '
 /** Alle 31 Module laut MODULKATALOG.md. Fachlogik folgt in den jeweiligen Phasen. */
 const DEFS: Def[] = [
   [1, 'core.dashboard', 'Dashboard', 'uebersicht', 1, 'Konfigurierbare Startseite mit Kacheln.', { core: true, tiles: [tile('core.status', 'Status', 'breit'), tile('core.schnellzugriff', 'Schnellzugriff', 'breit')] }],
-  [2, 'finance.ledger', 'Haushaltsbuch', 'finanzen', 2, 'Einnahmen, Ausgaben, Konten, Import, Kategorien.'],
+  [2, 'finance.ledger', 'Haushaltsbuch', 'finanzen', 2, 'Einnahmen, Ausgaben, Konten, Import, Kategorien.', {
+    migrations: LEDGER_MIGRATIONS,
+    tables: {
+      fin_account: { module: 'finance.ledger', label: 'Konto', titleField: 'name', bodyFields: ['institution', 'notes'] },
+      fin_category: { module: 'finance.ledger', label: 'Kategorie', titleField: 'name' },
+      fin_transaction: { module: 'finance.ledger', label: 'Buchung', titleField: 'counterparty', bodyFields: ['purpose', 'notes'], groupColumn: 'transfer_group_id' },
+    },
+    tiles: [tile('finance.ledger.konten', 'Konten', 'breit')],
+  }],
   [3, 'finance.planning', 'Finanzplanung', 'finanzen', 2, 'Budgets, Sparziele, Rücklagen, Prognosen.', { requires: ['finance.ledger'] }],
   [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.'],
   [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', { requires: ['contracts.contracts'] }],

@@ -7,6 +7,8 @@ export interface TableSpec {
   label: string; // deutscher Anzeigename, z. B. "Aufgabe"
   titleField: string;
   bodyFields?: string[];
+  /** Datensätze mit gleichem Wert in dieser Spalte werden gemeinsam gelöscht/wiederhergestellt (z. B. Umbuchungen). */
+  groupColumn?: string;
 }
 
 /** Registrierte Tabellen mit Standardspalten. Nur diese sind über den Store erreichbar. */
@@ -65,6 +67,13 @@ export class EntityStore {
   }
 
   async create(table: string, fields: Record<string, SqlValue>, extra: Statement[] = []): Promise<string> {
+    const { id, statements } = this.createStatements(table, fields);
+    await this.db.batch([...statements, ...extra]);
+    return id;
+  }
+
+  /** Anweisungen für eine Neuanlage, um mehrere Änderungen atomar in einem Batch auszuführen. */
+  createStatements(table: string, fields: Record<string, SqlValue>): { id: string; statements: Statement[] } {
     spec(table);
     if ('is_simulated' in fields && fields.is_simulated !== this.simulatedFlag) {
       throw new Error('Simulationsdaten dürfen nicht in den Produktivraum geschrieben werden');
@@ -75,13 +84,19 @@ export class EntityStore {
     cols.forEach(assertIdent);
     const all = ['id', 'created_at', 'updated_at', 'is_simulated', ...cols];
     const values: SqlValue[] = [id, now, now, this.simulatedFlag, ...cols.map((c) => fields[c] ?? null)];
-    await this.db.batch([
-      { sql: `INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})`, params: values },
-      ...this.searchStatements(table, id, fields),
-      this.log(table, id, 'erstellt', fields),
-      ...extra,
-    ]);
-    return id;
+    return {
+      id,
+      statements: [
+        { sql: `INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})`, params: values },
+        ...this.searchStatements(table, id, fields),
+        this.log(table, id, 'erstellt', fields),
+      ],
+    };
+  }
+
+  /** Führt vorbereitete Anweisungen atomar aus. */
+  batch(statements: Statement[]) {
+    return this.db.batch(statements);
   }
 
   async get<T = Row>(table: string, id: string): Promise<T | undefined> {
@@ -100,6 +115,11 @@ export class EntityStore {
   }
 
   async update(table: string, id: string, patch: Record<string, SqlValue>, expectedVersion?: number): Promise<void> {
+    const st = await this.updateStatements(table, id, patch, expectedVersion);
+    if (st.length) await this.db.batch(st);
+  }
+
+  async updateStatements(table: string, id: string, patch: Record<string, SqlValue>, expectedVersion?: number): Promise<Statement[]> {
     const current = await this.get<Row>(table, id);
     if (!current) throw new Error('Datensatz nicht gefunden');
     if (expectedVersion !== undefined && current.version !== expectedVersion) {
@@ -109,35 +129,53 @@ export class EntityStore {
     cols.forEach(assertIdent);
     const changes: Record<string, { alt: SqlValue | undefined; neu: SqlValue }> = {};
     for (const c of cols) if (current[c] !== patch[c]) changes[c] = { alt: current[c], neu: patch[c] ?? null };
-    if (Object.keys(changes).length === 0) return;
+    if (Object.keys(changes).length === 0) return [];
     const merged = { ...current, ...patch };
-    await this.db.batch([
+    return [
       {
         sql: `UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`,
         params: [...cols.map((c) => patch[c] ?? null), nowIso(), id, current.version as number],
       },
       ...(current.deleted_at ? [] : this.searchStatements(table, id, merged)),
       this.log(table, id, 'geändert', changes),
-    ]);
+    ];
+  }
+
+  /** IDs aller Datensätze derselben Gruppe (groupColumn), sonst nur die eigene. */
+  private async groupIds(table: string, id: string): Promise<string[]> {
+    const col = spec(table).groupColumn;
+    if (!col) return [id];
+    assertIdent(col);
+    const rows = await this.db.query<{ id: string }>(
+      `SELECT b.id FROM ${table} a JOIN ${table} b ON b.${col} = a.${col} WHERE a.id = ? AND a.${col} IS NOT NULL`, [id]);
+    return rows.length ? rows.map((r) => r.id) : [id];
   }
 
   async softDelete(table: string, id: string): Promise<void> {
     spec(table);
-    await this.db.batch([
-      { sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND deleted_at IS NULL`, params: [nowIso(), nowIso(), id] },
-      { sql: 'DELETE FROM search_index WHERE entity_type = ? AND entity_id = ?', params: [table, id] },
-      this.log(table, id, 'gelöscht'),
-    ]);
+    const st: Statement[] = [];
+    for (const gid of await this.groupIds(table, id)) {
+      st.push(
+        { sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND deleted_at IS NULL`, params: [nowIso(), nowIso(), gid] },
+        { sql: 'DELETE FROM search_index WHERE entity_type = ? AND entity_id = ?', params: [table, gid] },
+        this.log(table, gid, 'gelöscht'),
+      );
+    }
+    await this.db.batch(st);
   }
 
   async restore(table: string, id: string): Promise<void> {
-    const row = await this.get<Row>(table, id);
-    if (!row?.deleted_at) return;
-    await this.db.batch([
-      { sql: `UPDATE ${table} SET deleted_at = NULL, updated_at = ?, version = version + 1 WHERE id = ?`, params: [nowIso(), id] },
-      ...this.searchStatements(table, id, row),
-      this.log(table, id, 'wiederhergestellt'),
-    ]);
+    const st: Statement[] = [];
+    for (const gid of await this.groupIds(table, id)) {
+      const row = await this.get<Row>(table, gid);
+      if (!row?.deleted_at) continue;
+      st.push(
+        { sql: `UPDATE ${table} SET deleted_at = NULL, updated_at = ?, version = version + 1 WHERE id = ?`, params: [nowIso(), gid] },
+        ...this.searchStatements(table, gid, row),
+        this.log(table, gid, 'wiederhergestellt'),
+      );
+    }
+    if (st.length) await this.db.batch(st);
   }
 
   /** Endgültig löschen – nur aus dem Papierkorb. Verknüpfungen werden entfernt. */
@@ -145,12 +183,18 @@ export class EntityStore {
     const row = await this.get<Row>(table, id);
     if (!row) return;
     if (!row.deleted_at) throw new Error('Nur Einträge im Papierkorb können endgültig gelöscht werden');
-    await this.db.batch([
-      { sql: `DELETE FROM ${table} WHERE id = ?`, params: [id] },
-      { sql: 'DELETE FROM link WHERE (from_type = ? AND from_id = ?) OR (to_type = ? AND to_id = ?)', params: [table, id, table, id] },
-      { sql: 'DELETE FROM entity_tag WHERE entity_type = ? AND entity_id = ?', params: [table, id] },
-      this.log(table, id, 'endgültig gelöscht'),
-    ]);
+    const st: Statement[] = [];
+    for (const gid of await this.groupIds(table, id)) {
+      const r = gid === id ? row : await this.get<Row>(table, gid);
+      if (!r?.deleted_at) continue;
+      st.push(
+        { sql: `DELETE FROM ${table} WHERE id = ?`, params: [gid] },
+        { sql: 'DELETE FROM link WHERE (from_type = ? AND from_id = ?) OR (to_type = ? AND to_id = ?)', params: [table, gid, table, gid] },
+        { sql: 'DELETE FROM entity_tag WHERE entity_type = ? AND entity_id = ?', params: [table, gid] },
+        this.log(table, gid, 'endgültig gelöscht'),
+      );
+    }
+    await this.db.batch(st);
   }
 
   /** Alle Einträge im Papierkorb über alle registrierten Tabellen. */

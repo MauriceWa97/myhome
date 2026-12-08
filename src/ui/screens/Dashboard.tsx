@@ -1,3 +1,4 @@
+import { formatMoney, sum } from '../../core/money';
 import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Icon } from '../components/Icon';
@@ -99,6 +100,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
           <div className="small muted">{app.registry.all().filter((m) => m.nr > 0 && app.registry.isEnabled(m.id)).length} von 31 Modulen aktiv · Version {APP_VERSION}</div>
         </>
       );
+    case 'finance.ledger.konten':
+      return <AccountsTile title={title} />;
     case 'core.schnellzugriff':
       return (
         <>
@@ -106,6 +109,7 @@ function TileBody({ id, title }: { id: string; title: string }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'backup' })}>Backup</button>
             <button className="chip" onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Aufgaben</button>
+            {app.registry.isEnabled('finance.ledger') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>Haushaltsbuch</button>}
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
           </div>
         </>
@@ -114,6 +118,24 @@ function TileBody({ id, title }: { id: string; title: string }) {
       void tick; void refresh;
       return <h3>{title}</h3>;
   }
+}
+
+function AccountsTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const accounts = useAsync(() => app.ledger.accounts(), [tick]);
+  const list = accounts.data ?? [];
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>
+      <h3><Icon name="finanzen" size={14} /> {title}</h3>
+      {accounts.data && list.length === 0 && <div className="muted">Noch kein Konto – hier tippen zum Anlegen.</div>}
+      {list.slice(0, 4).map((a) => (
+        <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{a.name}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMoney(a.balance)}</span>
+        </div>
+      ))}
+      {list.length > 1 && <div className="small muted">Gesamt {formatMoney(sum(list.map((a) => a.balance)))}</div>}
+    </button>
+  );
 }
 
 function NoticesTile({ title }: { title: string }) {

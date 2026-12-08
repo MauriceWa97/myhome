@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Sheet, localToday } from '../components/common';
+import { TransactionSheet } from './finance/forms';
 
-/** Schnellerfassung. Phase 1: Aufgabe. Weitere Typen (Ausgabe, Einkauf, Dokument, Zählerstand) folgen mit ihren Modulen. */
+/** Schnellerfassung: Aufgabe, Ausgabe (Haushaltsbuch). Weitere Typen folgen mit ihren Modulen. */
 export function QuickAdd({ onClose }: { onClose: () => void }) {
   const { app, refresh, toast } = useApp();
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  const [mode, setMode] = useState<'aufgabe' | 'ausgabe'>('aufgabe');
+  const ledgerOn = app.registry.isEnabled('finance.ledger');
   const today = localToday();
   const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
@@ -18,11 +21,12 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
     onClose();
   }
 
+  if (mode === 'ausgabe') return <TransactionSheet onClose={onClose} />;
   return (
     <Sheet label="Schnellerfassung" onClose={onClose}>
       <div className="segmented" role="tablist" aria-label="Typ">
         <button className="on" role="tab" aria-selected="true">Aufgabe</button>
-        <button disabled title="ab Phase 2">Ausgabe</button>
+        <button role="tab" aria-selected="false" disabled={!ledgerOn} title={ledgerOn ? undefined : 'Haushaltsbuch ist deaktiviert'} onClick={() => setMode('ausgabe')}>Ausgabe</button>
         <button disabled title="ab Phase 6">Einkauf</button>
         <button disabled title="ab Phase 3">Dokument</button>
       </div>

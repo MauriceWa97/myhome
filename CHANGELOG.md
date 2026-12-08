@@ -2,6 +2,15 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.3.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.1
+
+### Hinzugefügt
+- Haushaltsbuch: Konten (Girokonto, Bargeld, Sparkonto, Depot, Kreditkarte) mit Anfangssaldo und Archiv; keine Bankverbindung, keine vollständige IBAN.
+- Buchungen: Ausgabe/Einnahme, geplant/gebucht, steuerlich relevant, Notiz; „Als gebucht markieren“.
+- Umbuchungen zwischen eigenen Konten (zählen nicht als Einnahme/Ausgabe, werden gemeinsam geändert, gelöscht und wiederhergestellt).
+- Monatsübersicht (Einnahmen, Ausgaben, Saldo), Dashboard-Kachel „Konten“, Ausgabe über die Schnellerfassung.
+- Papierkorb unterstützt zusammengehörige Datensätze.
+
 ## [0.2.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.0
 
 ### Sicherheit

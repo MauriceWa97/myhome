@@ -34,6 +34,7 @@ Stand: 08.12.2026 · Status: **[EMPFEHLUNG – vorläufig, wird je Phase verfein
 ## 3. Fachentitäten nach Modulgruppen (Auszug)
 
 ### Finanzen (Module 02, 03)
+[BESTÄTIGT ab 0.3.0] Tabellennamen mit Präfix `fin_` (`fin_account`, `fin_category`, `fin_transaction`), Migration `finance.ledger` v1. Ausgaben negativ, Einnahmen positiv (Cent). Umbuchung = zwei Buchungen mit gemeinsamer `transfer_group_id`, ohne Kategorie (DB-Prüfregel), werden gemeinsam gelöscht und wiederhergestellt. Anfangssaldo gilt zum `opening_date`; frühere Buchungen zählen nicht zum Kontostand.
 - `account` (Girokonto, Bargeld, Sparkonto, Depot, Kreditkarte; opening_balance_minor)
 - `transaction` (account_id, booking_date, value_date, amount_minor, counterparty, purpose, category_id, status: **geplant | tatsächlich**, import_hash für Duplikaterkennung, transfer_group_id für Umbuchungen, recurrence_id)
 - `category` (Baum, Typ Einnahme/Ausgabe, steuerrelevant ja/nein)

@@ -31,9 +31,11 @@ Letzte Aktualisierung: 08.12.2026
 | AP | Inhalt | Stand |
 |---|---|---|
 | 2.0 | Vollverschlüsselung der Datenbank (E-05), Schlüsselbund-Datei, verschlüsselte Sicherungskopien, automatische Übernahme aus 0.1, Schlüsselumstellung bei Wiederherstellung | fertig (0.2.0); iPhone-Diagnose ausstehend |
-| 2.1–2.6 | Konten/Buchungen, Kategorien/Regeln, CSV-Import, Wiederkehrendes, Berichte, Finanzplanung | offen |
+| 2.1 | Konten (Anfangssaldo, Archiv), Buchungen (Ausgabe/Einnahme, geplant/gebucht, steuerlich relevant), Umbuchungen zwischen eigenen Konten, Monatssummen, Kachel „Konten“, Ausgabe per Schnellerfassung | fertig (0.3.0); **Belege** folgen mit der verschlüsselten Dokumentenablage |
+| 2.2–2.6 | Kategorien/Regeln, CSV-Import, Wiederkehrendes, Berichte, Finanzplanung | offen |
 
 ## Tests
+- Ab 0.3.0: 61 Einheits-/Integrationstests (zusätzlich Haushaltsbuch: Kontostand in Cent, Soll/Ist, Umbuchungen, Papierkorb-Gruppen, Simulationstrennung) und 5 End-to-End-Abläufe (zusätzlich Haushaltsbuch). 
 - Ab 0.2.0: 52 Einheits-/Integrationstests (zusätzlich verschlüsselte Datenbankdatei, Slots, Abbruch beim Schreiben, Schlüsselwechsel, Schlüsselbund-Datei) und 4 End-to-End-Abläufe (zusätzlich: keine Klartext-Datei im OPFS, Übernahme aus 0.1, Wiederherstellung auf neuer Einrichtung): alle grün.
 - Stand 0.1: 39 Einheits-/Integrationstests (Geld, Migrationen, Papierkorb, Historie, Suche, Datenraum-Trennung, Krypto, Backup inkl. Manipulationserkennung, Module, Hinweise): alle grün.
 - 2 End-to-End-Abläufe (Einrichtung → Aufgabe → Suche → Papierkorb → Backup → Module → Simulation → Sperre → Entsperren nach Neuladen; falsche Passphrase): grün in Chrome mit iPhone-Viewport. WebKit-Lauf konnte in der Cloud-Umgebung nicht installiert werden; unter Windows mit `npx playwright install webkit` möglich.
@@ -45,4 +47,4 @@ Letzte Aktualisierung: 08.12.2026
 
 ## Nächste Schritte
 1. App auf dem iPhone aktualisieren (0.2.0), entsperren, Technik-Diagnose laufen lassen (neu: „Verschlüsselte Speicherung“).
-2. Phase 2 weiter mit 2.1 Konten und Buchungen.
+2. Phase 2 weiter mit 2.2 Kategorien und Buchungsregeln, danach 2.3 CSV-Import.

@@ -7,6 +7,7 @@ import { Lock } from './screens/Lock';
 import { Dashboard } from './screens/Dashboard';
 import { AreaScreen, ModulePlaceholder } from './screens/Area';
 import { TasksScreen } from './screens/Tasks';
+import { LedgerScreen } from './screens/finance/LedgerScreen';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -106,7 +107,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
 
   let content;
   if (top?.kind === 'settings') content = <Settings page={top.page} />;
-  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : <ModulePlaceholder id={top.id} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : <ModulePlaceholder id={top.id} />;
   else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
 
   return (
