@@ -46,6 +46,11 @@ describe('Schlüsselverwaltung', () => {
     const b = randomBytes(32);
     expect(fromBase32(toBase32(b), 32)).toEqual(b);
   });
+  it('erzeugt auch große Zufallspuffer (> 64 KiB, Grenze von getRandomValues)', () => {
+    const b = randomBytes(1024 * 1024 + 7);
+    expect(b.length).toBe(1024 * 1024 + 7);
+    expect(b.subarray(b.length - 1000).some((x) => x !== 0)).toBe(true);
+  });
   it('prüft Passphrasen-Mindestanforderungen', () => {
     expect(checkPassphrase('kurz').ok).toBe(false);
     expect(checkPassphrase('aaaaaaaaaaaaaa').ok).toBe(false);

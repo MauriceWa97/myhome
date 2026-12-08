@@ -18,10 +18,10 @@ Letzte Aktualisierung: 08.12.2026
 | AP | Inhalt | Stand |
 |---|---|---|
 | 1.1 | Vite 8, React 19, TypeScript 7 (strict), Vitest, Playwright, PWA-Plugin | fertig |
-| 1.2 | Technik-Diagnose-Seite (Argon2, SQLite/OPFS, persist, Face ID/PRF, Teilen, Kamera …) | fertig, **Lauf auf dem iPhone ausstehend** |
+| 1.2 | Technik-Diagnose-Seite | fertig; **iPhone-Lauf 08.12.2026 bestanden** (iOS 27.2: OPFS, persist gewährt, Argon2 252 ms, Face ID mit PRF ok; WebCrypto-Testfehler in 0.1.1 behoben) |
 | 1.3 | App-Shell: Dark Mode, 5 Tabs, Dashboard mit Kacheln (Reihenfolge, Größe, Ausblenden), Suche, Schnellerfassung | fertig |
 | 1.4 | SQLite-WASM im Worker (opfs-sahpool), Migrationen mit Sicherungskopie, Kern-Entitäten, Papierkorb (30 Tage), Änderungshistorie, Datenräume Produktiv/Simulation | fertig |
-| 1.5 | Passphrase (Argon2id 64 MiB), Wiederherstellungsschlüssel, Face ID per Passkey-PRF, Auto-Sperre, Sichtschutz, Verzögerung bei Fehlversuchen | fertig, Face ID **auf dem iPhone zu testen** |
+| 1.5 | Passphrase (Argon2id 64 MiB), Wiederherstellungsschlüssel, Face ID per Passkey-PRF, Auto-Sperre, Sichtschutz, Verzögerung bei Fehlversuchen | fertig, Face ID auf dem iPhone bestätigt |
 | 1.6 | Backup v1: verschlüsselt, blockweise authentifiziert, prüfen, wiederherstellen (mit Sicherung des alten Stands), Verlauf | fertig; automatisches Cloud-Ziel offen (E-06) |
 | 1.7 | Modul-System (31 Module registriert, aktivierbar, Abhängigkeiten), Hinweis-Engine mit „Warum?“, Fehlerprotokoll, Einstellungen | fertig |
 | 1.8 | Hosting: GitHub Pages, https://mauricewa97.github.io/myhome/ (Deploy bei jedem Push auf `main`, vorher Tests und Build) | fertig; Installation auf dem iPhone ausstehend |
@@ -36,6 +36,6 @@ Letzte Aktualisierung: 08.12.2026
 - Schnellerfassung kennt in Phase 1 nur Aufgaben.
 
 ## Nächste Schritte
-1. Installation auf dem iPhone → Diagnosebericht.
+1. Diagnose erneut laufen lassen (Version 0.1.1), Entscheidung E-05.
 2. Abnahme Phase 1 durch den Auftraggeber.
 3. Freigabe Phase 2 (Haushaltsbuch und Finanzplanung).

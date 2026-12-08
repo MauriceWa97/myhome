@@ -64,9 +64,10 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** Zufallsbytes. getRandomValues erlaubt höchstens 65.536 Byte pro Aufruf (sonst QuotaExceededError). */
 export function randomBytes(n: number): Uint8Array {
   const b = new Uint8Array(n);
-  crypto.getRandomValues(b);
+  for (let o = 0; o < n; o += 65536) crypto.getRandomValues(b.subarray(o, Math.min(n, o + 65536)));
   return b;
 }
 

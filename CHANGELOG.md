@@ -2,6 +2,14 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.1.1] – 2026-12-08
+
+### Behoben
+- Zufallsbytes über 64 KiB lösten auf dem iPhone `QuotaExceededError` aus (Grenze von `crypto.getRandomValues`). Betraf nur den WebCrypto-Diagnosetest; Schlüssel und Backups nutzen kleinere Puffer.
+
+### Geprüft
+- Technik-Diagnose auf dem iPhone (iOS 27.2) am 08.12.2026: Home-Bildschirm-App, SQLite auf OPFS (1000 Einfügungen 18 ms), dauerhafter Speicher gewährt, Argon2id 64 MiB in 252 ms, Face ID mit PRF funktioniert, Teilen von Dateien möglich.
+
 ## [0.1.0] – 2026-12-08 · Phase 1 (unveröffentlicht)
 
 ### Hinzugefügt
