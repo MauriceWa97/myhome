@@ -104,6 +104,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <AccountsTile title={title} />;
     case 'finance.planning.budgets':
       return <PlanningTile title={title} />;
+    case 'contracts.fristen':
+      return <ContractsTile title={title} />;
     case 'core.schnellzugriff':
       return (
         <>
@@ -113,6 +115,7 @@ function TileBody({ id, title }: { id: string; title: string }) {
             <button className="chip" onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Aufgaben</button>
             {app.registry.isEnabled('finance.ledger') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>Haushaltsbuch</button>}
             {app.registry.isEnabled('finance.planning') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.planning' })}>Planung</button>}
+            {app.registry.isEnabled('contracts.contracts') && <button className="chip" onClick={() => push({ kind: 'module', id: 'contracts.contracts' })}>Verträge</button>}
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
           </div>
         </>
@@ -162,6 +165,26 @@ function PlanningTile({ title }: { title: string }) {
           <span>{x.name}</span><span className="num">{x.progress.percent} %</span>
         </div>
       ))}
+    </button>
+  );
+}
+
+function ContractsTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const list = useAsync(() => app.contracts.list(today), [tick]);
+  const total = useAsync(() => app.contracts.monthlyTotal(today), [tick]);
+  const next = (list.data ?? []).filter((c) => c.status === 'aktiv' && c.deadline);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'contracts.contracts' })}>
+      <h3><Icon name="list" size={14} /> {title}</h3>
+      {list.data && list.data.length === 0 && <div className="muted">Noch keine Verträge – hier tippen.</div>}
+      {next.slice(0, 3).map((c) => (
+        <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{c.name}</span><span className="num" style={{ color: c.daysLeft !== null && c.daysLeft <= 7 ? 'var(--crit)' : c.daysLeft !== null && c.daysLeft <= c.reminder_days ? 'var(--warn)' : undefined }}>bis {fmtDate(c.deadline)}</span>
+        </div>
+      ))}
+      {total.data && (list.data?.length ?? 0) > 0 && <div className="small muted">Fixkosten {formatMoney(total.data)} pro Monat</div>}
     </button>
   );
 }

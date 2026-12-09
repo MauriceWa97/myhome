@@ -2,6 +2,22 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.11.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.1
+
+### Hinzugefügt
+- Verträge & Abos: Anbieter, Art, Kosten mit Rhythmus, Vertrags- und Kundennummer, Laufzeit, Verlängerung, Kündigungsfrist (Tage, Wochen, Monate, wahlweise zum Monatsende).
+- Kündigungsfrist und nächstmögliches Vertragsende werden berechnet und Schritt für Schritt erklärt; Fristen rollen nach Ablauf automatisch weiter.
+- Manuelle Korrektur von Frist und Vertragsende mit Pflicht-Begründung; die Berechnung bleibt sichtbar.
+- Hinweis auf die Ein-Monats-Kündigung nach § 309 Nr. 9 BGB für Verbraucherverträge ab 01.03.2022.
+- Kosten auf Wunsch als wiederkehrende Buchung im Haushaltsbuch; Preisänderungen mit Verlauf passen die Buchungen an; Kündigung beendet die Serie zum Vertragsende.
+- Kündigung eintragen, Bestätigung vermerken, Kündigung zurücknehmen.
+- Kündigungsschreiben als Vorlage: kopieren, teilen, drucken bzw. als PDF sichern; Absender wird gespeichert.
+- Hinweise: Erinnerung vor Ablauf der Frist (Vorlauf je Vertrag, Warnung ab 7 Tagen), fehlende Kündigungsbestätigung nach 14 Tagen.
+- Kachel „Verträge & Fristen“ und Fixkosten pro Monat.
+
+### Geändert
+- Datenbank-Migration `contracts.contracts` v1. Fristen landen als Kern-Frist (`deadline`) mit Herleitung.
+
 ## [0.10.0] – 2026-12-09 · Phase 2, Arbeitspaket 2.6c
 
 ### Hinzugefügt

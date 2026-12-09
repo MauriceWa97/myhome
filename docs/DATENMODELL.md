@@ -51,6 +51,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 ### Verträge und Versicherungen (04, 05)
 - `contract` (organization_id, contract_no*, start, min_term, renewal_term, notice_period, notice_rule, cost_minor, interval, status, cancellation_status) → erzeugt `deadline` (Kündigungsfrist) mit Herleitung
 - `contract_price_history`
+- **Umgesetzt (0.11.0, Migration `contracts.contracts` v1):** `con_contract` (name, provider, category, contract_no, customer_no, start_date, min_term_months, renewal `verlaengerung|unbefristet|keine`, renewal_months, notice_value, notice_unit `tage|wochen|monate`, to_month_end, is_consumer, cost_minor, cost_interval, account_id, recurrence_id → Serie im Haushaltsbuch über dessen API, ledger_category_id, status `aktiv|gekuendigt|beendet`, cancelled_on, cancellation_confirmed, end_date, manual_deadline, manual_end, manual_note, reminder_days, cancel_address, notes) und `con_price` (contract_id, valid_from, cost_minor, note). Die gültige Kündigungsfrist steht als Kern-`deadline` (kind `kuendigung`, basis = Herleitung, is_manual_override) mit source_module `contracts.contracts`.
 - `insurance` erweitert `contract` 1:1 (coverage, deductible_minor, policy_no*)
 - `claim` (Schadensfall: Datum, Beschreibung, Status, Erstattung)
 

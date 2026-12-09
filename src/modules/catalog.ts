@@ -4,6 +4,8 @@ import { LEDGER_MIGRATIONS } from './finance/schema';
 import { LEDGER_NOTICE_RULES } from './finance/notices';
 import { PLANNING_MIGRATIONS } from './planning/schema';
 import { PLANNING_NOTICE_RULES } from './planning/notices';
+import { CONTRACT_MIGRATIONS } from './contracts/schema';
+import { CONTRACT_NOTICE_RULES } from './contracts/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -40,7 +42,16 @@ const DEFS: Def[] = [
     tiles: [tile('finance.planning.budgets', 'Budgets & Sparziele', 'breit')],
     noticeRules: PLANNING_NOTICE_RULES,
   }],
-  [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.'],
+  [4, 'contracts.contracts', 'Verträge & Abos', 'finanzen', 3, 'Laufzeiten, Kündigungsfristen, Kosten.', {
+    requires: ['finance.ledger'],
+    migrations: CONTRACT_MIGRATIONS,
+    tables: {
+      con_contract: { module: 'contracts.contracts', label: 'Vertrag', titleField: 'name', bodyFields: ['provider', 'contract_no', 'customer_no', 'notes'] },
+      con_price: { module: 'contracts.contracts', label: 'Preisänderung', titleField: 'note' },
+    },
+    tiles: [tile('contracts.fristen', 'Verträge & Fristen', 'breit')],
+    noticeRules: CONTRACT_NOTICE_RULES,
+  }],
   [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', { requires: ['contracts.contracts'] }],
   [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.'],
   [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.'],

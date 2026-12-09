@@ -44,6 +44,9 @@ In-Memory-SQLite im Worker; nach jeder Änderung Export → AES-256-GCM (Schlüs
 ### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – ABGELÖST durch ADR-011
 Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Speicher (iOS-Datenschutz), App-Sperre, Backups und künftige Dokumente verschlüsselt, sensible Felder per `sealString`. Endgültige Entscheidung nach Diagnosebericht.
 
+### ADR-012 Berechnung von Kündigungsfristen – UMGESETZT in 0.11.0 (09.12.2026)
+Fristen werden lokal und nachvollziehbar berechnet (Monatsrechnung nach §§ 187, 188 BGB: fehlt der Tag im Zielmonat, gilt der Monatsletzte). Laufzeitende T_k = Beginn + Mindestlaufzeit + k × Verlängerung − 1 Tag; Frist = (Ende + 1 Tag) − Kündigungsfrist − 1 Tag; bei unbefristeten Verträgen frühestes Ende = (Zugang + 1 Tag) + Frist − 1 Tag, wahlweise zum Monatsende. Jede Berechnung speichert ihre Schritte als Herleitung in der Kern-Frist; eine manuelle Korrektur braucht eine Begründung, hat Vorrang und bleibt bei Änderungen erhalten. § 309 Nr. 9 BGB (Verbraucherverträge ab 01.03.2022: nach der Erstlaufzeit höchstens ein Monat Frist) wird nur als Hinweis gezeigt, nicht automatisch angewendet [UNVERIFIZIERT für Einzelfälle; keine Rechtsberatung]. Feiertage und Wochenenden verschieben die Frist nicht (§ 193 BGB gilt für Willenserklärungen nach h. M. nicht für Kündigungsfristen) [ANNAHME]. Feiertage und Postlaufzeiten berücksichtigt der Nutzer über den Erinnerungsvorlauf.
+
 ### Abnahme Phase 2 und Freigabe Phase 3 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 2 (Version 0.10.0) abgenommen und Phase 3 (Verträge, Versicherungen, Dokumente) freigegeben. Offene Praxisprüfungen auf dem iPhone (echter Bank-CSV-Export, PDF über Druckansicht, Diagnose ab 0.2.0) bleiben als Rückmeldung erwünscht.
 

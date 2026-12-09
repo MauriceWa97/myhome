@@ -120,6 +120,7 @@ export function LedgerScreen() {
             <Row icon="list" color="var(--c-finanzen)" title="Alle Buchungen & Suche" onClick={() => setTxView({})} />
             <Row icon="finanzen" color="var(--c-finanzen)" title="Berichte (Monat & Jahr)" onClick={() => setShowReports(true)} />
             {app.registry.isEnabled('finance.planning') && <Row icon="finanzen" color="var(--c-finanzen)" title="Budgets & Sparziele" onClick={() => push({ kind: 'module', id: 'finance.planning' })} />}
+            {app.registry.isEnabled('contracts.contracts') && <Row icon="list" color="var(--c-finanzen)" title="Verträge & Abos" onClick={() => push({ kind: 'module', id: 'contracts.contracts' })} />}
           </Section>
           <Section>
             <Row icon="backup" color="var(--bg-3)" title="Kontoauszug importieren (CSV)" onClick={() => setShowImport(true)} />

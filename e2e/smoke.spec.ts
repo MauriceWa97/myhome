@@ -669,3 +669,74 @@ test('Ratenplan, Forderung, Simulationen und Jahresbericht', async ({ page }) =>
   await page.screenshot({ path: 'e2e-out/22-jahresbericht.png', fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('Verträge: Frist mit Herleitung, Korrektur, Preisänderung, Kündigungsschreiben, Kündigung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Vertrag Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Verträge & Abos' }).click();
+
+  await page.getByRole('button', { name: 'Vertrag anlegen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Handyvertrag');
+  await page.getByLabel('Anbieter').fill('Mobilfunk Beispiel GmbH');
+  await page.getByLabel('Art').selectOption({ label: 'Mobilfunk' });
+  await page.getByLabel('Kosten in €').fill('19,99');
+  await page.getByLabel('Vertragsbeginn').fill('2025-03-01');
+  await page.getByLabel('Mindestlaufzeit (Monate)').fill('24');
+  await page.getByLabel('Verlängerung um (Monate)').fill('12');
+  await page.getByLabel('Kündigungsfrist').fill('3');
+  await page.getByLabel('Abbuchung einplanen').selectOption({ label: 'von Girokonto' });
+  await page.getByLabel('Vertragsnummer').fill('V-4711');
+  await page.getByLabel('Anschrift für Kündigungen').fill('Postfach 1\n12345 Beispielstadt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  // Detail: Frist + Herleitung (erste Laufzeit bis 28.02.2027, Frist 30.11.2026 verstrichen → Verlängerung bis 29.02.2028)
+  await expect(page.getByText('So wurde gerechnet')).toBeVisible();
+  await expect(page.getByTestId('frist')).toContainText(/\d{2}\.\d{2}\.\d{4}/);
+  await expect(page.getByText('Hinweis Verbraucherrecht')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/23-vertrag.png', fullPage: true });
+
+  // Manuelle Korrektur nur mit Begründung
+  await page.getByRole('button', { name: 'Frist korrigieren' }).click();
+  await page.getByLabel('Kündigen bis').fill('2027-11-15');
+  await page.getByRole('button', { name: 'Korrektur speichern' }).click();
+  await expect(page.getByRole('alert')).toContainText('begründen');
+  await page.getByLabel('Begründung').fill('laut Vertragsunterlagen');
+  await page.getByRole('button', { name: 'Korrektur speichern' }).click();
+  await expect(page.getByTestId('frist')).toContainText('15.11.2027');
+  await expect(page.getByText('manuell', { exact: true })).toBeVisible();
+
+  // Preisänderung
+  await page.getByRole('button', { name: 'Preisänderung eintragen' }).click();
+  await page.getByLabel(/Neuer Preis in €/).fill('24,99');
+  await page.getByLabel('Anlass (optional)').fill('Preiserhöhung');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Preisverlauf')).toBeVisible();
+  await expect(page.getByText('24,99 € monatlich')).toBeVisible();
+
+  // Kündigungsschreiben
+  await page.getByRole('button', { name: 'Kündigungsschreiben erstellen' }).click();
+  await page.getByLabel('Dein Name').fill('Max Beispiel');
+  await page.getByLabel('Deine Anschrift').fill('Musterweg 1\n12345 Musterstadt');
+  await expect(page.getByTestId('brief')).toContainText('Vertragsnummer V-4711');
+  await expect(page.getByTestId('brief')).toContainText('Max Beispiel');
+  await page.screenshot({ path: 'e2e-out/24-kuendigungsschreiben.png', fullPage: true });
+  await page.getByRole('button', { name: 'Handyvertrag' }).click();
+
+  // Kündigung eintragen
+  await page.getByRole('button', { name: 'Kündigung eintragen' }).click();
+  await page.getByRole('button', { name: 'Kündigung eintragen' }).last().click();
+  await expect(page.getByText('Bestätigung des Anbieters noch nicht eingetragen.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bestätigung erhalten' }).click();
+  await expect(page.getByText('Bestätigung liegt vor.')).toBeVisible();
+  await page.getByRole('button', { name: 'Verträge' }).click();
+  await expect(page.getByText('Gekündigt', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Fixkosten pro Monat/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

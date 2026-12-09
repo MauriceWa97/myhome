@@ -140,6 +140,8 @@ button.row:active { background: var(--bg-2); }
 .month-label { background: none; border: 0; color: var(--accent); width: 40px; text-align: left; padding: 0; min-height: 32px; }
 .filters { margin-top: 4px; }
 .print-only { display: none; }
+.card { background: var(--bg-1); border-radius: 12px; padding: 14px 16px; }
+.letter { font-size: 15px; line-height: 1.5; }
 
 @media print {
   :root { color-scheme: light; }
@@ -153,4 +155,7 @@ button.row:active { background: var(--bg-2); }
   .section-title, .footnote, .muted, .row .sub, .small { color: #333 !important; }
   .bar { background: #e6e6e6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .topbar h2 { color: #000; text-align: left; font-size: 22px; }
+  .card { background: #fff !important; color: #000 !important; }
+  .main:has(.letter) .topbar { display: none !important; }
+  .letter { font-size: 12pt; padding: 0 !important; }
 }

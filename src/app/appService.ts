@@ -22,6 +22,7 @@ import { evaluateNotices } from '../core/notices';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
 import { Planning } from '../modules/planning/planning';
+import { Contracts } from '../modules/contracts/contracts';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -242,6 +243,7 @@ export class AppService {
   /** Haushaltsbuch des aktiven Datenraums. */
   get ledger() { return new Ledger(this.need(), this.store); }
   get planning() { return new Planning(this.need(), this.store, this.ledger); }
+  get contracts() { return new Contracts(this.need(), this.store, this.ledger); }
   /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
   get prodSettings() {
     if (!this.prodDb) throw new Error('Gesperrt');
@@ -343,6 +345,13 @@ export class AppService {
         await this.ledger.runRecurrences(localDate(new Date()));
       } catch (e) {
         logger.error('finanzen', 'serien-fehlgeschlagen', (e as Error).message);
+      }
+    }
+    if (this.registry.isEnabled('contracts.contracts')) {
+      try {
+        await this.contracts.refresh(localDate(new Date()));
+      } catch (e) {
+        logger.error('vertraege', 'fristen-fehlgeschlagen', (e as Error).message);
       }
     }
     await evaluateNotices(this.need(), this.registry, {
