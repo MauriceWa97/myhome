@@ -28,6 +28,7 @@ import { EMERGENCY_MIGRATIONS } from './emergency/schema';
 import { PANTRY_MIGRATIONS } from './pantry/schema';
 import { PANTRY_NOTICE_RULES } from './pantry/notices';
 import { SHOPPING_MIGRATIONS } from './shopping/schema';
+import { RECIPE_MIGRATIONS } from './recipes/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -156,7 +157,15 @@ const DEFS: Def[] = [
     },
     tiles: [tile('household.shopping.liste', 'Einkauf', 'klein')],
   }],
-  [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.'],
+  [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.', {
+    migrations: RECIPE_MIGRATIONS,
+    tables: {
+      rec_recipe: { module: 'household.recipes', label: 'Rezept', titleField: 'title', bodyFields: ['tags', 'instructions', 'source', 'notes'] },
+      rec_ingredient: { module: 'household.recipes', label: 'Zutat', titleField: 'name', bodyFields: ['note'] },
+      rec_plan: { module: 'household.recipes', label: 'Essensplan', titleField: 'title', bodyFields: ['note'] },
+    },
+    tiles: [tile('household.recipes.heute', 'Essen', 'klein')],
+  }],
   [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.', {
     migrations: WASTE_MIGRATIONS,
     tables: {

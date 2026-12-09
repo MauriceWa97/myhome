@@ -1623,3 +1623,65 @@ test('Einkaufsliste: Vorschlag aus Mindestbestand, abhaken, abschließen mit Vor
   await expect(page.getByText('Milch · 2 l')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Kochbuch: Rezept mit Vorratsabgleich, Portionen, Kosten, Wochenplan, Kochen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Kochbuch Test Passphrase');
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+
+  // Vorrat: 500 g Nudeln mit Preis
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await page.getByRole('button', { name: 'Produkte', exact: true }).click();
+  await page.getByRole('button', { name: 'Produkt anlegen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Nudeln');
+  await page.getByLabel('Einheit').selectOption('g');
+  await page.getByLabel('Preis in €').fill('1,29');
+  await page.getByLabel('für Menge (g)').fill('500');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Vorrat', exact: true }).click();
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByLabel('Lebensmittel', { exact: true }).fill('Nudeln');
+  await page.getByLabel('Menge').fill('500');
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Rezept
+  await page.getByRole('button', { name: /^Kochbuch/ }).click();
+  await page.getByRole('button', { name: 'Rezept anlegen' }).click();
+  await page.getByLabel('Titel').fill('Tomatennudeln');
+  await page.getByLabel('Portionen').fill('2');
+  await page.getByLabel('Menge Zutat 1').fill('250');
+  await page.getByLabel('Einheit Zutat 1').selectOption('g');
+  await page.getByLabel('Zutat 1', { exact: true }).fill('Nudeln');
+  await page.getByLabel('Menge Zutat 2').fill('1');
+  await page.getByLabel('Einheit Zutat 2').selectOption('Dose');
+  await page.getByLabel('Zutat 2', { exact: true }).fill('Tomaten');
+  await page.getByLabel('Zubereitung').fill('Nudeln kochen, Tomaten erhitzen, mischen.');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  const v = page.getByRole('dialog', { name: 'Tomatennudeln' });
+  await expect(v.getByText('250 g Nudeln')).toBeVisible();
+  await expect(v.getByTestId('kosten')).toContainText('0,65 €');
+  await v.getByRole('button', { name: 'Mehr Portionen' }).click();
+  await v.getByRole('button', { name: 'Mehr Portionen' }).click();
+  await expect(v.getByTestId('portionen')).toHaveText('4 Portionen');
+  await expect(v.getByText('500 g Nudeln')).toBeVisible();
+  await v.getByRole('button', { name: 'Fehlendes auf die Einkaufsliste' }).click();
+  await expect(page.getByText('1 auf die Einkaufsliste')).toBeVisible();
+
+  // Wochenplan und Kochen
+  await v.getByRole('button', { name: 'In den Wochenplan' }).click();
+  await page.getByRole('button', { name: 'Einplanen' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Wochenplan' }).click();
+  await page.getByText(/^Abend: Tomatennudeln/).click();
+  await page.getByRole('dialog', { name: 'Tomatennudeln' }).getByRole('button', { name: 'Gekocht' }).click();
+  await expect(page.getByText('Gekocht, Zutaten aus dem Vorrat abgebucht')).toBeVisible();
+  await expect(page.getByText(/4 Portionen · gekocht/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/48-kochbuch.png', fullPage: true });
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await expect(page.getByText('Noch keine Vorräte erfasst')).toBeVisible();
+  expect(errors).toEqual([]);
+});

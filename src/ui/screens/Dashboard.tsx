@@ -1,3 +1,4 @@
+import { MEAL_LABEL } from '../../modules/recipes/recipes';
 import { formatMoney, money, sum } from '../../core/money';
 import { openTaskNext } from './Tasks';
 import { useState } from 'react';
@@ -111,6 +112,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <WasteTile title={title} />;
     case 'home.lease.miete':
       return <RentTile title={title} />;
+    case 'household.recipes.heute':
+      return <MealTile title={title} />;
     case 'household.shopping.liste':
       return <ShoppingTile title={title} />;
     case 'household.pantry.ablauf':
@@ -217,6 +220,21 @@ function RentTile({ title }: { title: string }) {
       {c.data === null && <div className="muted small">Kein Mietvertrag eingetragen.</div>}
       {c.data?.rent && <div className="num">{formatMoney(c.data.rent.total)}</div>}
       {c.data?.rent && <div className="small muted">warm pro Monat</div>}
+    </button>
+  );
+}
+
+function MealTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const plan = useAsync(() => app.recipes.plan(today, today), [tick]);
+  const next = (plan.data ?? []).find((p) => !p.cooked_on);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'household.recipes' })}>
+      <h3><Icon name="haushalt" size={14} /> {title}</h3>
+      {plan.data && !next && <div className="muted small">Heute nichts geplant.</div>}
+      {next && <div data-testid="essen-kachel">{next.recipeTitle ?? next.title}</div>}
+      {next && <div className="small muted">heute {MEAL_LABEL[next.meal]}</div>}
     </button>
   );
 }

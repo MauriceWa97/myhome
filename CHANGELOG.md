@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.29.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.3
+
+### Hinzugefügt
+- Kochbuch (Bereich Haushalt): Rezepte mit Portionen, Zeit, Kategorie, Zutaten (optional markierbar), Zubereitung, Quelle, Stichworten und Favoriten; Suche auch nach Zutaten.
+- Portionen umrechnen; Vorratsabgleich je Zutat (da, teilweise, fehlt); Kosten pro Rezept und Portion aus den Preisen in den Vorräten.
+- „Fehlendes auf die Einkaufsliste“ und „Gekocht“ (bucht Zutaten aus dem Vorrat ab, zuerst was früher abläuft).
+- Wochenplan mit Frühstück, Mittag, Abend, Snack, auch freie Einträge; „Einkauf für diese Woche“ summiert alle Zutaten und zieht den Vorrat einmal ab.
+- Resteverwertung: Rezepte zu Lebensmitteln, die in den nächsten 3 Tagen ablaufen; Kachel „Essen“ mit dem heutigen Gericht.
+
+### Geändert
+- Datenbank-Migration `household.recipes` v1.
+
 ## [0.28.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.2
 
 ### Hinzugefügt

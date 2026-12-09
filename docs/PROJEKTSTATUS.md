@@ -57,7 +57,7 @@ Letzte Aktualisierung: 09.12.2026
 |---|---|---|
 | 6.1 | Vorräte: Lagerorte, MHD getrennt von Verbrauchsdatum, Mindestbestände, Barcode manuell (Kamera-Scan und Produktdaten nur nach Freigabe) | **fertig (0.26.0)**; Kamera-Scan freigegeben (E-15) und fertig (0.27.0) |
 | 6.2 | Einkaufsliste: manuell und Vorschläge aus Mindestbeständen, Preise, Übernahme als Buchung und in die Vorräte | **fertig (0.28.0)** |
-| 6.3 | Kochbuch: Rezepte mit Portionen, Wochenplan, Vorratsabgleich, Kosten pro Mahlzeit, Resteverwertung | offen |
+| 6.3 | Kochbuch: Rezepte mit Portionen, Wochenplan, Vorratsabgleich, Kosten pro Mahlzeit, Resteverwertung | **fertig (0.29.0)** |
 | 6.4 | Reinigung: Pläne und Routinen über Kern-Aufgaben | offen |
 | 6.5 | Wäsche: Programme, Waschmittelvorrat, Waschgänge | offen |
 
@@ -83,6 +83,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.29.0: 231 Einheits-/Integrationstests (zusätzlich Kochbuch: Mengen skalieren, Verknüpfung nur bei gleicher Einheit, Vorratsabgleich, Kosten pro Portion mit fehlenden Preisen, Kochen bucht Vorrat ab, Wochenbedarf mit einmaligem Vorratsabzug, Resteverwertung) und 30 End-to-End-Abläufe (zusätzlich Kochbuch).
 - Ab 0.28.0: 226 Einheits-/Integrationstests (zusätzlich Einkaufsliste: Zusammenfassen gleicher Einträge, Verknüpfung mit Vorräte-Produkten, Sortierung nach Gang, Vorschläge aus Mindestbestand, Abschluss mit Vorrat, Preisübernahme, Buchung „Lebensmittel“ und Übertrag offener Einträge, Betrieb ohne Vorräte/Haushaltsbuch) und 29 End-to-End-Abläufe (zusätzlich Einkauf vom Vorschlag bis zur Buchung).
 - Ab 0.27.0: 222 Einheits-/Integrationstests (zusätzlich GS1-Prüfziffer) und 28 End-to-End-Abläufe (zusätzlich Barcode per Foto erkennen, Produkt wiederfinden, keine Anfragen außer an die eigene Adresse).
 - Ab 0.26.0: 221 Einheits-/Integrationstests (zusätzlich Mengen als Dezimaltext, Bewertung MHD vs. Verbrauchsdatum inkl. geöffnet und eingefroren, Mindestbestand, Teilverbrauch, Verbrauch nach Ablaufreihenfolge, Weggeworfenes, drei Hinweise) und 27 End-to-End-Abläufe (zusätzlich Vorräte).

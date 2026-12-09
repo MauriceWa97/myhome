@@ -30,3 +30,9 @@ export const cmpQty = (a: string, b: string) => { const d = toMilli(a) - toMilli
 export const sumQty = (xs: string[]) => toText(xs.reduce((s, x) => s + toMilli(x), 0n));
 /** Deutsche Anzeige: '1.5' → '1,5'. */
 export const fmtQty = (q: string) => q.replace('.', ',');
+/** Skaliert eine Menge mit num/den (z. B. Portionen 4 → 6), kaufmännisch auf Tausendstel gerundet. */
+export function scaleQty(q: string, num: bigint, den: bigint): string {
+  if (den <= 0n) throw new QuantityError('Teiler ungültig');
+  const v = toMilli(q) * num;
+  return toText((v * 2n + den) / (2n * den));
+}
