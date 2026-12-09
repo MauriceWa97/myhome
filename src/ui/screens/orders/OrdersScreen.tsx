@@ -27,13 +27,17 @@ function statusLine(o: Order): string {
   return DELIVERY_LABEL[o.delivery_status];
 }
 
+let pendingOpen: string | null = null;
+/** Öffnet beim nächsten Anzeigen direkt diese Bestellung (z. B. aus der Wunschliste). */
+export function openOrderNext(id: string) { pendingOpen = id; }
+
 /** Bestellungen & Retouren (Modul 06). */
 export function OrdersScreen() {
   const { app, tick, pop } = useApp();
   const today = localToday();
   const [showDone, setShowDone] = useState(false);
   const list = useAsync(() => app.orders.list(today, { includeDone: true }), [tick]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
   const [create, setCreate] = useState(false);
   const [ics, setIcs] = useState(false);
   const all = list.data ?? [];

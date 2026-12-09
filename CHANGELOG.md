@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.17.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.2
+
+### Hinzugefügt
+- Wunschliste (Bereich Organisation): Wünsche mit Priorität, Zielpreis, Shop, Link, Kategorie und Wunschtermin; Summe offener Wünsche je Priorität.
+- Preise beobachten: gesehene Preise mit Datum und Shop selbst eintragen; Verlauf, Tiefstpreis, „günstiger/teurer als beim ersten Eintrag“, Markierung bei erreichtem Zielpreis. MyHome ruft keine Shops ab.
+- „Sparziel anlegen“ direkt aus dem Wunsch (erscheint in der Finanzplanung, Fortschritt im Wunsch sichtbar).
+- „Gekauft“: Kaufpreis festhalten und auf Wunsch als Bestellung verfolgen (Lieferung, Rückgabefrist, Zahlung im Haushaltsbuch); das Sparziel wird archiviert. „Verwerfen“ mit Begründung, wieder öffnen möglich.
+- Hinweise: Zielpreis erreicht, Sparziel für einen Wunsch erreicht.
+
+### Geändert
+- Datenbank-Migration `org.wishlist` v1.
+
 ## [0.16.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.1
 
 ### Hinzugefügt

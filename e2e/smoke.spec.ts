@@ -996,3 +996,48 @@ test('Bestellungen: Lieferung, Rückgabefrist mit Herleitung, Retoure, Erstattun
   await page.screenshot({ path: 'e2e-out/30-bestellungen.png' });
   expect(errors).toEqual([]);
 });
+
+test('Wunschliste: Preise beobachten, Sparziel, Kauf als Bestellung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Wunschliste Test Passphrase');
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /Wunschliste/ }).click();
+
+  await page.getByRole('button', { name: 'Wunsch hinzufügen' }).click();
+  await page.getByLabel('Was wünschst du dir?').fill('Kaffeemaschine');
+  await page.getByLabel('Priorität').selectOption({ label: 'Hoch' });
+  await page.getByLabel('Zielpreis in €').fill('300');
+  await page.getByLabel('Aktueller Preis in €').fill('349');
+  await page.getByLabel('Shop', { exact: true }).fill('Beispiel Shop');
+  await page.getByLabel('Link zum Angebot').fill('beispiel.de/kaffee');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('wunsch-preis')).toHaveText('349,00 €');
+  await expect(page.getByRole('link', { name: 'Angebot öffnen' })).toHaveAttribute('href', 'https://beispiel.de/kaffee');
+
+  await page.getByRole('button', { name: 'Preis eintragen' }).click();
+  await page.getByLabel('Preis in €').fill('289');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Zielpreis 300,00 € erreicht.')).toBeVisible();
+  await expect(page.getByText('Günstiger als beim ersten Eintrag: 60,00 €', { exact: false })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sparziel anlegen' }).click();
+  await expect(page.getByLabel('Zielbetrag in €')).toHaveValue('289,00');
+  await page.getByLabel('Monatlich in €').fill('50');
+  await page.getByRole('button', { name: 'Sparziel anlegen' }).last().click();
+  await expect(page.getByText('Wunsch: Kaffeemaschine')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/31-wunsch.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'Gekauft', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zur Bestellung' }).click();
+  await expect(page.getByTestId('bestellstatus')).toHaveText('bestellt');
+  await expect(page.getByText('Beispiel Shop')).toBeVisible();
+  await page.getByRole('button', { name: 'Bestellungen', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Gekauft & verworfen' }).click();
+  await expect(page.getByText(/gekauft .* für 289,00 €/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/32-wunschliste.png' });
+  expect(errors).toEqual([]);
+});

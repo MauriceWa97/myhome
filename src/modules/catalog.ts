@@ -10,6 +10,8 @@ import { INSURANCE_MIGRATIONS } from './insurance/schema';
 import { INSURANCE_NOTICE_RULES } from './insurance/notices';
 import { ORDER_MIGRATIONS } from './orders/schema';
 import { ORDER_NOTICE_RULES } from './orders/notices';
+import { WISHLIST_MIGRATIONS } from './wishlist/schema';
+import { WISHLIST_NOTICE_RULES } from './wishlist/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -74,7 +76,15 @@ const DEFS: Def[] = [
     tiles: [tile('org.orders.offen', 'Bestellungen', 'breit')],
     noticeRules: ORDER_NOTICE_RULES,
   }],
-  [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.'],
+  [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.', {
+    requires: ['finance.planning'],
+    migrations: WISHLIST_MIGRATIONS,
+    tables: {
+      wish_item: { module: 'org.wishlist', label: 'Wunsch', titleField: 'name', bodyFields: ['category', 'shop', 'notes'] },
+      wish_price: { module: 'org.wishlist', label: 'Preis', titleField: 'shop', bodyFields: ['note'] },
+    },
+    noticeRules: WISHLIST_NOTICE_RULES,
+  }],
   [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.'],
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')] }],
   [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
