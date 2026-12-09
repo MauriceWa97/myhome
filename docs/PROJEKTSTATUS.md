@@ -6,8 +6,9 @@ Letzte Aktualisierung: 08.12.2026
 |---|---|
 | 0 Planung und Architektur | abgeschlossen |
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
-| 2 Haushaltsbuch und Finanzplanung | **fertig, Abnahme ausstehend** (freigegeben 08.12.2026) |
-| 3–10 | nicht begonnen |
+| 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
+| 3 Verträge, Versicherungen, Dokumente | **in Arbeit** (freigegeben 09.12.2026) |
+| 4–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -40,6 +41,14 @@ Letzte Aktualisierung: 08.12.2026
 | 2.6b | Vermögen: Vermögenswerte und Schulden mit manuellen Wertständen, Nettovermögen heute und Verlauf 12 Monate; Liquiditätsprognose 30 Tage bis 12 Monate aus geplanten und wiederkehrenden Buchungen, tiefster Stand, Monatsenden, Hinweis bei Minus in 60 Tagen | fertig (0.9.0) |
 | 2.6c | Ratenpläne (optional im Haushaltsbuch eingeplant, Restschuld im Vermögen), Forderungen/Auslagen und private Schulden mit Teilzahlungen und Hinweis bei Fälligkeit, Simulation Anschaffung (Sparzeit, Finanzierung mit Annuität) und Wohnkosten (Anteil am Einkommen, Einmalkosten, Kautionsgrenze), Jahresbericht (druckbar) | fertig (0.10.0) |
 
+## Phase 3 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 3.1 | Verträge & Abos: Kündigungsfrist mit Herleitung und manueller Korrektur, Kostenhistorie, Kopplung ans Haushaltsbuch, Kündigungsschreiben, Hinweise | in Arbeit |
+| 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | offen |
+| 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | offen |
+| 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | offen |
+
 ## Tests
 - Ab 0.10.0: 119 Einheits-/Integrationstests (zusätzlich Annuität, Anschaffung, Wohnkosten, Ratenpläne inkl. Einplanung und Löschen, Forderungen mit Teilzahlung, Ausgangswerte, Jahresbericht) und 12 End-to-End-Abläufe.
 - Ab 0.9.0: 108 Einheits-/Integrationstests (zusätzlich Kontostand zum Stichtag, Nettovermögen, Prognose ohne Doppelzählung, Hinweis) und 11 End-to-End-Abläufe (zusätzlich Vermögen und Liquidität).
@@ -62,4 +71,4 @@ Letzte Aktualisierung: 08.12.2026
 1. App auf dem iPhone aktualisieren (0.2.0), entsperren, Technik-Diagnose laufen lassen (neu: „Verschlüsselte Speicherung“).
 2. Bitte einmal einen echten CSV-Export der eigenen Bank testen (bleibt auf dem iPhone). Falls die Bank nicht erkannt wird: Spalten zuordnen und Rückmeldung geben, welche Bank.
 3. Bericht einmal auf dem iPhone über „Drucken oder als PDF sichern“ als PDF ablegen und Rückmeldung geben.
-4. Abnahme Phase 2 durch den Auftraggeber; danach Freigabe für Phase 3 (Verträge & Versicherungen) erforderlich.
+4. Phase 3 in Arbeitspaketen: 3.1 Verträge & Abos mit Kündigungsfristen, 3.2 verschlüsselte Dokumentablage (inkl. Belege), 3.3 Versicherungen & Schadensfälle, 3.4 Fristen als Kalenderdatei (ICS) und OCR-Spike.

@@ -44,6 +44,9 @@ In-Memory-SQLite im Worker; nach jeder Änderung Export → AES-256-GCM (Schlüs
 ### ADR-010 Übergangslösung DB-Verschlüsselung (E-05) – ABGELÖST durch ADR-011
 Bis zur Messung auf dem iPhone: SQLite-Datei unverschlüsselt im privaten App-Speicher (iOS-Datenschutz), App-Sperre, Backups und künftige Dokumente verschlüsselt, sensible Felder per `sealString`. Endgültige Entscheidung nach Diagnosebericht.
 
+### Abnahme Phase 2 und Freigabe Phase 3 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 2 (Version 0.10.0) abgenommen und Phase 3 (Verträge, Versicherungen, Dokumente) freigegeben. Offene Praxisprüfungen auf dem iPhone (echter Bank-CSV-Export, PDF über Druckansicht, Diagnose ab 0.2.0) bleiben als Rückmeldung erwünscht.
+
 ## Offene Entscheidungen
 
 | ID | Frage | Empfehlung | Benötigt bis |
