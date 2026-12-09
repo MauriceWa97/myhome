@@ -34,6 +34,8 @@ import { Warranty } from '../modules/warranty/warranty';
 import { Manuals } from '../modules/manuals/manuals';
 import { Maintenance } from '../modules/maintenance/maintenance';
 import { Lease } from '../modules/lease/lease';
+import { Movein } from '../modules/movein/movein';
+import { Emergency } from '../modules/emergency/emergency';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -275,6 +277,8 @@ export class AppService {
   get warranty() { return new Warranty(this.need(), this.store); }
   get manuals() { return new Manuals(this.need(), this.store); }
   get lease() { return new Lease(this.need(), this.store, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
+  get movein() { return new Movein(this.need(), this.store, this.tasks); }
+  get emergency() { return new Emergency(this.need(), this.store); }
   get maintenance() { return new Maintenance(this.need(), this.store, this.tasks, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */

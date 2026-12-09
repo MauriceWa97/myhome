@@ -9,7 +9,7 @@ Letzte Aktualisierung: 09.12.2026
 | 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
 | 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
 | 4 Persönliche Organisation | **abgenommen am 09.12.2026** |
-| 5 Wohnungsverwaltung | **in Arbeit** (freigegeben 09.12.2026) |
+| 5 Wohnungsverwaltung | **fertig, wartet auf Abnahme** (freigegeben 09.12.2026) |
 | 6–10 | nicht begonnen |
 
 ## Entscheidungen
@@ -58,7 +58,9 @@ Letzte Aktualisierung: 09.12.2026
 | 5.2 | Garantie & Gewährleistung getrennt (Fristen mit Herleitung), Bedienungsanleitungen | **fertig (0.22.0)** |
 | 5.3 | Wartung & Reparaturen: Intervalle, Historie, Kosten (Aufgaben/Haushaltsbuch über APIs), Reparaturen und Reklamationen | **fertig (0.23.0)**; Waschmaschinen-Durchlauf als End-to-End-Test |
 | 5.4 | Mietwohnung: Mietvertrag, Nebenkosten, Mängel mit Fristen, Schriftverkehr | **fertig (0.24.0)** |
-| 5.5 | Einzugsplanung (Checklisten, Übergabeprotokoll, Zählerstände, Schäden, Fotos) und Notfallzentrale (offline) | in Arbeit |
+| 5.5 | Einzugsplanung (Checklisten, Übergabeprotokoll, Zählerstände, Schäden, Fotos) und Notfallzentrale (offline) | **fertig (0.25.0)** |
+
+Phase 5 ist vollständig umgesetzt und wartet auf Abnahme.
 
 Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 
@@ -72,6 +74,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.25.0: 217 Einheits-/Integrationstests (zusätzlich Einzug: Zählerstand als Dezimaltext, Checkliste relativ zum Umzugstag mit Verschieben offener Punkte, Löschen behält Erledigtes, Übergabe mit Zählern/Schäden und Verbrauch zwischen Ein- und Auszug; Notfallzentrale: Vorschläge einmalig, Telefonnummernprüfung, Reihenfolge) und 26 End-to-End-Abläufe (zusätzlich Umzug, Übergabeprotokoll, Notfallblatt).
 - Ab 0.24.0: 213 Einheits-/Integrationstests (zusätzlich Mietwohnung: Kündigungsrechner mit drittem Werktag und Jahreswechsel, Nebenkosten-Fristen und verspätete Abrechnung, Mietverlauf mit Kappungsgrenze und 15-Monats-Regel, Kaution über drei Kaltmieten, Miete im Haushaltsbuch mit Abgleich, Ausgleich der Abrechnung, Mängel und Schriftverkehr mit Kern-Fristen und Hinweisen) und 25 End-to-End-Abläufe (zusätzlich Mietwohnung).
 - Ab 0.23.0: 207 Einheits-/Integrationstests (zusätzlich Wartung: Plan mit Aufgabe und Bezügen, Erledigen mit Kostenbuchung und nächstem Termin, fester Rhythmus mit Monatsende, Abhaken in „Aufgaben“ wird übernommen, Pausieren/Ändern/Löschen, verkaufter Gegenstand, Reklamation mit Hinweisen) und 24 End-to-End-Abläufe (zusätzlich Waschmaschine von der Wunschliste bis zur Wartung, Abnahmekriterium Phase 5).
 - Ab 0.22.0: 202 Einheits-/Integrationstests (zusätzlich Fristen nach Monaten mit Monatsende und Schaltjahr, Gewährleistung mit Beweislastumkehr und Korrektur, Garantie mit Registrierung, Kern-Fristen folgen Umbenennen/Verkauf/Wiederherstellen/Löschen des Gegenstands, Übernahme aus Bestellung, drei Hinweise, Pflegehinweise und sichere Links) und 23 End-to-End-Abläufe (zusätzlich Garantie, Gewährleistung, Pflege).

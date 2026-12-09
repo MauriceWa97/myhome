@@ -23,6 +23,8 @@ import { MAINTENANCE_MIGRATIONS } from './maintenance/schema';
 import { MAINTENANCE_NOTICE_RULES } from './maintenance/notices';
 import { LEASE_MIGRATIONS } from './lease/schema';
 import { LEASE_NOTICE_RULES } from './lease/notices';
+import { MOVEIN_MIGRATIONS } from './movein/schema';
+import { EMERGENCY_MIGRATIONS } from './emergency/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -104,7 +106,16 @@ const DEFS: Def[] = [
     tiles: [tile('org.calendar.agenda', 'Termine', 'breit')],
   }],
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')], noticeRules: TASK_NOTICE_RULES }],
-  [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
+  [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.', {
+    requires: ['home.inventory'],
+    migrations: MOVEIN_MIGRATIONS,
+    tables: {
+      mov_project: { module: 'home.movein', label: 'Umzug', titleField: 'title', bodyFields: ['notes'] },
+      mov_handover: { module: 'home.movein', label: 'Übergabeprotokoll', titleField: 'date', bodyFields: ['participants', 'keys', 'notes'] },
+      mov_meter: { module: 'home.movein', label: 'Zählerstand', titleField: 'meter_no', bodyFields: ['note'] },
+      mov_damage: { module: 'home.movein', label: 'Schaden', titleField: 'description', bodyFields: [] },
+    },
+  }],
   [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.', { tiles: [tile('home.inventory.wert', 'Inventar', 'klein')] }],
   [12, 'home.warranty', 'Garantie & Gewährleistung', 'zuhause', 5, 'Garantien und Gewährleistung getrennt.', {
     requires: ['home.inventory'],
@@ -164,7 +175,13 @@ const DEFS: Def[] = [
     noticeRules: LEASE_NOTICE_RULES,
   }],
   [27, 'core.documents', 'Dokumente', 'organisation', 3, 'PDF, Fotos, Scanner, Volltextsuche.', { core: true }],
-  [28, 'home.emergency', 'Notfallzentrale', 'zuhause', 5, 'Notfallkontakte und wichtige Infos, offline.'],
+  [28, 'home.emergency', 'Notfallzentrale', 'zuhause', 5, 'Notfallkontakte und wichtige Infos, offline.', {
+    migrations: EMERGENCY_MIGRATIONS,
+    tables: {
+      emg_entry: { module: 'home.emergency', label: 'Notfalleintrag', titleField: 'title', bodyFields: ['phone', 'detail'] },
+    },
+    tiles: [tile('home.emergency.notfall', 'Notfall', 'klein')],
+  }],
   [29, 'core.assistant', 'Assistent', 'uebersicht', 9, 'Regelbasierte Hinweise mit Begründung.', { core: true, tiles: [tile('core.hinweise', 'Hinweise', 'breit')] }],
   [30, 'platform.ios', 'iPhone-Integration', 'einstellungen', 10, 'Kurzbefehle, Kalender-Export, Mitteilungen.'],
   [31, 'core.settings', 'Einstellungen & Sicherheit', 'einstellungen', 1, 'Module, Sicherheit, Backup, Datenschutz.', { core: true, tiles: [tile('core.backup', 'Backup', 'klein'), tile('core.speicher', 'Speicher', 'klein')] }],

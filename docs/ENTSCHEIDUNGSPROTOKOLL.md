@@ -80,6 +80,9 @@ Ein Wartungsplan hält genau eine offene Kern-Aufgabe (ohne eigene Wiederholung)
 ### ADR-023 Mietwohnung: Mietverlauf statt Einzelbeträge, Rechtsfristen als Orientierung – UMGESETZT in 0.24.0
 Mietbeträge stehen als Verlauf (gültig ab), damit Erhöhungen, Vorauszahlungsanpassungen und Minderungen nachvollziehbar bleiben. Prüfungen: Kaution höchstens drei Nettokaltmieten (§ 551 BGB), Kappungsgrenze 20 %/15 % in drei Jahren und 15-Monats-Regel bei Erhöhung auf die Vergleichsmiete (§ 558 BGB, nicht bei Staffel-/Indexmiete). Kündigungsrechner nach § 573c Abs. 1 BGB: dritter Werktag, Samstag zählt (BGH VIII ZR 206/04), Feiertage unberücksichtigt, also das frühere, sichere Datum; Befristung/Kündigungsverzicht als „frühestens zum“. Nebenkosten nach § 556 Abs. 3 BGB: Abrechnungsfrist und Einwendungsfrist je Ablauf des 12. Monats, Zeitraum höchstens ein Jahr, Hinweis bei verspäteter Nachforderung. Einwendungs-, Mängel- und Antwortfristen als Kern-Fristen (Kalender). Miete optional als monatliche Serie im Haushaltsbuch; bei Mietänderung bietet MyHome den Abgleich an statt still zu ändern. Alles ausdrücklich keine Rechtsberatung.
 
+### ADR-024 Einzug über Kern-Aufgaben, Notfallzentrale nur nach Entsperren (E-09) – UMGESETZT in 0.25.0
+Die Umzugs-Checkliste besteht aus Kern-Aufgaben (Kategorie „Umzug“, verknüpft mit dem Umzug), damit Erinnerungen, Kalender und Kalenderdatei ohne Sonderweg funktionieren; Termine sind relativ zum Umzugstag, vergangene Vorbereitungspunkte landen auf heute, offene Punkte wandern bei Terminänderung mit. Wohnungen und Räume bleiben Kern-Entitäten (aus dem Inventar). Zählerstände werden als Dezimaltext mit Herkunft „manuell“ gespeichert und nur ganzzahlig skaliert verrechnet; sie sind Übergabe-Belege, keine Verbrauchsmessung (die kommt mit Phase 7). E-09 nach Empfehlung umgesetzt: Die Notfallzentrale liegt in der verschlüsselten Datenbank und ist nur nach Entsperren lesbar; statt einer unverschlüsselten Kopie gibt es das Notfallblatt zum Ausdrucken/als PDF. Die 112 ist auf dem iPhone ohnehin vom Sperrbildschirm erreichbar. Notrufnummern Stand 12/2026, Giftnotruf je Bundesland zum Selbsteintragen.
+
 ### Abnahme Phase 4 und Freigabe Phase 5 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 4 (bis Version 0.20.0) abgenommen und Phase 5 (Wohnungsverwaltung) freigegeben. Damit gilt E-14 wie empfohlen: Erinnerungen weiter über die Kalenderdatei, Neubewertung nach Praxiserfahrung.
 
@@ -101,7 +104,7 @@ Mietbeträge stehen als Verlauf (gültig ab), damit Erhöhungen, Vorauszahlungsa
 | E-06 | Automatisches Backup-Ziel | Google Drive App-Ordner (privates Konto) + manuell iCloud Drive | Phase 1 |
 | E-07 | 5 Tabs oder 6 Hauptbereiche | 5 Tabs | Phase 1 |
 | E-08 | Anrede in der App (Du/Sie) | Du | Phase 1 |
-| E-09 | Notfallzentrale ohne Entsperrung lesbar? | Nein, aber separater Kurzbefehl-Export als PDF im iPhone | Phase 5 |
+| ~~E-09~~ | Notfallzentrale ohne Entsperrung lesbar? | **umgesetzt nach Empfehlung 09.12.2026: nein, dafür Notfallblatt zum Drucken/als PDF** (ADR-024); Änderung auf Wunsch möglich | erledigt |
 | E-10 | Fernzugriff Smart Home | Tailscale | Phase 8 |
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
 | E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |

@@ -111,6 +111,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <WasteTile title={title} />;
     case 'home.lease.miete':
       return <RentTile title={title} />;
+    case 'home.emergency.notfall':
+      return <EmergencyTile title={title} />;
     case 'home.inventory.wert':
       return <InventoryTile title={title} />;
     case 'org.calendar.agenda':
@@ -211,6 +213,19 @@ function RentTile({ title }: { title: string }) {
       {c.data === null && <div className="muted small">Kein Mietvertrag eingetragen.</div>}
       {c.data?.rent && <div className="num">{formatMoney(c.data.rent.total)}</div>}
       {c.data?.rent && <div className="small muted">warm pro Monat</div>}
+    </button>
+  );
+}
+
+function EmergencyTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const list = useAsync(() => app.emergency.list(), [tick]);
+  const open = (list.data ?? []).filter((e) => e.kind === 'ort' && !e.detail).length;
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'home.emergency' })}>
+      <h3><Icon name="alert" size={14} /> {title}</h3>
+      <div className="num">112</div>
+      <div className="small muted">{open ? `${open} ${open === 1 ? 'Ort' : 'Orte'} noch eintragen` : 'Kontakte & Orte'}</div>
     </button>
   );
 }

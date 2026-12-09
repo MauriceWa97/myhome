@@ -2,6 +2,16 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.25.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.5
+
+### Hinzugefügt
+- Einzugsplanung (Bereich Zuhause): Umzug mit Umzugstag, alter und neuer Wohnung; Checkliste mit 12 Punkten als Aufgaben (Kategorie „Umzug“), Termine relativ zum Umzugstag, z. B. Anmeldung beim Bürgeramt binnen zwei Wochen (§ 17 BMG). Verschiebt sich der Umzugstag, wandern offene Punkte mit.
+- Übergabeprotokolle für Einzug und Auszug: Teilnehmer, Schlüssel, Zählerstände (Herkunft „manuell“, als Dezimaltext gespeichert), Schäden je Raum mit Zuständigkeit, Fotos und unterschriebenes Protokoll; Verbrauch zwischen Ein- und Auszug je Zähler.
+- Notfallzentrale: bundesweite Notrufnummern (112, 110, 116 117, 116 116), eigene Kontakte mit Anruf-Knopf, „Wo ist was“ (Sicherungskasten, Haupthahn …), Vermieter und Hausverwaltung aus „Mietwohnung“, Adresse für den Notruf; Notfallblatt zum Drucken oder als PDF. Kachel „Notfall“.
+
+### Geändert
+- Datenbank-Migrationen `home.movein` v1 und `home.emergency` v1.
+
 ## [0.24.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.4
 
 ### Hinzugefügt

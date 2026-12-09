@@ -1416,3 +1416,70 @@ test('Mietwohnung: Vertrag, Mieterhöhung mit Hinweis, Kündigungsrechner, Neben
   await page.screenshot({ path: 'e2e-out/43-mietwohnung.png', fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('Einzug: Umzug mit Checkliste, Übergabeprotokoll; Notfallzentrale mit Notfallblatt', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const y = new Date().getFullYear();
+  await page.goto('/');
+  await setup(page, 'Einzug Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause' }).click();
+  await page.getByRole('button', { name: /Wohnungsinventar/ }).click();
+  await page.getByRole('button', { name: 'Wohnung anlegen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Testwohnung');
+  await page.getByLabel('Adresse (optional)').fill('Beispielweg 1, 12345 Musterstadt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Umzug mit Checkliste
+  await page.getByRole('button', { name: /Einzugsplanung/ }).click();
+  await page.getByRole('button', { name: 'Umzug planen' }).click();
+  await page.getByLabel('Umzugstag').fill(`${y + 1}-03-01`);
+  await page.getByLabel('Neue Wohnung').selectOption({ label: 'Testwohnung' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  const view = page.getByRole('dialog');
+  await expect(view.getByText('Checkliste (0 von 12 erledigt)')).toBeVisible();
+  await expect(view.getByText(`bis 15.03.${y + 1}`).first()).toBeVisible();
+  await view.getByRole('checkbox', { name: 'Nachsendeauftrag einrichten' }).click();
+  await expect(view.getByText('Checkliste (1 von 12 erledigt)')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Übergabeprotokoll mit Zählerstand und Schaden
+  await page.getByRole('button', { name: 'Übergabeprotokolle' }).click();
+  await page.getByRole('button', { name: 'Übergabeprotokoll anlegen' }).click();
+  await page.getByLabel('Schlüssel').fill('2 Wohnung, 1 Keller');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  const h = page.getByRole('dialog');
+  await h.getByRole('button', { name: 'Zählerstand erfassen' }).click();
+  await page.getByLabel('Zählernummer').fill('S-1');
+  await page.getByLabel(/^Stand/).fill('12.345,6');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Strom: 12345,6 kWh')).toBeVisible();
+  await page.getByRole('button', { name: 'Schaden notieren' }).click();
+  await page.getByLabel('Beschreibung').fill('Kratzer im Parkett');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Kratzer im Parkett')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/44-uebergabe.png', fullPage: true });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Aufgaben enthalten die Checkliste
+  // Notfallzentrale
+  await page.getByRole('button', { name: /Notfallzentrale/ }).click();
+  await expect(page.getByRole('link', { name: 'Feuerwehr und Rettungsdienst anrufen' })).toHaveAttribute('href', 'tel:112');
+  await expect(page.getByText('Beispielweg 1, 12345 Musterstadt', { exact: true })).toBeVisible();
+  await page.getByText('Sicherungskasten').click();
+  await page.getByLabel('Wo genau?').fill('Flur links hinter der Garderobe');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Flur links hinter der Garderobe')).toBeVisible();
+  await page.getByRole('button', { name: 'Hinzufügen' }).first().click();
+  await page.getByLabel('Bezeichnung').fill('Hausärztin Test');
+  await page.getByLabel('Telefon').fill('030 1234-56');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('link', { name: 'Hausärztin Test anrufen' })).toHaveAttribute('href', 'tel:030123456');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText(/MyHome · Notfallblatt · Testwohnung/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/45-notfallblatt.png', fullPage: true });
+  await page.emulateMedia({ media: 'screen' });
+  expect(errors).toEqual([]);
+});
