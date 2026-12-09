@@ -1,3 +1,4 @@
+import { runState } from './laundry/LaundryScreen';
 import { MEAL_LABEL } from '../../modules/recipes/recipes';
 import { formatMoney, money, sum } from '../../core/money';
 import { openTaskNext } from './Tasks';
@@ -114,6 +115,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <RentTile title={title} />;
     case 'household.cleaning.faellig':
       return <CleaningTile title={title} />;
+    case 'household.laundry.laeuft':
+      return <LaundryTile title={title} />;
     case 'household.recipes.heute':
       return <MealTile title={title} />;
     case 'household.shopping.liste':
@@ -236,6 +239,20 @@ function CleaningTile({ title }: { title: string }) {
       {list.data && due.length === 0 && <div className="muted small">Heute nichts fällig.</div>}
       {due.length > 0 && <div className="num" data-testid="putzen-kachel">{due.length}</div>}
       {due.length > 0 && <div className="small muted">{due.slice(0, 2).map((r) => r.title).join(', ')}</div>}
+    </button>
+  );
+}
+
+function LaundryTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const open = useAsync(() => app.laundry.open(), [tick]);
+  const first = open.data?.[0];
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'household.laundry' })}>
+      <h3><Icon name="haushalt" size={14} /> {title}</h3>
+      {open.data && !first && <div className="muted small">Keine Wäsche in Arbeit.</div>}
+      {first && <div className="small" data-testid="waesche-kachel">{first.title}: {runState(first)}</div>}
+      {open.data && open.data.length > 1 && <div className="small muted">und {open.data.length - 1} weitere</div>}
     </button>
   );
 }

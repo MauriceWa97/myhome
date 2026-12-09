@@ -98,6 +98,11 @@ Eine Zutat wird mit einem Vorräte-Produkt verknüpft, wenn Name und Einheit üb
 ### ADR-029 Reinigung wie Wartung über Kern-Aufgaben; Putz- und Waschmittel in den Vorräten – UMGESETZT in 0.30.0
 Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), wie Wartungspläne (ADR-022): Erledigen im Modul oder Abhaken in „Aufgaben“ schreibt den Verlauf und plant den nächsten Termin (nach Erledigung oder fester Rhythmus). Räume sind Kern-Räume aus dem Inventar. Statt einer eigenen Tabelle `supply` werden Reinigungs- und Waschmittel als Vorräte-Produkte (Kategorien „Reinigungsmittel“, „Waschmittel“) geführt; so gelten Bestand, Mindestbestand und Einkaufsvorschläge ohne doppelte Logik. Das Datenmodell-Entwurfsfeld `supply` entfällt [BESTÄTIGT durch Umsetzung, änderbar].
 
+### ADR-030 Wäsche: Programme mit Dosierung, Abbuchung über die Vorräte-API – UMGESETZT in 0.31.0
+- Kontext: Paket 6.5 verlangt Programme, Waschmittelvorrat und Waschgänge. Ein eigener Waschmittelbestand würde die Vorräte doppeln.
+- Entscheidung: Waschmittel und Weichspüler bleiben Vorräte-Produkte (Kategorie „Waschmittel“, ADR-029). Ein Programm speichert Produkt-IDs und Dosierung als Dezimaltext; `start()` bucht über `Pantry.consumeProduct` ab und legt die tatsächlich gebuchten Mengen als JSON im Waschgang ab (`used`), damit Auswertungen nicht von späteren Dosierungsänderungen abhängen. Fehlmengen blockieren den Start nicht. Löschen eines Waschgangs bucht nicht zurück (bewusst einfach, Korrektur in den Vorräten). Endzeit nur geschätzt aus der Programmdauer; keine Benachrichtigung (keine Push-Infrastruktur, siehe E-14) und keine Gerätesteuerung (Smart Home erst Phase 9). Ohne Modul „Vorräte“ funktionieren Programme und Waschgänge ohne Dosierung.
+- Folgen: keine neuen Abhängigkeiten; Statusanzeige auf Kachel und in der Liste.
+
 ### Abnahme Phase 5 und Freigabe Phase 6 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 5 (bis Version 0.25.0) abgenommen und Phase 6 (Haushaltsmanagement) freigegeben. E-09 bleibt wie umgesetzt (Notfallzentrale nur nach Entsperren, Notfallblatt zum Drucken). Barcode-Erkennung per Kamera und Produktdaten aus Open Food Facts brauchen in Phase 6 eine eigene Freigabe (Bibliothek bzw. externer Dienst).
 

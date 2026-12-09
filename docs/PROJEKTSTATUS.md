@@ -59,7 +59,7 @@ Letzte Aktualisierung: 09.12.2026
 | 6.2 | Einkaufsliste: manuell und Vorschläge aus Mindestbeständen, Preise, Übernahme als Buchung und in die Vorräte | **fertig (0.28.0)** |
 | 6.3 | Kochbuch: Rezepte mit Portionen, Wochenplan, Vorratsabgleich, Kosten pro Mahlzeit, Resteverwertung | **fertig (0.29.0)** |
 | 6.4 | Reinigung: Pläne und Routinen über Kern-Aufgaben | **fertig (0.30.0)** |
-| 6.5 | Wäsche: Programme, Waschmittelvorrat, Waschgänge | offen |
+| 6.5 | Wäsche: Programme, Waschmittelvorrat, Waschgänge | **fertig (0.31.0)** |
 
 ## Phase 5 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
@@ -83,6 +83,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.31.0: 238 Einheits-/Integrationstests (zusätzlich Wäsche: Programm mit Waschmittel und Weichspüler, Abbuchung beim Start mit Fehlmenge, Reichweite in Waschgängen, Status läuft → trocknet → erledigt, ohne Abbuchen, Auswertung, Standardprogramme, ohne Vorräte-Modul) und 32 End-to-End-Abläufe (zusätzlich Wäsche).
 - Ab 0.30.0: 234 Einheits-/Integrationstests (zusätzlich Reinigung: Routine mit Kern-Aufgabe, Erledigen und nächster Termin, Übernahme aus „Aufgaben“, fester Rhythmus, Pausieren/Fortsetzen, Vorschläge je Raum, Putzmittel aus den Vorräten) und 31 End-to-End-Abläufe (zusätzlich Putzen).
 - Ab 0.29.0: 231 Einheits-/Integrationstests (zusätzlich Kochbuch: Mengen skalieren, Verknüpfung nur bei gleicher Einheit, Vorratsabgleich, Kosten pro Portion mit fehlenden Preisen, Kochen bucht Vorrat ab, Wochenbedarf mit einmaligem Vorratsabzug, Resteverwertung) und 30 End-to-End-Abläufe (zusätzlich Kochbuch).
 - Ab 0.28.0: 226 Einheits-/Integrationstests (zusätzlich Einkaufsliste: Zusammenfassen gleicher Einträge, Verknüpfung mit Vorräte-Produkten, Sortierung nach Gang, Vorschläge aus Mindestbestand, Abschluss mit Vorrat, Preisübernahme, Buchung „Lebensmittel“ und Übertrag offener Einträge, Betrieb ohne Vorräte/Haushaltsbuch) und 29 End-to-End-Abläufe (zusätzlich Einkauf vom Vorschlag bis zur Buchung).

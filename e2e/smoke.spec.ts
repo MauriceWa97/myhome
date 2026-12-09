@@ -1725,3 +1725,48 @@ test('Putzen: Vorschlag für das Bad, erledigen, Abhaken in Aufgaben wird übern
   await expect(page.getByText('Nichts fällig')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Wäsche: Programm mit Waschmittel aus dem Vorrat, Waschgang bis weggeräumt', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Waesche Test Passphrase');
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByLabel('Lebensmittel', { exact: true }).fill('Colorwaschmittel');
+  await page.getByLabel('Menge').fill('1000');
+  await page.getByLabel('Einheit').selectOption('ml');
+  await page.getByLabel('Kategorie').selectOption('Waschmittel');
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(page.getByText('Colorwaschmittel · 1000 ml')).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  await page.getByRole('button', { name: /^Wäsche/ }).click();
+  await page.getByRole('button', { name: 'Programme', exact: true }).click();
+  await page.getByRole('button', { name: 'Übliche Programme anlegen' }).click();
+  await page.getByRole('button', { name: /^Buntwäsche/ }).click();
+  await page.getByLabel('Waschmittel', { exact: true }).selectOption({ label: 'Colorwaschmittel' });
+  await page.getByLabel('Menge ml').first().fill('75');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('75 ml Colorwaschmittel, reicht für 13 Wäschen', { exact: false })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Waschen', exact: true }).click();
+  await page.getByRole('button', { name: 'Buntwäsche', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('Aus dem Vorrat abbuchen: 75 ml Colorwaschmittel')).toBeVisible();
+  await sheet.getByLabel('Wäsche (optional)').fill('Jeans');
+  await sheet.getByRole('button', { name: 'Starten' }).click();
+  await expect(page.getByTestId('waschgang-status')).toHaveText(/läuft, fertig ca\. \d\d:\d\d/);
+  await page.screenshot({ path: 'e2e-out/50-waesche.png', fullPage: true });
+  await page.getByRole('button', { name: 'Buntwäsche aufhängen' }).click();
+  await expect(page.getByTestId('waschgang-status')).toHaveText('trocknet (Wäscheständer/Leine)');
+  await page.getByRole('button', { name: 'Buntwäsche weggeräumt' }).click();
+  await expect(page.getByText('Keine Wäsche in Arbeit')).toBeVisible();
+  await expect(page.getByText('Zuletzt gewaschen')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Waschmittel', exact: true }).click();
+  await expect(page.getByText('925 ml · reicht für ca. 12 Wäschen')).toBeVisible();
+  await expect(page.getByText('1 Waschgang', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

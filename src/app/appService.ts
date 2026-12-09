@@ -40,6 +40,7 @@ import { Pantry } from '../modules/pantry/pantry';
 import { Shopping } from '../modules/shopping/shopping';
 import { Recipes } from '../modules/recipes/recipes';
 import { Cleaning } from '../modules/cleaning/cleaning';
+import { Laundry } from '../modules/laundry/laundry';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -283,6 +284,7 @@ export class AppService {
   get lease() { return new Lease(this.need(), this.store, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get movein() { return new Movein(this.need(), this.store, this.tasks); }
   get cleaning() { return new Cleaning(this.need(), this.store, this.tasks, this.registry.isEnabled('household.pantry') ? this.pantry : null); }
+  get laundry() { return new Laundry(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null); }
   get recipes() { return new Recipes(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null, this.registry.isEnabled('household.shopping') ? this.shopping : null); }
   get shopping() { return new Shopping(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get pantry() { return new Pantry(this.need(), this.store); }

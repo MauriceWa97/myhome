@@ -2,6 +2,16 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.31.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.5
+
+### Hinzugefügt
+- Wäsche (Bereich Haushalt): Waschprogramme mit Temperatur, Schleudern, Dauer, Hinweisen und Favorit; fünf übliche Programme per Knopfdruck als Startpunkt.
+- Dosierung je Programm für Waschmittel und Weichspüler aus den Vorräten (Kategorie „Waschmittel“); beim Start wird abgebucht, Fehlmengen werden vermerkt, Abbuchen ist abwählbar. Reichweite „reicht für ca. N Wäschen“, Hinweis bei knappem Waschmittel.
+- Waschgänge: Start mit geschätzter Endzeit, dann „Aufhängen“ oder „Trockner“, zuletzt „Weggeräumt“; Verlauf, Notizen, Monatsauswertung (Waschgänge je Programm, verbrauchtes Waschmittel); Kachel „Wäsche“.
+
+### Geändert
+- Datenbank-Migration `household.laundry` v1.
+
 ## [0.30.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.4
 
 ### Hinzugefügt

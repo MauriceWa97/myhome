@@ -30,6 +30,7 @@ import { PANTRY_NOTICE_RULES } from './pantry/notices';
 import { SHOPPING_MIGRATIONS } from './shopping/schema';
 import { RECIPE_MIGRATIONS } from './recipes/schema';
 import { CLEANING_MIGRATIONS } from './cleaning/schema';
+import { LAUNDRY_MIGRATIONS } from './laundry/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -146,7 +147,14 @@ const DEFS: Def[] = [
     },
     tiles: [tile('household.cleaning.faellig', 'Putzen', 'klein')],
   }],
-  [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.'],
+  [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.', {
+    migrations: LAUNDRY_MIGRATIONS,
+    tables: {
+      lau_program: { module: 'household.laundry', label: 'Waschprogramm', titleField: 'name', bodyFields: ['notes'] },
+      lau_run: { module: 'household.laundry', label: 'Waschgang', titleField: 'title', bodyFields: ['load', 'note'] },
+    },
+    tiles: [tile('household.laundry.laeuft', 'Wäsche', 'klein')],
+  }],
   [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.', {
     migrations: PANTRY_MIGRATIONS,
     tables: {
