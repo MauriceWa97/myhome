@@ -23,6 +23,7 @@ import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
 import { Planning } from '../modules/planning/planning';
 import { Contracts } from '../modules/contracts/contracts';
+import { DocumentStore } from '../core/documents';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -244,6 +245,28 @@ export class AppService {
   get ledger() { return new Ledger(this.need(), this.store); }
   get planning() { return new Planning(this.need(), this.store, this.ledger); }
   get contracts() { return new Contracts(this.need(), this.store, this.ledger); }
+  /** Verschlüsselte Dokumentablage des aktiven Datenraums. */
+  get documents() {
+    if (!this.session) throw new Error('Gesperrt');
+    return new DocumentStore(this.need(), this.store, this.vault.blobs, this.session.dataKey, this.dataspace);
+  }
+
+  /** Endgültig löschen (Papierkorb); entfernt bei Dokumenten auch die verschlüsselte Datei. */
+  async purge(table: string, id: string) {
+    const key = table === 'document' ? (await this.need().query<{ storage_key: string }>('SELECT storage_key FROM document WHERE id = ?', [id]))[0]?.storage_key : undefined;
+    await this.store.purge(table, id);
+    if (key) await this.documents.removeFiles([key]);
+  }
+
+  /** Leert Papierkorb-Einträge älter als `days` Tage (inkl. Dokumentdateien). */
+  async purgeExpired(days: number, now = new Date()) {
+    const limit = new Date(now.getTime() - days * 86_400_000).toISOString();
+    let n = 0;
+    for (const t of await this.store.trash()) {
+      if (t.deleted_at < limit) { await this.purge(t.table, t.id); n++; }
+    }
+    return n;
+  }
   /** Geräte- und Sicherheitseinstellungen liegen immer im Produktivraum. */
   get prodSettings() {
     if (!this.prodDb) throw new Error('Gesperrt');
@@ -284,7 +307,10 @@ export class AppService {
     const { bytes, header } = await createBackup({
       session: this.session,
       keys: this.keys,
-      files: [{ name: 'db.sqlite3', bytes: await this.prodDb!.exportBytes() }],
+      files: [
+        { name: 'db.sqlite3', bytes: await this.prodDb!.exportBytes() },
+        ...await new DocumentStore(this.prodDb!, new EntityStore(this.prodDb!, 'produktiv'), this.vault.blobs, this.session.dataKey, 'produktiv').exportFiles(),
+      ],
       appVersion: APP_VERSION,
       dataspace: 'produktiv',
       schemaVersions: await schemaVersions(this.prodDb!),
@@ -321,9 +347,16 @@ export class AppService {
     // Alter Schlüsselbund bleibt erhalten, damit die Sicherungskopie lesbar bleibt.
     await this.vault.writeText(`snapshots/keyring-vor-wiederherstellung-${stamp}.json`, serializeKeyring(this.keys));
 
+    // Dokumentdateien zuerst ablegen (neue Dateinamen, vorhandene bleiben für die Sicherungskopie erhalten).
+    await new DocumentStore(this.prodDb, this.store, this.vault.blobs, session.dataKey, 'produktiv').importFiles(files.filter((f) => f.name.startsWith('docs/')));
     await this.prodDb.importBytes(dbFile.bytes);
     await this.prodDb.run('DELETE FROM keyring');
     const sim = await WorkerDatabase.open('simulation', this.session.dbKey);
+    try {
+      await new DocumentStore(sim, null as unknown as EntityStore, this.vault.blobs, this.session.dataKey, 'simulation').rewrapKeys(this.session.dataKey, session.dataKey);
+    } catch (e) {
+      logger.error('backup', 'simulation-dokumente-nicht-umgeschluesselt', (e as Error).message);
+    }
     await sim.rekey(session.dbKey);
     await sim.close();
     await this.prodDb.rekey(session.dbKey);

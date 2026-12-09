@@ -21,11 +21,13 @@ type Req =
   | { id: number; op: 'textWrite'; name: string; text: string }
   | { id: number; op: 'import'; bytes: Uint8Array }
   | { id: number; op: 'snapshot'; name: string }
-  | { id: number; op: 'rekey'; key: CryptoKey };
+  | { id: number; op: 'rekey'; key: CryptoKey }
+  | { id: number; op: 'blobRead' | 'blobRemove' | 'blobList'; name: string }
+  | { id: number; op: 'blobWrite'; name: string; bytes: Uint8Array };
 
 /** Nur einfache Dateinamen bzw. ein Unterordner, kein Verlassen des App-Ordners. */
 function safeName(name: string) {
-  if (!/^[a-z0-9._-]+(\/[a-z0-9._-]+)?$/i.test(name) || name.includes('..')) throw new Error('Ungültiger Dateiname');
+  if (!/^[a-z0-9._-]+(\/[a-z0-9._-]+){0,2}$/i.test(name) || name.includes('..')) throw new Error('Ungültiger Dateiname');
   return name;
 }
 
@@ -112,6 +114,18 @@ async function handle(req: Req): Promise<unknown> {
     case 'textWrite':
       await (await getStore()).write(safeName(req.name), utf8.encode(req.text));
       return undefined;
+    case 'blobRead':
+      return (await getStore()).read(safeName(req.name));
+    case 'blobWrite':
+      await (await getStore()).write(safeName(req.name), req.bytes);
+      return undefined;
+    case 'blobRemove':
+      await (await getStore()).remove(safeName(req.name));
+      return undefined;
+    case 'blobList': {
+      const s = await getStore();
+      return s.list ? s.list(safeName(req.name)) : [];
+    }
     case 'legacyRead':
       return legacyRead();
     case 'legacyRemove':

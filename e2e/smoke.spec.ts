@@ -188,6 +188,15 @@ test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async
   await page.getByLabel('Was ist zu tun?').fill('Aufgabe aus dem Backup');
   await page.getByRole('button', { name: 'Heute' }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
+  // Dokument, das mit ins Backup muss
+  await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
+  const docChooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Datei wählen' }).click();
+  await (await docChooser).setFiles({ name: 'notiz.txt', mimeType: 'text/plain', buffer: Buffer.from('Inhalt aus dem Backup 4711') });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Inhalt aus dem Backup 4711')).toBeVisible();
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: /Backup & Wiederherstellung/ }).click();
   const dl = page.waitForEvent('download');
@@ -225,6 +234,9 @@ test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async
   await page.getByLabel('Passphrase').fill('Erste Einrichtung Passphrase');
   await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
   await expect(page.locator('.tile').getByText('Aufgabe aus dem Backup')).toBeVisible();
+  await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
+  await page.getByRole('button', { name: /^notiz/ }).click();
+  await expect(page.getByText('Inhalt aus dem Backup 4711')).toBeVisible();
 });
 
 test('Haushaltsbuch: Konten, Ausgabe per Schnellerfassung, Umbuchung, geplante Buchung', async ({ page }) => {
@@ -738,5 +750,83 @@ test('Verträge: Frist mit Herleitung, Korrektur, Preisänderung, Kündigungssch
   await page.getByRole('button', { name: 'Verträge' }).click();
   await expect(page.getByText('Gekündigt', { exact: true })).toBeVisible();
   await expect(page.getByText(/Fixkosten pro Monat/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Dokumente: verschlüsselt ablegen, Foto verkleinern, Dublette, Suche, Unterlage am Vertrag', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Dokument Test Passphrase');
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF Rechnung Kaffeemaschine');
+  await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
+  let chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Datei wählen' }).click();
+  await (await chooser).setFiles({ name: 'Rechnung-Kaffeemaschine.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await expect(page.getByLabel('Titel')).toHaveValue('Rechnung-Kaffeemaschine');
+  await page.getByLabel('Kategorie', { exact: true }).selectOption({ label: 'Garantie & Kaufbeleg' });
+  await page.getByLabel('Stichworte für die Suche (optional)').fill('Seriennummer SN-998877');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTitle('Vorschau Rechnung-Kaffeemaschine')).toBeVisible();
+  await expect(page.getByText('SN-998877')).toBeVisible();
+
+  // Im privaten Dateisystem nur verschlüsselt
+  const files = await opfsFiles(page);
+  const docs = files.filter((f) => f.path.startsWith('myhome/docs/produktiv/'));
+  expect(docs).toHaveLength(1);
+  expect(docs[0]!.head).not.toContain('%PDF');
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+
+  // Foto: groß, wird verkleinert
+  const jpeg = Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 3200; c.height = 2000;
+    const g = c.getContext('2d')!; g.fillStyle = '#3a7'; g.fillRect(0, 0, 3200, 2000); g.fillStyle = '#fff'; g.fillRect(100, 100, 800, 400);
+    return c.toDataURL('image/jpeg', 0.95).split(',')[1]!;
+  }), 'base64');
+  chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Foto aufnehmen' }).click();
+  await (await chooser).setFiles({ name: 'image.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await expect(page.getByText(/verkleinert von .*ohne Ortsdaten/)).toBeVisible();
+  await expect(page.getByLabel('Titel')).toHaveValue(/^Foto \d{2}\.\d{2}\.\d{4}$/);
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  const img = page.locator('img[alt^="Foto"]');
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((i: HTMLImageElement) => Math.max(i.naturalWidth, i.naturalHeight))).toBe(2400);
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+
+  // Dublette wird erkannt
+  chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Datei wählen' }).click();
+  await (await chooser).setFiles({ name: 'nochmal.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Bereits vorhanden')).toBeVisible();
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+  await expect(page.getByText('2 Dokumente', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/25-dokumente.png' });
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Suche findet Stichwort und öffnet das Dokument
+  await page.getByRole('button', { name: 'Suchen' }).first().click();
+  await page.getByLabel('Suchbegriff').fill('SN-998877');
+  await page.getByRole('dialog').getByRole('button', { name: /Rechnung-Kaffeemaschine/ }).click();
+  await expect(page.getByTitle('Vorschau Rechnung-Kaffeemaschine')).toBeVisible();
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Vertrag mit vorhandenem Dokument als Unterlage
+  await page.getByRole('button', { name: 'Finanzen' }).click();
+  await page.getByRole('button', { name: /^Verträge & Abos/ }).click();
+  await page.getByRole('button', { name: 'Vertrag anlegen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Kaffee-Abo');
+  await page.getByLabel('Kosten in €').fill('9,90');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Vorhandenes' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Rechnung-Kaffeemaschine/ }).click();
+  await expect(page.getByText('Unterlagen (1)')).toBeVisible();
+  await page.getByRole('button', { name: /^Rechnung-Kaffeemaschine/ }).click();
+  await expect(page.getByRole('dialog').getByTitle('Vorschau Rechnung-Kaffeemaschine')).toBeVisible();
+  await page.getByRole('button', { name: 'Verknüpfung lösen' }).click();
+  await expect(page.getByText('Unterlagen (1)')).toHaveCount(0);
+  await page.screenshot({ path: 'e2e-out/26-vertrag-unterlagen.png', fullPage: true });
   expect(errors).toEqual([]);
 });

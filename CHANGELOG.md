@@ -2,6 +2,21 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.12.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.2
+
+### Hinzugefügt
+- Dokumentablage: Fotos (Kamera), PDFs und Textdateien; jede Datei mit eigenem Schlüssel verschlüsselt gespeichert, Vorschau nur im Arbeitsspeicher entschlüsselt.
+- Kategorien, Datum, Stichworte für die Suche; Filter nach Kategorie und Text; Treffer in der globalen Suche öffnen das Dokument.
+- Fotos werden auf 2400 px verkleinert und ohne Ortsdaten gespeichert.
+- Gleiche Dateien werden nur einmal gespeichert und mehrfach verknüpft.
+- Belege an Buchungen und Unterlagen an Verträgen: Foto aufnehmen, Datei wählen oder vorhandenes Dokument verknüpfen; Verknüpfung lösen.
+- Dokumente sind im Backup enthalten und werden bei der Wiederherstellung zurückgeschrieben.
+- „Öffnen / Teilen“ für die Weitergabe (unverschlüsselte Kopie, mit Hinweis).
+
+### Geändert
+- Endgültiges Löschen aus dem Papierkorb entfernt auch die verschlüsselte Datei.
+- Eingabeblätter werden über dem Inhalt eingeblendet (auch geschachtelt).
+
 ## [0.11.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.1
 
 ### Hinzugefügt

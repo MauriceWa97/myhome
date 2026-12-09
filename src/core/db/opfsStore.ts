@@ -70,6 +70,18 @@ export class OpfsBlobStore implements BlobStore {
     }
   }
 
+  async list(dirName: string): Promise<string[]> {
+    let dir = this.root;
+    try {
+      for (const p of dirName.split('/').filter(Boolean)) dir = await dir.getDirectoryHandle(p);
+    } catch {
+      return [];
+    }
+    const out: string[] = [];
+    for await (const [name, h] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) if (h.kind === 'file') out.push(name);
+    return out;
+  }
+
   async remove(name: string): Promise<void> {
     const r = await this.resolve(name, false);
     if (!r) return;

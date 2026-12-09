@@ -7,6 +7,7 @@ import { CONTRACT_CATEGORY_LABEL, RENEWAL_LABEL, STATUS_LABEL, cancellationLette
 import { periodLabel, type NoticeUnit, type Renewal } from '../../../modules/contracts/notice';
 import { INTERVAL_LABEL, type Interval } from '../../../modules/finance/recurrence';
 import { moneyInput } from '../finance/forms';
+import { Attachments } from '../documents/parts';
 
 const SENDER_KEY = 'contracts.sender';
 type Sender = { name: string; address: string };
@@ -116,6 +117,8 @@ function ContractView({ c, onBack, onDeleted }: { c: Contract; onBack: () => voi
         {c.customer_no && <Row title="Kundennummer" right={c.customer_no} />}
         {c.notes && <Row title="Notizen" sub={c.notes} />}
       </Section>
+
+      <Attachments entityType="con_contract" entityId={c.id} relation="vertrag" title="Unterlagen" defaultCategory="vertrag" />
 
       {(prices.data?.length ?? 0) > 1 && (
         <Section title="Preisverlauf">

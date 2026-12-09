@@ -3,6 +3,7 @@ import { useApp } from '../../AppContext';
 import { Row, Sheet, fmtDate, localToday, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
 import { formatMoney, negate, parseEuroInput, money, type Money } from '../../../core/money';
+import { Attachments } from '../documents/parts';
 import { ACCOUNT_KIND_LABEL, type Account, type AccountKind, type Transaction, type TxStatus } from '../../../modules/finance/ledger';
 
 /** Betrag für Eingabefelder: 1234,5 → "1234,50" (ohne Vorzeichen, ohne Tausenderpunkte). */
@@ -140,6 +141,7 @@ export function TransactionSheet({ tx, defaultAccountId, onClose }: { tx?: Trans
         {err && <div className="error" role="alert">{err}</div>}
         <button className="btn" disabled={!amount.trim() || !acc}>Speichern</button>
       </form>
+      {tx && <Attachments entityType="fin_transaction" entityId={tx.id} />}
       {tx && (
         <>
           {tx.status === 'geplant' && <button className="btn secondary" onClick={async () => { await app.ledger.markActual(tx.id); refresh(); toast('Als gebucht markiert'); onClose(); }}>Als gebucht markieren</button>}

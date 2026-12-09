@@ -116,6 +116,7 @@ function TileBody({ id, title }: { id: string; title: string }) {
             {app.registry.isEnabled('finance.ledger') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>Haushaltsbuch</button>}
             {app.registry.isEnabled('finance.planning') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.planning' })}>Planung</button>}
             {app.registry.isEnabled('contracts.contracts') && <button className="chip" onClick={() => push({ kind: 'module', id: 'contracts.contracts' })}>Verträge</button>}
+            <button className="chip" onClick={() => push({ kind: 'module', id: 'core.documents' })}>Dokumente</button>
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
           </div>
         </>

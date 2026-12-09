@@ -22,7 +22,7 @@ export function AreaScreen({ area }: { area: Area }) {
               color={`var(--c-${area})`}
               title={m.name}
               sub={m.description}
-              right={m.id === 'org.tasks' ? <span className="badge ok">Basis</span> : m.id === 'finance.ledger' || m.id === 'finance.planning' || m.id === 'contracts.contracts' ? <span className="badge ok">im Aufbau</span> : <span className="badge">Phase {m.phase}</span>}
+              right={m.id === 'org.tasks' ? <span className="badge ok">Basis</span> : m.id === 'finance.ledger' || m.id === 'finance.planning' || m.id === 'contracts.contracts' || m.id === 'core.documents' ? <span className="badge ok">im Aufbau</span> : <span className="badge">Phase {m.phase}</span>}
               onClick={() => push({ kind: 'module', id: m.id })}
             />
           ))}

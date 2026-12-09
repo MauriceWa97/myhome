@@ -22,6 +22,8 @@ export interface BlobStore {
   read(name: string): Promise<Uint8Array | null>;
   write(name: string, bytes: Uint8Array): Promise<void>;
   remove(name: string): Promise<void>;
+  /** Dateinamen (ohne Ordner) direkt in einem Ordner. */
+  list?(dir: string): Promise<string[]>;
 }
 
 export class DbFileError extends Error {}
@@ -138,5 +140,9 @@ export class MemoryBlobStore implements BlobStore {
   }
   async remove(name: string) {
     this.files.delete(name);
+  }
+  async list(dir: string) {
+    const p = dir.replace(/\/$/, '') + '/';
+    return [...this.files.keys()].filter((k) => k.startsWith(p) && !k.slice(p.length).includes('/')).map((k) => k.slice(p.length));
   }
 }

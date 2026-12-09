@@ -92,6 +92,7 @@ Jeder Messwert hat `source`. Diagramme und Prognosen zeigen die Herkunft sichtba
 - Dateien liegen verschlüsselt im Origin Private File System (OPFS) unter zufälligem `storage_key`; jede Datei mit eigenem Dateischlüssel, der mit dem Datenschlüssel umschlossen wird.
 - Deduplizierung über SHA-256 des Klartexts (nur lokal berechnet).
 - OCR-Text wird in den FTS-Index übernommen (nur lokal).
+- **Umgesetzt (0.12.0):** Kern-Tabelle `document` (bestehendes Schema, keine Migration): title, mime (PDF, JPEG/PNG/WebP/HEIC/GIF, Text), size, sha256, storage_key, wrapped_file_key, ocr_text (bis 3.4: vom Nutzer eingetragene Stichworte), category (`rechnung|vertrag|versicherung|bank|steuer|garantie|wohnung|gesundheit|ausweis|sonstiges`), issued_at. Höchstens 25 MB je Datei; Fotos werden auf 2400 px Kantenlänge verkleinert. Dubletten (gleiche SHA-256, nicht im Papierkorb) werden nicht neu gespeichert, sondern verknüpft. Verknüpfung über Kern-`link`: from_type = Tabelle des Eintrags (z. B. `fin_transaction`, `con_contract`), to_type = `document`, relation `beleg|vertrag|dokument`.
 
 ## 6. Migrationen
 Jedes Modul liefert nummerierte Migrationen (`0001_init.sql` …). Migrationen sind nur vorwärts; vor Ausführung automatisches lokales Backup; Tests prüfen Migration von jeder veröffentlichten Version.

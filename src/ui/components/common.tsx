@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 export function TopBar({ title, large = true, onBack, backLabel = 'Zurück', right }: { title: string; large?: boolean; onBack?: () => void; backLabel?: string; right?: ReactNode }) {
@@ -46,13 +47,14 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <div className="grabber" />
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

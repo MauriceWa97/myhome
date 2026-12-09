@@ -21,13 +21,14 @@ export async function saveFile(bytes: Uint8Array, name: string, mime = 'applicat
   return 'heruntergeladen';
 }
 
-export function pickFile(accept?: string): Promise<File | null> {
+export function pickFile(accept?: string, capture?: 'environment'): Promise<File | null> {
   return new Promise((resolve) => {
     // Im DOM verankert, damit der Browser das Element bis zur Auswahl nicht verwirft.
     const input = document.createElement('input');
     input.type = 'file';
     input.hidden = true;
     if (accept) input.accept = accept;
+    if (capture) input.setAttribute('capture', capture);
     let settled = false;
     const done = (f: File | null) => { if (settled) return; settled = true; input.remove(); resolve(f); };
     input.onchange = () => done(input.files?.[0] ?? null);

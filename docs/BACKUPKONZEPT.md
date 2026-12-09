@@ -17,6 +17,7 @@ Body (verschlüsselt, AES-256-GCM, in 4-MiB-Blöcken mit eigener Nonce):
 ```
 - Wiederherstellung benötigt nur Passphrase **oder** Wiederherstellungsschlüssel – nicht das alte Gerät und nicht den Passkey.
 - Simulationsdaten werden nie in Produktiv-Backups aufgenommen.
+- Umgesetzt (0.12.0): Dokumente liegen im Backup als `docs/<storage_key>.bin` (die bereits verschlüsselten Dateien, auch solche im Papierkorb). Ihre Dateischlüssel stehen umschlossen in der Datenbank. Bei der Wiederherstellung werden die Dateien vor der Datenbank abgelegt; vorhandene Dateien bleiben für die Sicherungskopie erhalten. Stammt das Backup von einer anderen Einrichtung, werden die Dateischlüssel der Simulationsdokumente auf den neuen Datenschlüssel umgeschlüsselt.
 - Format offen dokumentiert, damit eine Wiederherstellung auch mit einem kleinen Skript möglich ist (Notfallweg).
 
 ## 3. Vergleich der Speicherziele
@@ -60,4 +61,5 @@ Wahl des Anbieters ist offene Entscheidung **E-06** (benötigt ein privates Kont
 ## 8. Grenzen und Risiken
 - PWA: kein Backup im Hintergrund. Wird die App wochenlang nicht geöffnet, entsteht kein neues Backup (dann entstehen aber auch kaum neue Daten).
 - iOS kann PWA-Speicher räumen → häufige Backups sind der Hauptschutz.
+- Das Backup wird vollständig im Arbeitsspeicher erzeugt. Bei sehr vielen Dokumenten (mehrere hundert MB) kann das iPhone an Grenzen stoßen; dann Umstellung auf blockweises Schreiben [OFFEN, nur bei Bedarf].
 - Verlust von Passphrase **und** Wiederherstellungsschlüssel = Daten unwiederbringlich. Das ist bei echter Ende-zu-Ende-Verschlüsselung unvermeidbar und muss bewusst akzeptiert werden.

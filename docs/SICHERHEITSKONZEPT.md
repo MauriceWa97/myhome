@@ -37,6 +37,7 @@ Backup-Schlüssel – abgeleitet aus DEK per HKDF (Kontext "backup-v1")
   - Schlüsselbund (nur umschlossene Geheimnisse) liegt in `myhome/keyring.json`, zusätzlich als Kopie im lokalen Speicher der App.
   - Übernahme aus Version 0.1: Beim ersten Entsperren werden die unverschlüsselten Altdateien übernommen, verschlüsselt gespeichert und anschließend samt alter Klartext-Sicherungskopien gelöscht.
   - Wiederherstellung eines Backups einer anderen Einrichtung: Schlüsselbund und Datenbankschlüssel werden auf die des Backups umgestellt; der alte Schlüsselbund bleibt neben der Sicherungskopie erhalten, damit diese lesbar bleibt. Restrisiko: Abbruch genau zwischen Schlüsselwechsel der Datenbank und Speichern des neuen Schlüsselbunds (wenige Millisekunden) → Wiederherstellung dann erneut aus dem Backup.
+  - **Dokumentablage (umgesetzt 0.12.0, [BESTÄTIGT]):** je Dokument ein zufälliger 256-Bit-Dateischlüssel (AES-256-GCM, AAD `myhome/doc/v1|<storage_key>`), umschlossen mit dem Datenschlüssel (`myhome/data/v1`, AAD `myhome/doc-key/v1|<storage_key>`) und in der verschlüsselten Datenbank gespeichert. Datei unter `myhome/docs/<Datenraum>/<storage_key>.bin` im OPFS. Beim Lesen wird zusätzlich die SHA-256-Prüfsumme des Inhalts geprüft. Entschlüsselte Inhalte existieren nur im Arbeitsspeicher. Endgültiges Löschen (Papierkorb) entfernt auch die Datei.
   - Leistung: Jeder Speichervorgang verschlüsselt die ganze Datenbank. Bei kleinen Datenbanken (wenige MB) unkritisch; Messwert in der Technik-Diagnose („Verschlüsselte Speicherung“). Wird die Datenbank groß (z. B. > 20 MB), wird auf seitenweise Verschlüsselung (SQLite3MultipleCiphers) umgestellt [OFFEN, nur bei Bedarf].
 
 ## 3. Authentifizierung und App-Sperre
@@ -54,7 +55,7 @@ Backup-Schlüssel – abgeleitet aus DEK per HKDF (Kontext "backup-v1")
 - **Keine Geheimnisse im Git-Repository:** `.gitignore`, Secret-Scanning (gitleaks) als Pre-Commit-Hook und im CI. Die App benötigt keine eigenen Server-Geheimnisse.
 
 ## 5. Netzwerk
-- Nur HTTPS/WSS. Content-Security-Policy: `default-src 'self'`; `connect-src` nur für konfigurierte HA-Adresse und gewählte Backup-Anbieter; keine Inline-Skripte, keine CDNs, keine Analytics, keine Fremd-Fonts.
+- Nur HTTPS/WSS. Content-Security-Policy: `default-src 'self'`; `frame-src blob:` nur für die PDF-Vorschau entschlüsselter Dokumente (temporäre, app-eigene Adressen, werden nach dem Schließen freigegeben); `connect-src` nur für konfigurierte HA-Adresse und gewählte Backup-Anbieter; keine Inline-Skripte, keine CDNs, keine Analytics, keine Fremd-Fonts.
 - Subresource Integrity für alle gebündelten Assets, HSTS beim Hosting.
 - Hosting-Konto mit Hardware-/App-2FA, Deploy nur aus geprüftem Git-Tag über CI.
 - Service-Worker-Updates erst nach Bestätigung; Versionsnummer und Build-Hash in Einstellungen sichtbar.
@@ -82,6 +83,7 @@ Nur bei Bedarf und im Kontext anfragen: Kamera (Scanner), Mitteilungen (falls We
 ## 10. Schutz vor versehentlicher Offenlegung
 - Datenschutz-Modus: Beträge auf dem Dashboard ausblendbar (Tippen zum Anzeigen).
 - Exporte immer verschlüsselt, unverschlüsselter Export nur mit Warnhinweis. Umgesetzt (0.7.0): CSV-Export und Druck/PDF im Haushaltsbuch sind bewusst unverschlüsselt (Weitergabe an Steuerberatung, Excel/Numbers); die Ansicht weist direkt am Export-Knopf darauf hin. CSV-Felder werden gegen Formel-Injektion geschützt (vorangestelltes Apostroph bei = + - @).
+- Dokumente (0.12.0): „Öffnen / Teilen“ erzeugt bewusst eine unverschlüsselte Kopie außerhalb der App (Teilen-Blatt bzw. Download); der Hinweis steht in der Dokumentansicht. Fotos werden vor dem Speichern neu kodiert, dadurch entfallen Ortsdaten (EXIF/GPS).
 - Fehlerprotokoll enthält keine Inhalte (nur IDs, Codes); Export des Logs zeigt Vorschau.
 - Keine personenbezogenen Daten in URLs (wichtig für Kurzbefehle-Umwege).
 

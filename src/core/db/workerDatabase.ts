@@ -1,4 +1,5 @@
 import type { DatabaseInfo, SqlDatabase, SqlValue, Statement } from './types';
+import type { BlobStore } from './encryptedFile';
 
 /** Nachrichtenkanal zum Datenbank-Worker. */
 class WorkerClient {
@@ -78,4 +79,11 @@ export class VaultFiles {
   legacyRead() { return this.client.call<LegacyData | null>({ op: 'legacyRead' }); }
   /** Löscht unverschlüsselte Altdateien und Sicherungskopien aus Version 0.1. */
   legacyRemove() { return this.client.call<boolean>({ op: 'legacyRemove' }); }
+  /** Verschlüsselte Dokumentdateien (Inhalt wird vorher im Hauptthread verschlüsselt). */
+  readonly blobs: BlobStore & { list(dir: string): Promise<string[]> } = {
+    read: (name) => this.client.call<Uint8Array | null>({ op: 'blobRead', name }),
+    write: (name, bytes) => this.client.call<void>({ op: 'blobWrite', name, bytes }),
+    remove: (name) => this.client.call<void>({ op: 'blobRemove', name }),
+    list: (name) => this.client.call<string[]>({ op: 'blobList', name }),
+  };
 }
