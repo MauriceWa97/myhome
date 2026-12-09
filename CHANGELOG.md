@@ -2,6 +2,20 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.22.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.2
+
+### Hinzugefügt
+- Garantie & Gewährleistung (Bereich Zuhause), getrennt geführt: Gewährleistung gegenüber dem Verkäufer (2 Jahre ab Übergabe, gebrauchte Ware optional 1 Jahr) mit Beweislastumkehr-Datum; Garantien (Hersteller, Händler, Verlängerung) mit Dauer, Bedingungen, Registrierung und Kosten.
+- Enddaten mit nachvollziehbarer Herleitung und manueller Korrektur mit Quellenangabe; Fristen im Kalender und in der Kalenderdatei.
+- Hinweise: Ende in 30 Tagen, Ende der Beweislastumkehr, ausstehende Registrierung.
+- Gewährleistung wird bei „Ins Inventar übernehmen“ und bei neuen Gegenständen mit Händler und Kaufdatum auf Wunsch automatisch eingetragen.
+- Bedienungsanleitungen: Anleitung als Foto/PDF am Gegenstand, Pflegehinweise, Kundendienst-Telefon und Links; Übersicht „Anleitungen & Pflege“ mit Suche.
+
+### Geändert
+- Gegenstand: Abschnitte Garantie & Gewährleistung, Bedienungsanleitung, Pflege & Kundendienst.
+- Suche öffnet Treffer aller Module direkt; Wiederherstellen aus dem Papierkorb berechnet Fristen neu.
+- Datenbank-Migrationen `home.warranty` v1 und `home.manuals` v1.
+
 ## [0.21.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.1
 
 ### Hinzugefügt

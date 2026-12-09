@@ -157,7 +157,7 @@ function PickExistingSheet({ link, onClose }: { link: { entityType: string; enti
 }
 
 /** Belege/Unterlagen an einem Eintrag (Buchung, Vertrag …). */
-export function Attachments({ entityType, entityId, relation = 'beleg', title = 'Belege', defaultCategory = 'rechnung' }: { entityType: string; entityId: string; relation?: string; title?: string; defaultCategory?: string }) {
+export function Attachments({ entityType, entityId, relation = 'beleg', title = 'Belege', defaultCategory = 'rechnung', only = false, footer }: { entityType: string; entityId: string; relation?: string; title?: string; defaultCategory?: string; only?: boolean; footer?: string }) {
   const { app, tick, refresh, toast } = useApp();
   const docs = useAsync(() => app.documents.documentsFor(entityType, entityId), [tick, entityId]);
   const [add, setAdd] = useState<{ picked: PickedFile; camera: boolean } | null>(null);
@@ -167,11 +167,11 @@ export function Attachments({ entityType, entityId, relation = 'beleg', title = 
   async function pick(camera: boolean) {
     try { const p = await pickDocument(camera); if (p) setAdd({ picked: p, camera }); } catch (e) { toast((e as Error).message); }
   }
-  const list = docs.data ?? [];
+  const list = (docs.data ?? []).filter((d) => !only || d.relation === relation);
   const current = list.find((d) => d.id === open);
   return (
     <>
-      <Section title={`${title}${list.length ? ` (${list.length})` : ''}`}>
+      <Section title={`${title}${list.length ? ` (${list.length})` : ''}`} footer={footer}>
         {list.map((d) => <Row key={d.id} icon={docIcon(d.mime)} title={d.title} sub={docSub(d)} onClick={() => setOpen(d.id)} />)}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="chip" onClick={() => void pick(true)}>Foto aufnehmen</button>

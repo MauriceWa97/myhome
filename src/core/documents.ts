@@ -19,9 +19,9 @@ export const DOCUMENT_MIME: Record<string, string> = {
 };
 export const DOCUMENT_CATEGORY_LABEL: Record<string, string> = {
   rechnung: 'Rechnung & Beleg', vertrag: 'Vertrag', versicherung: 'Versicherung', bank: 'Bank & Kontoauszug', steuer: 'Steuer',
-  garantie: 'Garantie & Kaufbeleg', wohnung: 'Wohnung', gesundheit: 'Gesundheit', ausweis: 'Ausweis & Urkunde', sonstiges: 'Sonstiges',
+  garantie: 'Garantie & Kaufbeleg', wohnung: 'Wohnung', gesundheit: 'Gesundheit', ausweis: 'Ausweis & Urkunde', anleitung: 'Bedienungsanleitung', sonstiges: 'Sonstiges',
 };
-export const RELATION_LABEL: Record<string, string> = { beleg: 'Beleg', vertrag: 'Vertragsunterlage', dokument: 'Dokument' };
+export const RELATION_LABEL: Record<string, string> = { beleg: 'Beleg', vertrag: 'Vertragsunterlage', dokument: 'Dokument', anleitung: 'Bedienungsanleitung' };
 
 export class DocumentError extends Error {}
 

@@ -55,8 +55,8 @@ Letzte Aktualisierung: 09.12.2026
 | AP | Inhalt | Stand |
 |---|---|---|
 | 5.1 | Inventar: Räume, Gegenstände mit Kaufdatum/-preis, Beleg, Fotos; Übernahme aus Bestellungen (Wunschliste läuft über die Bestellung) | **fertig (0.21.0)** |
-| 5.2 | Garantie & Gewährleistung getrennt (Fristen mit Herleitung), Bedienungsanleitungen | in Arbeit |
-| 5.3 | Wartung & Reparaturen: Intervalle, Historie, Kosten (Aufgaben/Haushaltsbuch über APIs) | offen |
+| 5.2 | Garantie & Gewährleistung getrennt (Fristen mit Herleitung), Bedienungsanleitungen | **fertig (0.22.0)** |
+| 5.3 | Wartung & Reparaturen: Intervalle, Historie, Kosten (Aufgaben/Haushaltsbuch über APIs) | in Arbeit |
 | 5.4 | Mietwohnung: Mietvertrag, Nebenkosten, Mängel mit Fristen, Schriftverkehr | offen |
 | 5.5 | Einzugsplanung (Checklisten, Übergabeprotokoll, Zählerstände, Schäden, Fotos) und Notfallzentrale (offline) | offen |
 
@@ -72,6 +72,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.22.0: 202 Einheits-/Integrationstests (zusätzlich Fristen nach Monaten mit Monatsende und Schaltjahr, Gewährleistung mit Beweislastumkehr und Korrektur, Garantie mit Registrierung, Kern-Fristen folgen Umbenennen/Verkauf/Wiederherstellen/Löschen des Gegenstands, Übernahme aus Bestellung, drei Hinweise, Pflegehinweise und sichere Links) und 23 End-to-End-Abläufe (zusätzlich Garantie, Gewährleistung, Pflege).
 - Ab 0.21.0: 195 Einheits-/Integrationstests (zusätzlich Inventar: Kernmigration v1→v2 ohne Datenverlust, Wohnung/Räume/Gegenstände, Summen mit Menge, Suche, Umziehen, Verkauf/Entsorgung mit Historie, Raum löschen, zweite Wohnung, Übernahme aus Bestellung mit Beleg-Verknüpfung) und 22 End-to-End-Abläufe (zusätzlich Inventar mit Übernahme aus Bestellung).
 - Ab 0.20.0: 190 Einheits-/Integrationstests (zusätzlich Abfallkalender: ICS-Lesen mit Faltung/Escapes, Zuordnung, Rhythmus, Ausfall, Verschieben, Import und Re-Import, Hinweis am Vortag, Kalender, Kalenderdatei) und 21 End-to-End-Abläufe (zusätzlich Abfallkalender mit Datei-Import).
 - Ab 0.19.0: 186 Einheits-/Integrationstests (zusätzlich Kalender: Wiederholungen mit Monatsende und Ende, mehrtägige Termine, Validierung, Zusammenführung aller Quellen, ohne Module, Kalenderdatei mit Uhrzeit/mehrtägig/neutral; ICS-Escaping korrigiert) und 20 End-to-End-Abläufe (zusätzlich Kalender inkl. Export).

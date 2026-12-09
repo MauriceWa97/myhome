@@ -31,7 +31,14 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
 
 export class Inventory {
-  constructor(private readonly db: SqlDatabase, private readonly store: EntityStore, private readonly orders: Orders | null) {}
+  constructor(
+    private readonly db: SqlDatabase,
+    private readonly store: EntityStore,
+    private readonly orders: Orders | null,
+    /** Andere Module (z. B. Garantie) reagieren auf Änderungen eines Gegenstands, ohne dass das Inventar ihre Tabellen kennt. */
+    private readonly onItemChanged: ((itemId: string) => Promise<void>) | null = null,
+  ) {}
+  private async changed(id: string) { if (this.onItemChanged) await this.onItemChanged(id); }
 
   // ---------- Wohnungen und Räume ----------
   async residences(): Promise<Residence[]> {
@@ -109,9 +116,11 @@ export class Inventory {
     const cols = this.cols(i);
     if (cur.status === 'verkauft' || cur.status === 'entsorgt') cols.status = cur.status;
     await this.store.update('item', id, cols, version);
+    await this.changed(id);
   }
   async deleteItem(id: string) {
     await this.store.softDelete('item', id);
+    await this.changed(id);
   }
   private async requireRoom(id: string) {
     const [r] = await this.db.query<{ id: string }>('SELECT id FROM room WHERE id = ? AND deleted_at IS NULL', [id]);
@@ -160,9 +169,11 @@ export class Inventory {
     if (!DATE.test(date)) throw new InventoryError('Datum ungültig');
     await this.row(id);
     await this.store.update('item', id, { status, disposed_on: date, disposal_note: clean(note) });
+    await this.changed(id);
   }
   async restore(id: string) {
     await this.store.update('item', id, { status: 'aktiv', disposed_on: null, disposal_note: null });
+    await this.changed(id);
   }
 
   /** Summe der Kaufpreise vorhandener Gegenstände (ohne Wertverlust), gesamt und je Raum. */

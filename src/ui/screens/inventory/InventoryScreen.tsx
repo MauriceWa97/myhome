@@ -8,6 +8,8 @@ import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
 import { RelatedTasks } from '../Tasks';
 import { openOrderNext } from '../orders/OrdersScreen';
+import { ItemWarranties } from '../warranty/WarrantyScreen';
+import { ItemManuals } from '../manuals/ManualsScreen';
 
 function parseAmount(s: string): Money | null | 'fehler' {
   if (!s.trim()) return null;
@@ -151,8 +153,10 @@ function ItemView({ id, onBack }: { id: string; onBack: () => void }) {
         {it.notes && <Row title="Notizen" sub={it.notes} chevron={false} />}
       </Section>
       {order.data && <Section title="Bestellung"><Row title="Zur Bestellung" sub="Lieferung, Rückgabefrist, Rechnung" onClick={() => { openOrderNext(order.data!); push({ kind: 'module', id: 'org.orders' }); }} /></Section>}
+      {app.registry.isEnabled('home.warranty') && <ItemWarranties item={it} />}
+      <Attachments entityType="item" entityId={it.id} relation="beleg" only title="Kaufbeleg & Fotos" defaultCategory="rechnung" />
+      {app.registry.isEnabled('home.manuals') && <ItemManuals item={it} />}
       {!gone && <RelatedTasks entityType="item" entityId={it.id} />}
-      <Attachments entityType="item" entityId={it.id} relation="beleg" title="Kaufbeleg & Fotos" defaultCategory="rechnung" />
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>
       {sheet === 'edit' && <ItemSheet it={it} onClose={() => setSheet(null)} />}
       {sheet === 'move' && <MoveSheet it={it} onClose={() => setSheet(null)} />}
@@ -193,6 +197,8 @@ function ItemSheet({ it, defaultRoomId = '', onClose, onCreated }: { it?: Item; 
   const [seller, setSeller] = useState(it?.seller ?? '');
   const [planned, setPlanned] = useState(it?.status === 'geplant');
   const [notes, setNotes] = useState(it?.notes ?? '');
+  const warrantyOn = !it && app.registry.isEnabled('home.warranty');
+  const [statutory, setStatutory] = useState(true);
   const [err, setErr] = useState('');
   async function save() {
     const p = parseAmount(price);
@@ -201,7 +207,11 @@ function ItemSheet({ it, defaultRoomId = '', onClose, onCreated }: { it?: Item; 
     const input = { name, roomId: roomId || null, category, manufacturer, model, serialNo: serial, price: p, quantity: qn, purchaseDate: purchaseDate || null, receivedOn: it?.received_on ?? null, seller, notes, status: planned ? 'geplant' as const : 'aktiv' as const };
     try {
       if (it) { await app.inventory.updateItem(it.id, input, it.version); refresh(); toast('Gespeichert'); onClose(); }
-      else { const id = await app.inventory.createItem(input); refresh(); toast('Im Inventar'); onClose(); onCreated?.(id); }
+      else {
+        const id = await app.inventory.createItem(input);
+        if (warrantyOn && statutory && seller.trim() && purchaseDate) await app.warranty.statutoryFromItem(id);
+        refresh(); toast('Im Inventar'); onClose(); onCreated?.(id);
+      }
     } catch (e) { setErr((e as Error).message); }
   }
   return (
@@ -229,6 +239,9 @@ function ItemSheet({ it, defaultRoomId = '', onClose, onCreated }: { it?: Item; 
         </div>
         {it?.status !== 'verkauft' && it?.status !== 'entsorgt' && (
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={planned} onChange={(e) => setPlanned(e.target.checked)} /> Noch nicht vorhanden (geplant)</label>
+        )}
+        {warrantyOn && seller.trim() && purchaseDate && (
+          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={statutory} onChange={(e) => setStatutory(e.target.checked)} /> Gewährleistung eintragen (2 Jahre ab Kauf)</label>
         )}
         <div className="field"><label htmlFor="io">Notizen</label><textarea id="io" className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         {err && <div className="error" role="alert">{err}</div>}
@@ -338,6 +351,8 @@ export function OrderInventory({ orderId, description, delivered }: { orderId: s
   const [name, setName] = useState(description);
   const [roomId, setRoomId] = useState('');
   const [category, setCategory] = useState('');
+  const warrantyOn = app.registry.isEnabled('home.warranty');
+  const [statutory, setStatutory] = useState(true);
   const [err, setErr] = useState('');
   const residence = useAsync(() => app.inventory.current(), [tick]);
   if (!ids.data) return null;
@@ -353,7 +368,8 @@ export function OrderInventory({ orderId, description, delivered }: { orderId: s
             try {
               if (!residence.data) await app.inventory.createResidence({ name: 'Meine Wohnung' });
               const id = await app.inventory.fromOrder(orderId, { name, roomId: roomId || null, category: category || null }, localToday());
-              refresh(); toast('Im Inventar'); setOpen(false); void id;
+              if (warrantyOn && statutory) await app.warranty.statutoryFromItem(id);
+              refresh(); toast('Im Inventar'); setOpen(false);
             } catch (er) { setErr((er as Error).message); }
           }}>
             <div className="field"><label htmlFor="oin">Bezeichnung</label><input id="oin" className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
@@ -363,6 +379,7 @@ export function OrderInventory({ orderId, description, delivered }: { orderId: s
                 <option value="">Keine</option>
                 {ITEM_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select></div>
+            {warrantyOn && <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={statutory} onChange={(e) => setStatutory(e.target.checked)} /> Gewährleistung eintragen (2 Jahre ab Lieferung)</label>}
             <p className="small muted">Die Rechnung wird verknüpft, nicht kopiert.{!residence.data ? ' Es wird automatisch „Meine Wohnung“ angelegt.' : ''}</p>
             {err && <div className="error" role="alert">{err}</div>}
             <button className="btn">Übernehmen</button>

@@ -1239,3 +1239,58 @@ test('Inventar: Wohnung, Räume, Übernahme aus Bestellung, Verkauf', async ({ p
   await expect(page.getByRole('button', { name: /Stuhl/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Garantie & Gewährleistung, Anleitungen: getrennte Fristen mit Herleitung, Korrektur, Pflege', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Garantie Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause' }).click();
+  await page.getByRole('button', { name: /Wohnungsinventar/ }).click();
+  await page.getByRole('button', { name: 'Wohnung anlegen' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Waschmaschine');
+  await page.getByLabel('Hersteller').fill('Beispiel');
+  await page.getByLabel('Kaufdatum').fill('2026-11-24');
+  await page.getByLabel('Händler').fill('Beispiel Elektro');
+  await expect(page.getByLabel('Gewährleistung eintragen (2 Jahre ab Kauf)')).toBeChecked();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('bis 24.11.2028 · Beweislastumkehr bis 24.11.2027')).toBeVisible();
+
+  // Herstellergarantie 5 Jahre, dann manuell korrigieren
+  await page.getByRole('button', { name: 'Garantie eintragen' }).click();
+  await expect(page.getByLabel('Garantiegeber')).toHaveValue('Beispiel');
+  await page.getByLabel('Jahre').fill('5');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: /Herstellergarantie/ }).click();
+  await expect(page.getByTestId('deckung-ende')).toHaveText('bis 24.11.2031');
+  await expect(page.getByText('Herstellergarantie von Beispiel: 5 Jahre ab 24.11.2026.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bearbeiten oder korrigieren' }).click();
+  await page.getByText('Ende manuell korrigieren').click();
+  await page.getByLabel('Korrigiertes Ende').fill('2032-01-31');
+  await page.getByLabel('Woher stammt das Datum?').fill('Garantiezertifikat');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('bis 31.01.2032 (korrigiert)')).toBeVisible();
+
+  // Pflege & Kundendienst
+  await page.getByRole('button', { name: 'Pflegehinweise eintragen' }).click();
+  await page.getByLabel('Pflegehinweise').fill('Flusensieb monatlich reinigen');
+  await page.getByLabel('Kundendienst Telefon').fill('+49 30 1234567');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Flusensieb monatlich reinigen')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Kundendienst anrufen/ })).toHaveAttribute('href', 'tel:+49301234567');
+  await page.screenshot({ path: 'e2e-out/39-gegenstand-garantie.png', fullPage: true });
+
+  // Modulübersicht
+  await page.getByRole('button', { name: 'Inventar', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /Garantie & Gewährleistung/ }).click();
+  await expect(page.getByRole('button', { name: /Waschmaschine Gewährleistung/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Waschmaschine Herstellergarantie/ })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/40-garantie.png', fullPage: true });
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /Bedienungsanleitungen/ }).click();
+  await expect(page.getByRole('button', { name: /Waschmaschine/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

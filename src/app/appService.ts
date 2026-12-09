@@ -30,6 +30,8 @@ import { Wishlist } from '../modules/wishlist/wishlist';
 import { Tasks } from '../core/tasks';
 import { Calendar } from '../modules/calendar/calendar';
 import { Inventory } from '../modules/inventory/inventory';
+import { Warranty } from '../modules/warranty/warranty';
+import { Manuals } from '../modules/manuals/manuals';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -260,12 +262,26 @@ export class AppService {
     return new Calendar(this.need(), this.store, { tasks: this.tasks, ledger: on('finance.ledger') ? this.ledger : null, orders: on('org.orders') ? this.orders : null, waste: on('org.waste') ? this.waste : null, activeModules: new Set(this.registry.enabledIds()) });
   }
   get orders() { return new Orders(this.need(), this.store, this.ledger); }
-  get inventory() { return new Inventory(this.need(), this.store, this.registry.isEnabled('org.orders') ? this.orders : null); }
+  get inventory() {
+    const warranty = this.registry.isEnabled('home.warranty') ? this.warranty : null;
+    return new Inventory(this.need(), this.store, this.registry.isEnabled('org.orders') ? this.orders : null, warranty ? (id) => warranty.itemChanged(id) : null);
+  }
+  get warranty() { return new Warranty(this.need(), this.store); }
+  get manuals() { return new Manuals(this.need(), this.store); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */
   get documents() {
     if (!this.session) throw new Error('Gesperrt');
     return new DocumentStore(this.need(), this.store, this.vault.blobs, this.session.dataKey, this.dataspace);
+  }
+
+  /** Aus dem Papierkorb wiederherstellen; abhängige Fristen werden neu berechnet. */
+  async restore(table: string, id: string) {
+    await this.store.restore(table, id);
+    const on = (m: string) => this.registry.isEnabled(m);
+    if (table === 'item' && on('home.warranty')) await this.warranty.itemChanged(id);
+    if ((table === 'war_guarantee' || table === 'war_statutory') && on('home.warranty')) await this.warranty.syncDeadline(table, id);
+    if (table === 'ord_order' && on('org.orders')) await this.orders.syncDeadline(id);
   }
 
   /** Endgültig löschen (Papierkorb); entfernt bei Dokumenten auch die verschlüsselte Datei. */

@@ -279,7 +279,7 @@ function TrashPage() {
         {(items.data ?? []).map((t) => (
           <Row key={t.table + t.id} title={t.title || '(ohne Titel)'} sub={`${t.label} · gelöscht ${fmtDateTime(t.deleted_at)}`} chevron={false}
             right={<>
-              <button className="iconbtn" onClick={async () => { await app.store.restore(t.table, t.id); refresh(); toast('Wiederhergestellt'); }}>Wiederherstellen</button>
+              <button className="iconbtn" onClick={async () => { await app.restore(t.table, t.id); refresh(); toast('Wiederhergestellt'); }}>Wiederherstellen</button>
               <button className="iconbtn" style={{ color: 'var(--crit)' }} onClick={async () => { await app.purge(t.table, t.id); refresh(); }}>Löschen</button>
             </>} />
         ))}

@@ -16,6 +16,9 @@ import { TASK_NOTICE_RULES } from './tasks/notices';
 import { CALENDAR_MIGRATIONS } from './calendar/schema';
 import { WASTE_MIGRATIONS } from './waste/schema';
 import { WASTE_NOTICE_RULES } from './waste/notices';
+import { WARRANTY_MIGRATIONS } from './warranty/schema';
+import { WARRANTY_NOTICE_RULES } from './warranty/notices';
+import { MANUAL_MIGRATIONS } from './manuals/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -99,8 +102,22 @@ const DEFS: Def[] = [
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')], noticeRules: TASK_NOTICE_RULES }],
   [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
   [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.', { tiles: [tile('home.inventory.wert', 'Inventar', 'klein')] }],
-  [12, 'home.warranty', 'Garantie & Gewährleistung', 'zuhause', 5, 'Garantien und Gewährleistung getrennt.'],
-  [13, 'home.manuals', 'Bedienungsanleitungen', 'zuhause', 5, 'Handbücher und Pflegehinweise.'],
+  [12, 'home.warranty', 'Garantie & Gewährleistung', 'zuhause', 5, 'Garantien und Gewährleistung getrennt.', {
+    requires: ['home.inventory'],
+    migrations: WARRANTY_MIGRATIONS,
+    tables: {
+      war_guarantee: { module: 'home.warranty', label: 'Garantie', titleField: 'label', bodyFields: ['provider', 'conditions', 'notes'] },
+      war_statutory: { module: 'home.warranty', label: 'Gewährleistung', titleField: 'label', bodyFields: ['seller', 'notes'] },
+    },
+    noticeRules: WARRANTY_NOTICE_RULES,
+  }],
+  [13, 'home.manuals', 'Bedienungsanleitungen', 'zuhause', 5, 'Handbücher und Pflegehinweise.', {
+    requires: ['home.inventory'],
+    migrations: MANUAL_MIGRATIONS,
+    tables: {
+      man_care: { module: 'home.manuals', label: 'Pflegehinweis', titleField: 'label', bodyFields: ['care'] },
+    },
+  }],
   [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.'],
   [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.'],
   [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.'],
