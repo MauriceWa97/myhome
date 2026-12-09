@@ -69,7 +69,7 @@ Letzte Aktualisierung: 09.12.2026
 | 10.1 | Schnellerfassung per Link (Ausgabe, Aufgabe, Vorrat verbraucht, Zählerstand): Link öffnet MyHome mit vorausgefülltem Formular, gespeichert wird erst nach Entsperren und Bestätigung | fertig in 0.43.0 (`src/core/quickLink.ts`, Einstellungen → Kurzbefehle & Links, ADR-042); [UNVERIFIZIERT] ob iOS Links aus Kurzbefehlen in der installierten App öffnet (Link-Test auf dem iPhone) |
 | 10.2 | Kurzbefehle-Vorlagen und Anleitung (Siri, NFC-Tag, Standort „Zuhause“) | offen |
 | 10.3 | App-Kennzeichen (Badge) mit Zahl offener wichtiger Hinweise, nur lokal | fertig in 0.44.0 (`src/platform/badge.ts`, Einstellung `badge.mode`, ADR-043); [UNVERIFIZIERT] Anzeige auf dem iPhone |
-| 10.4 | Web-Push (E-12): Entscheidungsvorlage, nichts gebaut | offen |
+| 10.4 | Web-Push (E-12): Entscheidungsvorlage, nichts gebaut | Vorlage fertig: `docs/ENTSCHEIDUNGSVORLAGE-WEBPUSH.md` (Empfehlung: vorerst keine Push-Mitteilungen) |
 | 10.5 | Gesamtprüfung: Regression, Leistung, Sicherheitsreview, Abschlussbericht | offen |
 
 ## Phase 9 – Intelligenter Assistent (freigegeben 09.12.2026)

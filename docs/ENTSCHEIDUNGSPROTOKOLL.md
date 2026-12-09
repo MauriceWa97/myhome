@@ -216,7 +216,7 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 | ~~E-09~~ | Notfallzentrale ohne Entsperrung lesbar? | **umgesetzt nach Empfehlung 09.12.2026: nein, dafür Notfallblatt zum Drucken/als PDF** (ADR-024); Änderung auf Wunsch möglich | erledigt |
 | E-10 | Fernzugriff Smart Home | Tailscale | Phase 8 |
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
-| E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |
+| E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | vorerst keine Push-Mitteilungen (`docs/ENTSCHEIDUNGSVORLAGE-WEBPUSH.md`) | Phase 10 |
 | ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |
 | ~~E-14~~ | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | **entschieden 09.12.2026: PWA + Kalenderdatei beibehalten**, Neubewertung nach Praxis | erledigt |
 | ~~E-15~~ | Barcodes per Kamera, Produktdaten aus Open Food Facts? | **entschieden 09.12.2026: Scanner mit zxing-wasm (MIT) selbst gehostet, ohne Produktdatenabfrage** (ADR-026) | erledigt |
