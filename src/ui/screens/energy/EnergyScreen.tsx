@@ -5,6 +5,8 @@ import { Icon } from '../../components/Icon';
 import { fmtQty, toMilli, toText } from '../../../core/quantity';
 import { METER_KIND, MeterWarning, READING_KIND_LABEL, SOURCE_LABEL, type Issue, type MeterKind, type MeterView, type Reading } from '../../../core/meters';
 import { ENERGY_KINDS } from '../../../modules/energy/notices';
+import { formatMoney, parseEuroInput, type Money } from '../../../core/money';
+import type { TariffRow } from '../../../core/energyCosts';
 
 const TITLE: Record<string, string> = { 'energy.power': 'Strom', 'energy.water': 'Wasser', 'energy.climate': 'Heizung & Raumklima' };
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -37,9 +39,11 @@ export function EnergyScreen({ moduleId }: { moduleId: string }) {
           <Row title={m.last ? `${fmtVal(m.last.value)} ${m.unit}` : <span className="muted">Noch kein Zählerstand</span>}
             sub={m.last ? `${fmtDate(m.last.date)} · ${SOURCE_LABEL[m.last.source]}${m.perDay ? ` · Ø ${fmtUse(m.perDay, m.unit)} ${m.unit} am Tag` : ''}` : undefined}
             onClick={() => setOpen(m.id)} />
+          <ForecastRow meterId={m.id} onClick={() => setOpen(m.id)} />
           <button type="button" className="btn secondary" aria-label={`${m.label}: Zählerstand erfassen`} onClick={() => setRead(m)}>Zählerstand erfassen</button>
         </Section>
       ))}
+      {list.data && <Tariffs kinds={kinds} />}
       <button className="btn" onClick={() => setCreate(true)}><Icon name="plus" size={18} /> Zähler anlegen</button>
       <p className="footnote">Verbräuche zwischen zwei Ablesungen werden gleichmäßig auf die Tage verteilt und als „verteilt“ gekennzeichnet. Gespeichert werden nur echte Zählerstände mit ihrer Herkunft.</p>
       {create && <MeterSheet kinds={kinds} onClose={() => setCreate(false)} />}
@@ -82,6 +86,7 @@ function MeterDetail({ id, onClose }: { id: string; onClose: () => void }) {
           <p className="footnote">* verteilt: zwischen zwei Ablesungen gleichmäßig auf die Tage aufgeteilt, kein Messwert. Monate ohne Ablesung davor und danach fehlen.</p>
         </Section>
       )}
+      <CostBlock meterId={m.id} unit={m.unit} />
       <Section title="Zählerstände">
         {[...(readings.data ?? [])].reverse().map((r) => (
           <Row key={r.id} title={`${fmtVal(r.value)} ${m.unit}`} sub={[fmtDate(r.date), SOURCE_LABEL[r.source], r.reading_kind !== 'ablesung' ? READING_KIND_LABEL[r.reading_kind] : null, r.note].filter(Boolean).join(' · ')} onClick={() => setMode(r)} />
@@ -201,6 +206,123 @@ function ReplaceSheet({ meter, onClose }: { meter: MeterView; onClose: () => voi
         {err && <div className="error" role="alert">{err}</div>}
         <button className="btn">Wechsel speichern</button>
       </form>
+    </Sheet>
+  );
+}
+
+const fmtD = (d: string) => fmtDate(d);
+const balanceText = (b: Money) => (b.minor > 0n ? `ca. ${formatMoney(b)} Nachzahlung` : b.minor < 0n ? `ca. ${formatMoney({ ...b, minor: -b.minor })} Guthaben` : 'geht ungefähr auf');
+
+function ForecastRow({ meterId, onClick }: { meterId: string; onClick: () => void }) {
+  const { app, tick } = useApp();
+  const f = useAsync(() => app.energyCosts.forecast(meterId, localToday()), [tick, meterId]);
+  if (!f.data || !f.data.perDay) return null;
+  return <Row title={<span>Prognose bis {fmtD(f.data.to)}: {formatMoney(f.data.projectedCost)}</span>} sub={f.data.balance ? balanceText(f.data.balance) : 'ohne Abschlag'} right={f.data.balance && f.data.balance.minor > 5000n ? <span className="badge warn">Nachzahlung</span> : undefined} onClick={onClick} />;
+}
+
+function CostBlock({ meterId, unit }: { meterId: string; unit: string }) {
+  const { app, tick } = useApp();
+  const today = localToday();
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const f = useAsync(() => app.energyCosts.forecast(meterId, today), [tick, meterId]);
+  const lastMonth = useAsync(async () => {
+    const y = +today.slice(0, 4), mo = +today.slice(5, 7);
+    const from = mo === 1 ? `${y - 1}-12-01` : `${y}-${String(mo - 1).padStart(2, '0')}-01`;
+    return app.energyCosts.cost(meterId, from, monthStart);
+  }, [tick, meterId]);
+  const an = useAsync(() => app.energyCosts.anomalies(meterId, today.slice(0, 7), 3), [tick, meterId]);
+  const fc = f.data;
+  const lm = lastMonth.data;
+  if (!fc && !(lm && lm.quantity && !lm.noTariffDays) && !(an.data ?? []).length) {
+    return <p className="small muted">Mit einem Tarif (unten in der Übersicht) siehst du hier Kosten und eine Jahresprognose.</p>;
+  }
+  return (
+    <>
+      {lm && lm.quantity && lm.noTariffDays === 0 && (
+        <Section title="Letzter Monat">
+          <Row title={`${formatMoney(lm.total)}${lm.estimated ? '*' : ''}`} sub={`${fmtUse(lm.quantity, unit)} ${unit} · Arbeitspreis ${formatMoney(lm.energy)} + Grundpreis ${formatMoney(lm.base)}`} chevron={false} />
+        </Section>
+      )}
+      {fc && (
+        <Section title={`Prognose ${fmtD(fc.from)} bis ${fmtD(fc.to)}`}>
+          <Row title={<span data-testid="prognose-kosten">{formatMoney(fc.projectedCost)}</span>} sub={`ca. ${fmtUse(fc.projected, unit)} ${unit}, davon ${fmtUse(fc.known, unit)} ${unit} abgelesen`} chevron={false} />
+          {fc.advances && fc.balance && <Row title={balanceText(fc.balance)} sub={`Abschläge ${formatMoney(fc.advances)} im Jahr`} chevron={false} />}
+          <p className="footnote">Prognose, kein Messwert: {fc.basis}</p>
+        </Section>
+      )}
+      {(an.data ?? []).length > 0 && (
+        <Section title="Auffällig">
+          {an.data!.map((a) => <Row key={a.month} title={`${monthLabel(a.month)}: +${a.percent} %`} sub={`${fmtUse(a.quantity, unit)} ${unit} statt ${fmtUse(a.compare, unit)} ${unit} (${a.against === 'vorjahr' ? 'Vorjahresmonat' : 'Schnitt davor'})`} chevron={false} />)}
+        </Section>
+      )}
+    </>
+  );
+}
+
+function Tariffs({ kinds }: { kinds: MeterKind[] }) {
+  const { app, tick } = useApp();
+  const list = useAsync(() => app.energyCosts.tariffs(kinds), [tick, kinds.join()]);
+  const [edit, setEdit] = useState<TariffRow | 'neu' | null>(null);
+  const today = localToday();
+  return (
+    <Section title="Tarife">
+      {(list.data ?? []).map((t) => {
+        const active = t.valid_from <= today && (t.valid_to ?? '9999') >= today;
+        return <Row key={t.id} title={`${t.provider ?? METER_KIND[t.kind].label}: ${fmtQty(t.unit_price)} € je ${t.kind === 'gas' ? 'kWh' : METER_KIND[t.kind].unit}`}
+          sub={[kinds.length > 1 ? METER_KIND[t.kind].label : null, `ab ${fmtD(t.valid_from)}${t.valid_to ? ` bis ${fmtD(t.valid_to)}` : ''}`, t.base_minor_year ? `Grundpreis ${formatMoney({ minor: BigInt(t.base_minor_year), currency: 'EUR' })} im Jahr` : null, t.advance_minor != null ? `Abschlag ${formatMoney({ minor: BigInt(t.advance_minor), currency: 'EUR' })}` : null].filter(Boolean).join(' · ')}
+          right={active ? <span className="badge ok">aktuell</span> : undefined} onClick={() => setEdit(t)} />;
+      })}
+      <button type="button" className="btn secondary" onClick={() => setEdit('neu')}>Tarif anlegen</button>
+      {edit && <TariffSheet t={edit === 'neu' ? undefined : edit} kinds={kinds} onClose={() => setEdit(null)} />}
+    </Section>
+  );
+}
+
+function TariffSheet({ t, kinds, onClose }: { t?: TariffRow; kinds: MeterKind[]; onClose: () => void }) {
+  const { app, refresh, toast } = useApp();
+  const cents = (n: number | null | undefined) => (n == null ? '' : formatMoney({ minor: BigInt(n), currency: 'EUR' }).replace(/\s?€/, '').replace(/\./g, ''));
+  const [kind, setKind] = useState<MeterKind>(t?.kind ?? kinds[0]!);
+  const [provider, setProvider] = useState(t?.provider ?? '');
+  const [from, setFrom] = useState(t?.valid_from ?? localToday());
+  const [to, setTo] = useState(t?.valid_to ?? '');
+  const [price, setPrice] = useState(t ? fmtQty(t.unit_price) : '');
+  const [base, setBase] = useState(cents(t?.base_minor_year || null));
+  const [advance, setAdvance] = useState(cents(t?.advance_minor));
+  const [notes, setNotes] = useState(t?.notes ?? '');
+  const [err, setErr] = useState('');
+  async function save() {
+    try {
+      const residenceId = t?.residence_id ?? null;
+      const i = { kind, residenceId, provider, validFrom: from, validTo: to || null, unitPrice: price, baseYear: base.trim() ? parseEuroInput(base) : null, advance: advance.trim() ? parseEuroInput(advance) : null, notes };
+      if (t) await app.energyCosts.updateTariff(t.id, i, t.version); else await app.energyCosts.createTariff(i);
+      refresh(); toast('Tarif gespeichert'); onClose();
+    } catch (e) { setErr((e as Error).message); }
+  }
+  const per = kind === 'gas' ? 'kWh' : METER_KIND[kind].unit;
+  return (
+    <Sheet label={t ? 'Tarif bearbeiten' : 'Tarif anlegen'} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        {kinds.length > 1 && !t && (
+          <div className="field"><label htmlFor="tk">Für</label>
+            <select id="tk" className="input" value={kind} onChange={(e) => setKind(e.target.value as MeterKind)}>{kinds.map((k) => <option key={k} value={k}>{METER_KIND[k].label}</option>)}</select></div>
+        )}
+        <div className="field"><label htmlFor="tp">Anbieter</label><input id="tp" className="input" value={provider} onChange={(e) => setProvider(e.target.value)} /></div>
+        <div className="field"><label htmlFor="tu">Arbeitspreis (€ je {per}, brutto)</label><input id="tu" className="input" inputMode="decimal" placeholder={kind === 'strom' ? 'z. B. 0,3241' : 'z. B. 4,85'} value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+        {kind === 'gas' && <p className="small muted">Gas wird mit dem Umrechnungsfaktor des Zählers von m³ in kWh umgerechnet. Ohne Faktor gilt der Preis je m³.</p>}
+        <div className="row" style={{ gap: 8 }}>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="tb">Grundpreis € im Jahr</label><input id="tb" className="input" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} /></div>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="ta">Abschlag € im Monat</label><input id="ta" className="input" inputMode="decimal" value={advance} onChange={(e) => setAdvance(e.target.value)} /></div>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="tf">Gültig ab</label><input id="tf" className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="tt">Gültig bis</label><input id="tt" className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        </div>
+        <p className="small muted">Die Jahresprognose rechnet ab dem Jahrestag von „gültig ab“, meist der Beginn deines Abrechnungsjahres.</p>
+        <div className="field"><label htmlFor="tn">Notizen</label><input id="tn" className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+        {err && <div className="error" role="alert">{err}</div>}
+        <button className="btn">Speichern</button>
+      </form>
+      {t && <button type="button" className="chip" style={{ marginTop: 8 }} onClick={async () => { await app.energyCosts.deleteTariff(t.id); refresh(); toast('Tarif gelöscht'); onClose(); }}>Löschen</button>}
     </Sheet>
   );
 }

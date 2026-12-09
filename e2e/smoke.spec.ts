@@ -1771,7 +1771,7 @@ test('Wäsche: Programm mit Waschmittel aus dem Vorrat, Waschgang bis weggeräum
   expect(errors).toEqual([]);
 });
 
-test('Strom: Zähler anlegen, Stände erfassen, Sprung bestätigen, Monatsverbrauch', async ({ page }) => {
+test('Strom: Zähler anlegen, Stände erfassen, Sprung bestätigen, Tarif und Prognose', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const iso = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -1814,9 +1814,23 @@ test('Strom: Zähler anlegen, Stände erfassen, Sprung bestätigen, Monatsverbra
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  // Tarif mit Abschlag → Prognose
+  await page.getByRole('button', { name: 'Tarif anlegen' }).click();
+  const t = page.getByRole('dialog');
+  await t.getByLabel('Anbieter').fill('Stadtwerke Beispiel');
+  await t.getByLabel('Arbeitspreis (€ je kWh, brutto)').fill('0,30');
+  await t.getByLabel('Grundpreis € im Jahr').fill('120');
+  await t.getByLabel('Abschlag € im Monat').fill('80');
+  await t.getByLabel('Gültig ab').fill(iso(-90));
+  await t.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Stadtwerke Beispiel: 0,3 € je kWh')).toBeVisible();
+  await expect(page.getByText(/^Prognose bis /)).toBeVisible();
+
   await page.getByText('1610 kWh').click();
   const d = page.getByRole('dialog');
   await expect(d.getByText('Verbrauch je Monat')).toBeVisible();
+  await expect(d.getByTestId('prognose-kosten')).toHaveText(/\d+,\d\d €/);
+  await expect(d.getByText(/Prognose, kein Messwert/)).toBeVisible();
   await expect(d.getByText('manuell abgelesen').first()).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'e2e-out/51-strom.png', fullPage: true });

@@ -2,6 +2,13 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.33.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.2
+
+### Hinzugefügt
+- Tarife je Zählerart: Anbieter, Arbeitspreis (€ je Einheit, bis 6 Nachkommastellen), Grundpreis im Jahr, monatlicher Abschlag, Gültigkeit; Überschneidungen werden abgelehnt. Gas rechnet mit dem Umrechnungsfaktor des Zählers in kWh.
+- Kosten des letzten Monats (Arbeitspreis + anteiliger Grundpreis, auch über Tarifwechsel), Jahresprognose für das Abrechnungsjahr mit voraussichtlicher Nachzahlung oder Guthaben – deutlich als Prognose gekennzeichnet und nie gespeichert.
+- Auffälligkeiten: Monat +30 % gegenüber dem Vorjahresmonat oder +50 % gegenüber dem Schnitt der 6 Monate davor; Hinweise „Verbrauch deutlich höher“ und „voraussichtlich … Nachzahlung“ (ab 50 €).
+
 ## [0.32.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.1
 
 ### Hinzugefügt
