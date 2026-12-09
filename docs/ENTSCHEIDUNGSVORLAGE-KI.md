@@ -1,6 +1,6 @@
 # Entscheidungsvorlage E-16: Optionale KI-Schnittstelle im Assistenten
 
-Stand: 09.12.2026 · Status: [OFFEN] – nichts davon ist gebaut. Bau nur nach ausdrücklicher Freigabe (Freigabepflicht: externer Dienst, kostenpflichtig, private Daten).
+Stand: 09.12.2026 · Status: [BESTÄTIGT] 09.12.2026 entschieden: **Option A, vorerst keine KI**. Nichts davon ist gebaut; eine spätere KI-Anbindung braucht eine neue Freigabe.
 
 ## 1. Ausgangslage
 - Der Assistent arbeitet seit 0.40.0 bis 0.42.0 **nur mit festen Regeln auf dem iPhone** (54 Regeln über alle Module, Wochenrückblick). Jede Meldung zeigt Begründung, Datenpunkte und nächsten Schritt. Es verlässt kein Byte das Gerät. [BESTÄTIGT]

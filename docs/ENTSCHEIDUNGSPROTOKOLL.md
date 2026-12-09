@@ -166,6 +166,9 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Smart-Home-Regeln lesen nur den zuletzt gemeldeten Zustand und schalten nichts (keine Automatik aus Hinweisen).
 - Wochenrückblick (`src/core/weeklyReview.ts`) bekommt nur schmale Lese-Schnittstellen der aktiven Module, rechnet zur Laufzeit und speichert nichts; Zeitraum sind die letzten 7 Tage einschließlich heute, Vergleich mit den 7 Tagen davor.
 
+### Abnahme Phase 9 und Freigabe Phase 10 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 9 (bis Version 0.42.0) abgenommen und Phase 10 (Erweiterte iPhone-Integration) freigegeben. E-16 ist entschieden: vorerst keine KI-Schnittstelle, der Assistent bleibt regelbasiert und sendet nichts. Phase 10 wird als PWA umgesetzt (E-14); Web-Push (E-12) nur als Vorlage.
+
 ### Abnahme Phase 8 und Freigabe Phase 9 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 8 (bis Version 0.39.0) abgenommen und Phase 9 (Intelligenter Assistent) freigegeben. Die echte Home-Assistant-Verbindung (F-HW-1 bis F-HW-3), E-10 und die CSP-Öffnung bleiben offen bis zur Hardware. Eine KI-Schnittstelle (externer Dienst, private Daten) wird nur nach eigener Freigabe gebaut.
 
@@ -206,4 +209,4 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 | ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |
 | ~~E-14~~ | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | **entschieden 09.12.2026: PWA + Kalenderdatei beibehalten**, Neubewertung nach Praxis | erledigt |
 | ~~E-15~~ | Barcodes per Kamera, Produktdaten aus Open Food Facts? | **entschieden 09.12.2026: Scanner mit zxing-wasm (MIT) selbst gehostet, ohne Produktdatenabfrage** (ADR-026) | erledigt |
-| E-16 | Optionale KI-Schnittstelle im Assistenten (keine KI, eigener API-Schlüssel, lokales Modell) | keine KI vorerst (`docs/ENTSCHEIDUNGSVORLAGE-KI.md`) | Phase 9 |
+| ~~E-16~~ | Optionale KI-Schnittstelle im Assistenten | **entschieden 09.12.2026: vorerst keine KI** (Option A, `docs/ENTSCHEIDUNGSVORLAGE-KI.md`) | erledigt |

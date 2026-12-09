@@ -13,8 +13,8 @@ Letzte Aktualisierung: 09.12.2026
 | 6 Haushaltsmanagement | **abgenommen am 09.12.2026** |
 | 7 Energie und Raumklima | **abgenommen am 09.12.2026** |
 | 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
-| 9 Intelligenter Assistent | **fertig, Abnahme ausstehend** (0.42.0; E-16 offen) |
-| 10 | nicht begonnen |
+| 9 Intelligenter Assistent | **abgenommen 09.12.2026** (0.42.0; E-16: vorerst keine KI) |
+| 10 | **in Arbeit** (freigegeben 09.12.2026) |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -62,6 +62,15 @@ Letzte Aktualisierung: 09.12.2026
 | 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | fertig in 0.37.0 (Adapter, nur gegen Gegenstelle getestet; echte Verbindung wartet auf F-HW-1, ADR-036) |
 | 8.3 | Szenen und Automatisierungen: Auslöser, Bedingungen, Aktionen, Konfliktprüfung, Schleifenschutz, Trockenlauf, Historie | fertig in 0.38.0 (Modul `smarthome.automations`, Domain-Events, ADR-037) |
 | 8.4 | Gerätemesswerte in Zähler/Raumklima (Herkunft „gerät“), Fernzugriffskonzept (E-10) | fertig in 0.39.0 (Messwert-Brücke, Zähler-Messgerät, Vorlage `ENTSCHEIDUNGSVORLAGE-FERNZUGRIFF.md`, ADR-038) |
+
+## Phase 10 – Erweiterte iPhone-Integration (freigegeben 09.12.2026, Variante PWA)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 10.1 | Schnellerfassung per Link (Ausgabe, Aufgabe, Vorrat verbraucht, Zählerstand): Link öffnet MyHome mit vorausgefülltem Formular, gespeichert wird erst nach Entsperren und Bestätigung | offen |
+| 10.2 | Kurzbefehle-Vorlagen und Anleitung (Siri, NFC-Tag, Standort „Zuhause“) | offen |
+| 10.3 | App-Kennzeichen (Badge) mit Zahl offener wichtiger Hinweise, nur lokal | offen |
+| 10.4 | Web-Push (E-12): Entscheidungsvorlage, nichts gebaut | offen |
+| 10.5 | Gesamtprüfung: Regression, Leistung, Sicherheitsreview, Abschlussbericht | offen |
 
 ## Phase 9 – Intelligenter Assistent (freigegeben 09.12.2026)
 | AP | Inhalt | Stand |
