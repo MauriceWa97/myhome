@@ -42,5 +42,24 @@ CREATE TABLE plan_goal_entry (${STD},
 CREATE INDEX plan_goal_entry_goal ON plan_goal_entry(goal_id, entry_date);
 `,
     },
+    {
+      version: 2,
+      name: 'Vermögenswerte und Verbindlichkeiten mit manuellen Wertständen',
+      sql: `
+CREATE TABLE plan_asset (${STD},
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('depot', 'altersvorsorge', 'immobilie', 'fahrzeug', 'sonstiges', 'kredit')),
+  institution TEXT, notes TEXT,
+  is_archived INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE plan_asset_value (${STD},
+  asset_id TEXT NOT NULL,
+  value_date TEXT NOT NULL,
+  value_minor INTEGER NOT NULL CHECK (value_minor >= 0),
+  source TEXT NOT NULL DEFAULT 'manuell' CHECK (source IN ('manuell', 'gerät', 'simuliert')),
+  notes TEXT);
+CREATE INDEX plan_asset_value_asset ON plan_asset_value(asset_id, value_date);
+`,
+    },
   ],
 };

@@ -634,6 +634,48 @@ export class Ledger {
       "SELECT COUNT(*) AS n, MIN(booking_date) AS oldest FROM fin_transaction WHERE status = 'geplant' AND deleted_at IS NULL AND booking_date < ? AND (transfer_group_id IS NULL OR amount_minor < 0)", [today]);
   }
 
+  // ---------- Stichtage und Prognose (API für die Finanzplanung) ----------
+  /** Gebuchte Kontostände zu einem Stichtag. Konten, die erst später beginnen, fehlen. */
+  async balancesAt(date: string): Promise<{ accountId: string; name: string; kind: AccountKind; balance: Money }[]> {
+    checkDate(date);
+    const rows = await this.db.query<{ id: string; name: string; kind: AccountKind; opening_balance_minor: number; s: number | null }>(`
+      SELECT a.id, a.name, a.kind, a.opening_balance_minor,
+        (SELECT SUM(t.amount_minor) FROM fin_transaction t WHERE t.account_id = a.id AND t.deleted_at IS NULL AND t.status = 'tatsaechlich'
+          AND t.booking_date >= a.opening_date AND t.booking_date <= ?) AS s
+      FROM fin_account a WHERE a.deleted_at IS NULL AND a.opening_date <= ? ORDER BY a.sort, a.name`, [date, date]);
+    return rows.map((r) => ({ accountId: r.id, name: r.name, kind: r.kind, balance: money(r.opening_balance_minor + (r.s ?? 0)) }));
+  }
+
+  /**
+   * Erwartete Zahlungen (Prognose, keine Messwerte): offene geplante Buchungen bis `until`
+   * (überfällige auf `today` gelegt) und künftige Serientermine, die noch nicht als geplante Buchung existieren.
+   */
+  async projectedFlows(today: string, until: string): Promise<ProjectedFlow[]> {
+    checkDate(today); checkDate(until);
+    const out: ProjectedFlow[] = [];
+    const planned = await this.db.query<{ booking_date: string; account_id: string; amount_minor: number; counterparty: string | null; transfer_group_id: string | null; recurrence_id: string | null }>(`
+      SELECT t.booking_date, t.account_id, t.amount_minor, t.counterparty, t.transfer_group_id, t.recurrence_id FROM fin_transaction t
+      JOIN fin_account a ON a.id = t.account_id AND a.deleted_at IS NULL
+      WHERE t.deleted_at IS NULL AND t.status = 'geplant' AND t.booking_date <= ? AND t.booking_date >= a.opening_date`, [until]);
+    for (const p of planned) {
+      out.push({ date: p.booking_date < today ? today : p.booking_date, accountId: p.account_id, amount: money(p.amount_minor), label: p.counterparty ?? '', source: 'geplant', overdue: p.booking_date < today, transfer: !!p.transfer_group_id });
+    }
+    const recs = await this.db.query<RecurrenceRow>("SELECT * FROM fin_recurrence WHERE deleted_at IS NULL AND is_active = 1 AND next_date IS NOT NULL AND next_date <= ?", [until]);
+    const names = new Map((await this.accounts({ includeArchived: true })).map((a) => [a.id, a.name]));
+    for (const r of recs) {
+      const from = r.next_date! < today ? today : r.next_date!;
+      for (const date of occurrences({ interval: r.interval, start: r.start_date, end: r.end_date }, from, until, 400)) {
+        if (r.to_account_id) {
+          out.push({ date, accountId: r.account_id, amount: money(-r.amount_minor), label: r.counterparty ?? `Umbuchung an ${names.get(r.to_account_id) ?? ''}`, source: 'serie', overdue: false, transfer: true });
+          out.push({ date, accountId: r.to_account_id, amount: money(r.amount_minor), label: r.counterparty ?? `Umbuchung von ${names.get(r.account_id) ?? ''}`, source: 'serie', overdue: false, transfer: true });
+        } else {
+          out.push({ date, accountId: r.account_id, amount: money(r.amount_minor), label: r.counterparty ?? '', source: 'serie', overdue: false, transfer: false });
+        }
+      }
+    }
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
   // ---------- Berichte ----------
   /** Einnahmen/Ausgaben je Monat eines Jahres (nur gebucht, ohne Umbuchungen); alle 12 Monate. */
   async monthlyTotals(year: number): Promise<MonthTotals[]> {
@@ -676,6 +718,17 @@ export interface RecurrenceInput {
   endDate?: string | null;
   autoBook?: boolean;
   notes?: string | null;
+}
+
+export interface ProjectedFlow {
+  date: string;
+  accountId: string;
+  amount: Money;
+  label: string;
+  source: 'geplant' | 'serie';
+  /** Geplante Buchung mit Datum vor heute (auf heute gelegt). */
+  overdue: boolean;
+  transfer: boolean;
 }
 
 export interface RecurrenceRow {

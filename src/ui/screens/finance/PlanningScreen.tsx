@@ -5,6 +5,8 @@ import { Icon } from '../../components/Icon';
 import { formatMoney, negate, parseEuroInput, type Money } from '../../../core/money';
 import { GOAL_KIND_LABEL, type Budget, type BudgetLevel, type Goal, type GoalEntry, type GoalKind } from '../../../modules/planning/planning';
 import { Amount, moneyInput } from './forms';
+import { WealthView } from './WealthView';
+import { LiquidityView } from './LiquidityView';
 
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const LEVEL_COLOR: Record<BudgetLevel, string> = { ok: 'var(--ok)', warnung: 'var(--warn)', ueberschritten: 'var(--crit)' };
@@ -38,6 +40,9 @@ export function PlanningScreen() {
   const [budgetSheet, setBudgetSheet] = useState<{ budget?: Budget } | null>(null);
   const [goalSheet, setGoalSheet] = useState<{ goal?: Goal; kind?: GoalKind } | null>(null);
   const [goalId, setGoalId] = useState<string | null>(null);
+  const [view, setView] = useState<'vermoegen' | 'liquiditaet' | null>(null);
+  const nw = useAsync(() => app.planning.netWorth(today), [tick]);
+  const liq = useAsync(() => app.planning.liquidity(today, 90), [tick]);
   const [y, m] = month.split('-').map(Number) as [number, number];
   const isCurrent = month === today.slice(0, 7);
 
@@ -45,6 +50,8 @@ export function PlanningScreen() {
   const goal = goalId ? list.find((g) => g.id === goalId) : undefined;
   if (goalId && goal) return <GoalView goal={goal} onBack={() => setGoalId(null)} onEdit={() => setGoalSheet({ goal })} sheet={goalSheet && <GoalSheet goal={goalSheet.goal} kind={goalSheet.kind} onClose={() => setGoalSheet(null)} onDeleted={() => { setGoalSheet(null); setGoalId(null); }} />} />;
 
+  if (view === 'vermoegen') return <WealthView onBack={() => setView(null)} />;
+  if (view === 'liquiditaet') return <LiquidityView onBack={() => setView(null)} />;
   const active = list.filter((g) => !g.is_archived);
   const goalRow = (g: Goal) => {
     const p = g.progress;
@@ -66,6 +73,12 @@ export function PlanningScreen() {
   return (
     <>
       <TopBar title="Finanzplanung" large={false} onBack={pop} />
+      <Section>
+        <Row icon="finanzen" color="var(--c-finanzen)" title="Vermögen" sub={nw.data ? `Nettovermögen ${formatMoney(nw.data.net)}` : undefined} onClick={() => setView('vermoegen')} />
+        <Row icon="swap" color="var(--c-finanzen)" title="Liquiditätsprognose"
+          sub={liq.data && liq.data.accounts.length ? <>Tiefster Stand in 3 Monaten: <span style={{ color: liq.data.lowest.balance.minor < 0n ? 'var(--crit)' : undefined }}>{formatMoney(liq.data.lowest.balance)}</span> (Prognose)</> : 'Prognose aus geplanten und wiederkehrenden Buchungen'}
+          onClick={() => setView('liquiditaet')} />
+      </Section>
       <div className="period">
         <button className="iconbtn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Vorheriger Monat"><Icon name="back" size={22} /></button>
         <h3 aria-live="polite">{MONTHS[m - 1]} {y}</h3>

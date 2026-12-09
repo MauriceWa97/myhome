@@ -31,6 +31,8 @@ const DEFS: Def[] = [
       plan_budget: { module: 'finance.planning', label: 'Budget', titleField: 'notes' },
       plan_goal: { module: 'finance.planning', label: 'Sparziel/Rücklage', titleField: 'name', bodyFields: ['notes'] },
       plan_goal_entry: { module: 'finance.planning', label: 'Einzahlung/Entnahme', titleField: 'notes' },
+      plan_asset: { module: 'finance.planning', label: 'Vermögenswert', titleField: 'name', bodyFields: ['institution', 'notes'] },
+      plan_asset_value: { module: 'finance.planning', label: 'Wertstand', titleField: 'value_date', bodyFields: ['notes'] },
     },
     tiles: [tile('finance.planning.budgets', 'Budgets & Sparziele', 'breit')],
     noticeRules: PLANNING_NOTICE_RULES,

@@ -538,3 +538,63 @@ test('Finanzplanung: Budget mit Warnung, Sparziel mit Einzahlung, Rücklage, Dec
   await expect(page.getByText('Töpfe auf „Tagesgeld“ nicht gedeckt')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Vermögen und Liquiditätsprognose', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Vermoegen Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  // Miete 1.200 € monatlich, erster Termin in 5 Tagen → Prognose im Minus
+  const d = new Date(Date.now() + 5 * 86400000);
+  const first = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await page.getByRole('button', { name: 'Wiederkehrend & Fixkosten' }).click();
+  await page.getByRole('button', { name: '+ Neu' }).click();
+  await page.getByLabel('Betrag in €').fill('1.200');
+  await page.getByLabel('Empfänger').fill('Vermieter');
+  await page.getByLabel('Erster Termin').fill(first);
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Haushaltsbuch' }).click();
+  await page.getByRole('button', { name: 'Budgets & Sparziele' }).click();
+
+  await page.getByRole('button', { name: /^Liquiditätsprognose/ }).click();
+  await expect(page.getByLabel('Tiefster Stand')).toHaveText(/^−/);
+  await expect(page.getByText('Laut Prognose reicht das Geld nicht.', { exact: false })).toBeVisible();
+  await page.getByRole('radio', { name: '30 Tage' }).click();
+  await expect(page.getByLabel('Tiefster Stand')).toHaveText('−200,00 €');
+  await page.screenshot({ path: 'e2e-out/18-liquiditaet.png' });
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Vermögen: Depot und Kredit
+  await page.getByRole('button', { name: /^Vermögen/ }).click();
+  await page.getByRole('button', { name: '+ Wert' }).click();
+  await page.getByLabel('Name').fill('ETF-Depot');
+  await page.getByLabel(/^Aktueller Wert in €/).fill('5.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: '+ Wert' }).click();
+  await page.getByLabel('Name').fill('Autokredit');
+  await page.getByLabel('Art').selectOption('kredit');
+  await page.getByLabel(/^Aktuelle Restschuld in €/).fill('2.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByLabel('Nettovermögen')).toHaveText('4.000,00 €');
+  await page.getByRole('button', { name: /^ETF-Depot/ }).click();
+  await page.getByRole('button', { name: 'Wert aktualisieren' }).click();
+  await page.getByLabel('Wert in €').fill('5.300');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByLabel('Aktueller Wert')).toHaveText('5.300,00 €');
+  await page.getByRole('button', { name: 'Vermögen' }).click();
+  await expect(page.getByLabel('Nettovermögen')).toHaveText('4.300,00 €');
+  await page.screenshot({ path: 'e2e-out/19-vermoegen.png' });
+
+  // Hinweis auf der Startseite
+  await page.getByRole('button', { name: 'Planung' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText(/^Prognose: am .* im Minus$/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

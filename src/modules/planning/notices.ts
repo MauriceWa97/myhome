@@ -25,6 +25,21 @@ export const PLANNING_NOTICE_RULES: NoticeRule[] = [
     },
   },
   {
+    id: 'finance.liquiditaet',
+    description: 'Warnt, wenn die Prognose das verfügbare Geld in den nächsten 60 Tagen unter 0 sieht.',
+    async evaluate({ db, now }) {
+      const today = localDate(now);
+      const l = await reader(db).liquidity(today, 60);
+      if (l.accounts.length === 0 || l.lowest.balance.minor >= 0n) return [];
+      return [{
+        dedupeKey: 'unter-null',
+        severity: 'warnung' as const,
+        title: `Prognose: am ${l.lowest.date.split('-').reverse().join('.')} im Minus`,
+        explanation: `Verfügbar auf ${l.accounts.map((a) => a.name).join(', ')}: heute ${formatMoney(l.start)}, tiefster Stand laut Prognose ${formatMoney(l.lowest.balance)}. Grundlage sind geplante Buchungen und wiederkehrende Termine, keine tatsächlichen Kontostände. Regel: prognostizierter Stand unter 0 € innerhalb von 60 Tagen.`,
+      }];
+    },
+  },
+  {
     id: 'finance.toepfe-ungedeckt',
     description: 'Warnt, wenn Sparziele/Rücklagen mehr Geld vorsehen, als auf dem verknüpften Konto liegt.',
     async evaluate({ db, now }) {

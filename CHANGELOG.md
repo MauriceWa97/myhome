@@ -2,6 +2,16 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.9.0] – 2026-12-09 · Phase 2, Arbeitspaket 2.6b
+
+### Hinzugefügt
+- Vermögen: Depot, Altersvorsorge, Immobilie, Fahrzeug, Sonstiges und Kredite mit manuell erfassten Wertständen; Nettovermögen heute und Verlauf der letzten 12 Monate.
+- Liquiditätsprognose für 30 Tage bis 12 Monate: tiefster Stand, Stand je Monatsende, erwartete Zahlungen; wahlweise mit Sparkonten. Deutlich als Prognose gekennzeichnet.
+- Hinweis, wenn die Prognose in den nächsten 60 Tagen unter 0 € fällt.
+
+### Geändert
+- Datenbank-Migration `finance.planning` v2.
+
 ## [0.8.0] – 2026-12-08 · Phase 2, Arbeitspaket 2.6a
 
 ### Hinzugefügt

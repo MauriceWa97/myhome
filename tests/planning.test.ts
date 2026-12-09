@@ -50,9 +50,9 @@ describe('Planung (rein)', () => {
 });
 
 describe('Finanzplanung', () => {
-  it('Migration finance.planning v1', async () => {
+  it('Migrationen finance.planning', async () => {
     const { db } = await setup();
-    expect((await schemaVersions(db))['finance.planning']).toBe(1);
+    expect((await schemaVersions(db))['finance.planning']).toBe(2);
   });
 
   it('Budget je Kategorie und Gesamtbudget aus dem Haushaltsbuch; geplante Ausgaben als Prognose', async () => {
@@ -147,5 +147,68 @@ describe('Finanzplanung', () => {
     await p.addGoalEntry(id, '2026-12-01', eur('5'));
     const rows = await db.query<{ s: number }>('SELECT MIN(is_simulated) AS s FROM plan_goal_entry');
     expect(rows[0]!.s).toBe(1);
+  });
+});
+
+describe('Vermögen und Liquiditätsprognose', () => {
+  it('Kontostände zum Stichtag', async () => {
+    const { ledger, giro } = await setup();
+    await ledger.addTransaction({ accountId: giro, date: '2026-12-05', amount: eur('-100') });
+    await ledger.addTransaction({ accountId: giro, date: '2026-12-20', amount: eur('-50'), status: 'geplant' });
+    const b = await ledger.balancesAt('2026-12-04');
+    expect(b.find((x) => x.accountId === giro)!.balance.minor).toBe(100000n);
+    expect((await ledger.balancesAt('2026-12-31')).find((x) => x.accountId === giro)!.balance.minor).toBe(90000n);
+    expect(await ledger.balancesAt('2026-11-30')).toHaveLength(0);
+  });
+
+  it('Nettovermögen: Konten + Werte − Schulden, je Stichtag der letzte Wert', async () => {
+    const { planning } = await setup();
+    const depot = await planning.createAsset({ name: 'ETF-Depot', kind: 'depot', value: eur('5.000'), valueDate: '2026-12-01' });
+    await planning.addAssetValue(depot, '2026-12-07', eur('5.250,50'));
+    await planning.createAsset({ name: 'Autokredit', kind: 'kredit', value: eur('3.000'), valueDate: '2026-12-01' });
+    await expect(planning.addAssetValue(depot, '2026-12-08', eur('-1'))).rejects.toThrow('ohne Minus');
+    const nw = await planning.netWorth('2026-12-08');
+    expect(nw.accounts.minor).toBe(150000n);
+    expect(nw.assets.minor).toBe(525050n);
+    expect(nw.liabilities.minor).toBe(300000n);
+    expect(nw.net.minor).toBe(150000n + 525050n - 300000n);
+    expect((await planning.netWorth('2026-12-03')).assets.minor).toBe(500000n);
+    const a = (await planning.assets('2026-12-08')).find((x) => x.id === depot)!;
+    expect(a.previous!.minor).toBe(500000n);
+    const h = await planning.netWorthHistory('2026-12-08', 3);
+    expect(h.map((x) => x.date)).toEqual(['2026-10-31', '2026-11-30', '2026-12-08']);
+    expect(h[0]!.net.minor).toBe(0n);
+  });
+
+  it('Liquiditätsprognose aus geplanten Buchungen und Serien, ohne Doppelzählung', async () => {
+    const { ledger, planning, giro, spar } = await setup();
+    // Serie ab 01.01.: monatlich Miete; geplante Termine bis Horizont 62 Tage werden angelegt
+    await ledger.createRecurrence({ accountId: giro, amount: eur('-800'), counterparty: 'Miete', interval: 'monatlich', startDate: '2027-01-01' }, '2026-12-08');
+    await ledger.createRecurrence({ accountId: giro, amount: eur('2.000'), counterparty: 'Gehalt', interval: 'monatlich', startDate: '2026-12-30' }, '2026-12-08');
+    await ledger.createRecurrence({ accountId: giro, toAccountId: spar, amount: eur('100'), interval: 'monatlich', startDate: '2026-12-15' }, '2026-12-08');
+    await ledger.addTransaction({ accountId: giro, date: '2026-12-01', amount: eur('-1.500'), counterparty: 'Überfällig', status: 'geplant' });
+    const l = await planning.liquidity('2026-12-08', 90);
+    expect(l.start.minor).toBe(100000n);
+    const miete = l.flows.filter((f) => f.label === 'Miete').map((f) => f.date);
+    expect(miete).toEqual(['2027-01-01', '2027-02-01', '2027-03-01']);
+    expect(l.flows.filter((f) => f.label === 'Gehalt').map((f) => f.date)).toEqual(['2026-12-30', '2027-01-30', '2027-02-28']);
+    const over = l.flows.find((f) => f.label === 'Überfällig')!;
+    expect(over).toMatchObject({ date: '2026-12-08', overdue: true });
+    // heute: 1000 − 1500 = −500 (tiefster Punkt), Umbuchungen ans Tagesgeld mindern Giro
+    expect(l.lowest).toMatchObject({ date: '2026-12-15' });
+    expect(l.lowest.balance.minor).toBe(-60000n);
+    expect(l.end.minor).toBe(100000n - 150000n + 3n * 200000n - 3n * 80000n - 3n * 10000n);
+    expect(l.income.minor).toBe(600000n);
+    // Mit Sparkonto: Umbuchungen heben sich auf
+    const all = await planning.liquidity('2026-12-08', 90, { kinds: ['giro', 'spar'] });
+    expect(all.end.minor - all.start.minor).toBe(-150000n + 600000n - 240000n);
+  });
+
+  it('Hinweis bei negativer Prognose', async () => {
+    const { db, ledger, giro } = await setup();
+    await ledger.addTransaction({ accountId: giro, date: '2026-12-20', amount: eur('-1.200'), counterparty: 'Reparatur', status: 'geplant' });
+    await evaluateNotices(db, registry, {}, new Date('2026-12-08T12:00:00'));
+    const n = (await openNotices(db, new Set(registry.enabledIds()))).find((x) => x.rule_id === 'finance.liquiditaet');
+    expect(n?.title).toBe('Prognose: am 20.12.2026 im Minus');
   });
 });

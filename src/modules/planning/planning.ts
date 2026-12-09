@@ -1,7 +1,8 @@
 import type { SqlDatabase } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
 import { money, toDb, type Money } from '../../core/money';
-import type { Ledger } from '../finance/ledger';
+import type { AccountKind, Ledger, ProjectedFlow } from '../finance/ledger';
+import { addDays } from '../finance/recurrence';
 
 /**
  * Finanzplanung (Modul 03): Budgets, Sparziele, Rücklagentöpfe.
@@ -70,6 +71,72 @@ export function goalProgress(target: Money, saved: Money, targetDate: string | n
   let reachMonths: number | null = null;
   if (remaining > 0n && monthly && monthly.minor > 0n) reachMonths = Number((remaining + monthly.minor - 1n) / monthly.minor);
   return { remaining: money(remaining), percent, neededMonthly, monthsLeft, status, reachMonths };
+}
+
+export type AssetKind = 'depot' | 'altersvorsorge' | 'immobilie' | 'fahrzeug' | 'sonstiges' | 'kredit';
+export const ASSET_KIND_LABEL: Record<AssetKind, string> = {
+  depot: 'Depot / Wertpapiere', altersvorsorge: 'Altersvorsorge', immobilie: 'Immobilie', fahrzeug: 'Fahrzeug', sonstiges: 'Sonstiger Wert', kredit: 'Kredit / Schulden',
+};
+/** Konten, die standardmäßig als verfügbares Geld zählen. */
+export const LIQUID_KINDS: AccountKind[] = ['giro', 'bargeld', 'kreditkarte'];
+
+export interface AssetRow {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  institution: string | null;
+  notes: string | null;
+  is_archived: number;
+  version: number;
+}
+
+export interface Asset extends AssetRow {
+  /** Letzter erfasster Wert (bei Krediten: Restschuld, positiv). */
+  value: Money | null;
+  value_date: string | null;
+  /** Vorheriger Wert für die Veränderung. */
+  previous: Money | null;
+  isLiability: boolean;
+}
+
+export interface AssetValue {
+  id: string;
+  value_date: string;
+  value: Money;
+  source: string;
+  notes: string | null;
+}
+
+/** Monatsende (YYYY-MM-DD) eines Monats relativ zu today: offset 0 = laufender Monat (dann today). */
+export function monthEnds(today: string, months: number): string[] {
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const out: string[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const t = y * 12 + (m - 1) - i;
+    const yy = Math.floor(t / 12);
+    const mm = (t % 12) + 1;
+    const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    const end = `${yy}-${String(mm).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+    out.push(end > today ? today : end);
+  }
+  return out;
+}
+
+export interface LiquidityPoint { date: string; balance: Money }
+
+/** Verlauf des verfügbaren Geldes aus Startstand und erwarteten Zahlungen (Prognose). */
+export function liquiditySeries(start: Money, today: string, flows: ProjectedFlow[]) {
+  let bal = start.minor;
+  const points: LiquidityPoint[] = [{ date: today, balance: start }];
+  let lowest: LiquidityPoint = { date: today, balance: start };
+  for (const f of flows) {
+    bal += f.amount.minor;
+    const last = points[points.length - 1]!;
+    if (last.date === f.date) last.balance = money(bal);
+    else points.push({ date: f.date, balance: money(bal) });
+  }
+  for (const p of points) if (p.balance.minor < lowest.balance.minor) lowest = p;
+  return { points, lowest, end: money(bal) };
 }
 
 export interface BudgetRow {
@@ -280,6 +347,96 @@ export class Planning {
     const rows = await this.db.query<{ id: string; goal_id: string; entry_date: string; amount_minor: number; notes: string | null }>(
       'SELECT id, goal_id, entry_date, amount_minor, notes FROM plan_goal_entry WHERE goal_id = ? AND deleted_at IS NULL ORDER BY entry_date DESC, created_at DESC', [goalId]);
     return rows.map((r) => ({ ...r, amount: money(r.amount_minor) }));
+  }
+
+  // ---------- Vermögen ----------
+  async createAsset(input: { name: string; kind: AssetKind; institution?: string | null; notes?: string | null; value?: Money | null; valueDate?: string }): Promise<string> {
+    const name = clean(input.name);
+    if (!name) throw new PlanningError('Name fehlt');
+    if (!(input.kind in ASSET_KIND_LABEL)) throw new PlanningError('Unbekannte Art');
+    const n = (await this.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM plan_asset'))[0]?.n ?? 0;
+    const id = await this.store.create('plan_asset', { name, kind: input.kind, institution: clean(input.institution), notes: clean(input.notes), sort: n });
+    if (input.value && input.valueDate) await this.addAssetValue(id, input.valueDate, input.value);
+    return id;
+  }
+
+  async updateAsset(id: string, input: { name: string; kind: AssetKind; institution?: string | null; notes?: string | null; archived?: boolean }, version?: number) {
+    const name = clean(input.name);
+    if (!name) throw new PlanningError('Name fehlt');
+    if (!(input.kind in ASSET_KIND_LABEL)) throw new PlanningError('Unbekannte Art');
+    await this.store.update('plan_asset', id, { name, kind: input.kind, institution: clean(input.institution), notes: clean(input.notes), is_archived: input.archived ? 1 : 0 }, version);
+  }
+
+  deleteAsset(id: string) {
+    return this.store.softDelete('plan_asset', id);
+  }
+
+  /** Neuer Wertstand (manuell erfasst). Pro Tag gilt der zuletzt erfasste. */
+  async addAssetValue(assetId: string, date: string, value: Money, notes?: string | null): Promise<string> {
+    if (!DATE.test(date)) throw new PlanningError('Ungültiges Datum');
+    if (value.minor < 0n) throw new PlanningError('Bitte den Betrag ohne Minus eingeben (Schulden als Restschuld)');
+    const [a] = await this.db.query<{ id: string }>('SELECT id FROM plan_asset WHERE id = ? AND deleted_at IS NULL', [assetId]);
+    if (!a) throw new PlanningError('Vermögenswert nicht gefunden');
+    return this.store.create('plan_asset_value', { asset_id: assetId, value_date: date, value_minor: toDb(value), source: 'manuell', notes: clean(notes) });
+  }
+
+  deleteAssetValue(id: string) {
+    return this.store.softDelete('plan_asset_value', id);
+  }
+
+  async assetValues(assetId: string): Promise<AssetValue[]> {
+    const rows = await this.db.query<{ id: string; value_date: string; value_minor: number; source: string; notes: string | null }>(
+      'SELECT id, value_date, value_minor, source, notes FROM plan_asset_value WHERE asset_id = ? AND deleted_at IS NULL ORDER BY value_date DESC, created_at DESC', [assetId]);
+    return rows.map((r) => ({ ...r, value: money(r.value_minor) }));
+  }
+
+  /** Vermögenswerte mit dem letzten Wert bis zum Stichtag. */
+  async assets(asOf: string, opts: { includeArchived?: boolean } = {}): Promise<Asset[]> {
+    const rows = await this.db.query<AssetRow>(`SELECT * FROM plan_asset WHERE deleted_at IS NULL ${opts.includeArchived ? '' : 'AND is_archived = 0'} ORDER BY is_archived, kind = 'kredit', sort, name`);
+    const vals = await this.db.query<{ asset_id: string; value_date: string; value_minor: number }>(
+      'SELECT asset_id, value_date, value_minor FROM plan_asset_value WHERE deleted_at IS NULL AND value_date <= ? ORDER BY value_date DESC, created_at DESC', [asOf]);
+    return rows.map((r) => {
+      const v = vals.filter((x) => x.asset_id === r.id);
+      return {
+        ...r, value: v[0] ? money(v[0].value_minor) : null, value_date: v[0]?.value_date ?? null,
+        previous: v[1] ? money(v[1].value_minor) : null, isLiability: r.kind === 'kredit',
+      };
+    });
+  }
+
+  /** Nettovermögen zu einem Stichtag: Kontostände + Vermögenswerte − Schulden. */
+  async netWorth(asOf: string) {
+    const [balances, assets] = await Promise.all([this.ledger.balancesAt(asOf), this.assets(asOf, { includeArchived: true })]);
+    const accounts = balances.reduce((s, b) => s + b.balance.minor, 0n);
+    const assetSum = assets.filter((a) => !a.isLiability).reduce((s, a) => s + (a.value?.minor ?? 0n), 0n);
+    const debt = assets.filter((a) => a.isLiability).reduce((s, a) => s + (a.value?.minor ?? 0n), 0n);
+    return { date: asOf, accounts: money(accounts), assets: money(assetSum), liabilities: money(debt), net: money(accounts + assetSum - debt) };
+  }
+
+  /** Nettovermögen zum Ende der letzten `months` Monate (laufender Monat: heute). */
+  async netWorthHistory(today: string, months = 12) {
+    const out = [];
+    for (const d of monthEnds(today, months)) out.push(await this.netWorth(d));
+    return out;
+  }
+
+  // ---------- Liquiditätsprognose ----------
+  /**
+   * Prognose des verfügbaren Geldes auf den gewählten Konten (Standard: Giro, Bargeld, Kreditkarte).
+   * Grundlage: heutiger gebuchter Stand + geplante Buchungen + künftige Serientermine. Keine Messwerte.
+   */
+  async liquidity(today: string, days: number, opts: { accountIds?: string[]; kinds?: AccountKind[] } = {}) {
+    if (!DATE.test(today)) throw new PlanningError('Ungültiges Datum');
+    const until = addDays(today, days);
+    const accounts = (await this.ledger.accounts()).filter((a) => (opts.accountIds ? opts.accountIds.includes(a.id) : (opts.kinds ?? LIQUID_KINDS).includes(a.kind)));
+    const ids = new Set(accounts.map((a) => a.id));
+    const start = money(accounts.reduce((s, a) => s + a.balance.minor, 0n));
+    const flows = (await this.ledger.projectedFlows(today, until)).filter((f) => ids.has(f.accountId));
+    // Umbuchungen zwischen zwei einbezogenen Konten heben sich auf; hier bleiben sie sichtbar, ändern aber nichts am Saldo.
+    const series = liquiditySeries(start, today, flows);
+    const income = flows.filter((f) => f.amount.minor > 0n && !f.transfer).reduce((s, f) => s + f.amount.minor, 0n);
+    const expense = flows.filter((f) => f.amount.minor < 0n && !f.transfer).reduce((s, f) => s + f.amount.minor, 0n);
+    return { accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, balance: a.balance })), start, until, flows, ...series, income: money(income), expense: money(expense) };
   }
 
   /**
