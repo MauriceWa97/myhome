@@ -117,6 +117,13 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 ### ADR-034 Simulator schreibt über die Fach-APIs – UMGESETZT in 0.35.0
 - Entscheidung: `src/sim/simulator.ts` verweigert den Start außerhalb des Simulationsraums. Szenarien sind Code-Objekte mit festem Seed (PRNG mulberry32, Normalverteilung per Box-Muller) und laufen über Inventar-, Zähler-, Tarif- und Raumklima-API mit Herkunft „simuliert“, damit dieselben Plausibilitätsprüfungen greifen wie bei echten Eingaben. Fehlerfälle werden absichtlich eingespeist und im Bericht als „abgefangen/nicht abgefangen“ ausgewiesen. „Leeren“ löscht endgültig, aber nur Zeilen mit `is_simulated = 1` der Simulator-Tabellen im Simulationsraum. Gleitkomma nur zur Erzeugung von Testwerten; gespeichert wird Dezimaltext. [OFFEN] Live-Zeitraffer und simulierte Geräte (Licht, Thermostat, Saugroboter, Programmlauf) folgen mit dem Geräte-Modell in Phase 8; eingefrorene Sensoren werden noch nicht erkannt.
 
+### ADR-035 Gerätemodell, Sicherheitsklassen und Simulator-Adapter – UMGESETZT in 0.36.0
+- Modul `smarthome.devices` mit `sh_device` (Fähigkeiten und Zustand als JSON, Adapter `simulator|homeassistant`) und `sh_event` (Befehle, Ereignisse, Fehler mit Auslöser `nutzer|automatisierung|simulator|gerät`, Klasse und Ergebnis).
+- Sicherheitsklasse wird je Befehl im Code festgelegt (`securityOf`), nicht vom Gerät gemeldet; Unbekanntes = „hoch“. „Hoch“: Bestätigung über `confirmIdentity` (Face ID oder Passphrase, gleiche Prüfung wie beim Entsperren) direkt vor der Ausführung; Auslöser „automatisierung“ wird immer abgelehnt. Jeder Versuch (auch abgelehnt) wird protokolliert.
+- Zustandsänderungen (Telemetrie) werden ohne Änderungsprotokoll direkt geschrieben, damit Zeitraffer und spätere Gerätewerte die Historie nicht fluten; Befehle stehen im Gerätprotokoll.
+- Simulierte Geräte nur im Simulationsraum; Adapter `homeassistant` lehnt bis zur Freigabe F-HW-1 jeden Befehl ab.
+- [OFFEN] Fehlgeschlagene Bestätigungen (falsche Passphrase) werden noch nicht im Geräteprotokoll vermerkt.
+
 ### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
 

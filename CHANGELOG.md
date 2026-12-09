@@ -2,7 +2,15 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.35.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.4
+## [0.36.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.1
+
+### Hinzugefügt
+- Smart Home (Zuhause → Smart Home): Gerätemodell mit Fähigkeiten (Schalten, Dimmen, Thermostat, Sensoren, Kontakt, Leistung, Saugroboter, Gerätestatus, Schloss, Ventil), Raumzuordnung und optionaler Verknüpfung mit dem Inventar.
+- Sicherheitsklassen je Befehl: niedrig (Licht), mittel (Steckdose, Saugroboter, Sollwert), hoch (Heizung aus, Türschloss, Wasserventil). „Hoch“ verlangt jedes Mal Face ID oder Passphrase und wird nie automatisch ausgeführt; unbekannte Befehle gelten als „hoch“.
+- Simulierte Geräte nur im Simulationsraum: 10 Beispielgeräte, Zeitraffer (1×, 60×, 3600×) bei geöffneter App, Fehlerfall „Verbindung trennen“.
+- Protokoll je Gerät (Befehl, Ergebnis, Auslöser, Klasse); Kachel „Smart Home“. Im persönlichen Datenraum noch keine echten Geräte – Home Assistant erst nach Freigabe F-HW-1.
+
+ – 2026-12-09 · Phase 7, Arbeitspaket 7.4
 
 ### Hinzugefügt
 - Simulator (Einstellungen → Datenraum, nur im Simulationsraum): Szenarien „2-Zimmer-Wohnung, ein Jahr“, „1-Zimmer-Wohnung, 3 Monate“ und „Fehlerfälle“ mit festem Startwert (immer dieselben Daten). Erzeugt Wohnung, Räume, Zähler mit Wochenablesungen (inkl. Wasserzähler-Tausch), Tarife, Raumklima mit Tagesgang, Heizung, Duschen/Kochen/Lüften und einen Heizplan – alles über die normalen Prüfungen und mit Herkunft „simuliert“.

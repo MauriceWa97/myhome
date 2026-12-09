@@ -45,6 +45,7 @@ import { Meters } from '../core/meters';
 import { EnergyCosts } from '../core/energyCosts';
 import { Climate } from '../modules/climate/climate';
 import { Simulator } from '../sim/simulator';
+import { Devices } from '../modules/devices/devices';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -291,6 +292,18 @@ export class AppService {
   get meters() { return new Meters(this.need(), this.store); }
   /** Nur im Simulationsraum, sonst Fehler. */
   get simulator() { return new Simulator(this.need(), this.store); }
+  get devices() { return new Devices(this.need(), this.store); }
+  /** Erneute Identitätsprüfung für Aktionen der Sicherheitsklasse „hoch“: Face ID, sonst Passphrase. */
+  async confirmIdentity(passphrase?: string): Promise<void> {
+    if (passphrase) {
+      const entry = this.keys.find((k) => k.kind === 'passphrase');
+      if (!entry) throw new Error('Keine Passphrase eingerichtet');
+      try { (await unwrapSecret(entry, { kind: 'passphrase', passphrase })).fill(0); } catch { throw new Error('Passphrase falsch'); }
+      return;
+    }
+    await this.verifyFaceId();
+  }
+  get hasFaceId() { return this.keys.some((k) => k.kind === 'passkey'); }
   get climate() { return new Climate(this.need(), this.store); }
   get energyCosts() { return new EnergyCosts(this.need(), this.store, this.meters); }
   get laundry() { return new Laundry(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null); }

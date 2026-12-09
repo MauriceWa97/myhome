@@ -119,6 +119,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <CleaningTile title={title} />;
     case 'household.laundry.laeuft':
       return <LaundryTile title={title} />;
+    case 'smarthome.devices.status':
+      return <DevicesTile title={title} />;
     case 'energy.power.verbrauch':
       return <MeterTile title={title} moduleId="energy.power" />;
     case 'energy.water.verbrauch':
@@ -261,6 +263,21 @@ function LaundryTile({ title }: { title: string }) {
       {open.data && !first && <div className="muted small">Keine Wäsche in Arbeit.</div>}
       {first && <div className="small" data-testid="waesche-kachel">{first.title}: {runState(first)}</div>}
       {open.data && open.data.length > 1 && <div className="small muted">und {open.data.length - 1} weitere</div>}
+    </button>
+  );
+}
+
+function DevicesTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const list = useAsync(() => app.devices.list(), [tick]);
+  const all = list.data ?? [];
+  const off = all.filter((d) => !d.available).length;
+  const on = all.filter((d) => d.available && (d.state as { on?: boolean }).on === true).length;
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'smarthome.devices' })}>
+      <h3><Icon name="zuhause" size={14} /> {title}</h3>
+      {list.data && all.length === 0 && <div className="muted small">Keine Geräte verbunden.</div>}
+      {all.length > 0 && <div className="small" data-testid="geraete-kachel">{all.length} Geräte, {on} an{off > 0 ? `, ${off} nicht erreichbar` : ''}</div>}
     </button>
   );
 }

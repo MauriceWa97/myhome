@@ -1921,3 +1921,55 @@ test('Simulator: Fehlerfälle im Simulationsraum, Daten nur dort sichtbar', asyn
   await expect(page.getByText(/simuliert/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Smart Home: simulierte Geräte, Bestätigung für hohe Sicherheitsklasse, Zeitraffer', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Smart Home Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Smart Home/ }).click();
+  await expect(page.getByText(/Noch keine echten Geräte verbunden/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Beispielgeräte anlegen' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: 'Übersicht', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Datenraum/ }).click();
+  await page.getByRole('button', { name: 'Simulationsraum öffnen' }).click();
+  await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Smart Home/ }).click();
+  await page.getByRole('button', { name: 'Beispielgeräte anlegen' }).click();
+  const row = (n: string) => page.locator('div.row', { has: page.getByTestId(`zustand-${n}`) });
+  await expect(page.getByTestId('zustand-Deckenlicht')).toHaveText('aus');
+  await row('Deckenlicht').getByRole('button', { name: 'Einschalten' }).click();
+  await expect(page.getByTestId('zustand-Deckenlicht')).toHaveText(/^an/);
+
+  // Türschloss: Sicherheitsklasse hoch, Passphrase nötig
+  const lockState = await page.getByTestId('zustand-Wohnungstür').textContent();
+  await row('Wohnungstür').getByRole('button').nth(1).click();
+  const c = page.getByRole('dialog', { name: 'Aktion bestätigen' });
+  await c.getByLabel('Passphrase').fill('falsch falsch');
+  await c.getByRole('button', { name: 'Mit Passphrase bestätigen' }).click();
+  await expect(c.getByRole('alert')).toBeVisible();
+  await c.getByLabel('Passphrase').fill('Smart Home Test Passphrase');
+  await c.getByRole('button', { name: 'Mit Passphrase bestätigen' }).click();
+  await expect(c).toHaveCount(0);
+  await expect(page.getByTestId('zustand-Wohnungstür')).not.toHaveText(lockState ?? '');
+
+  // Waschmaschine starten, Zeitraffer laufen lassen
+  await row('Waschmaschine').getByRole('button', { name: 'Buntwäsche starten' }).click();
+  await page.getByRole('button', { name: '3600×' }).click();
+  await page.getByRole('button', { name: 'Zeitraffer starten' }).click();
+  await expect(page.getByTestId('zeitraffer')).toHaveText(/simuliert/, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Zeitraffer anhalten' }).click();
+  await page.screenshot({ path: 'e2e-out/54-smarthome.png', fullPage: true });
+
+  // Protokoll der Tür
+  await page.getByTestId('zustand-Wohnungstür').click();
+  const d = page.getByRole('dialog', { name: 'Wohnungstür' });
+  await expect(d.getByText(/Klasse hoch/).first()).toBeVisible();
+  await expect(d.getByText(/^(entriegeln|verriegeln): ok/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

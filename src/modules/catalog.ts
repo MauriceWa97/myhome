@@ -34,6 +34,7 @@ import { LAUNDRY_MIGRATIONS } from './laundry/schema';
 import { costRules, readingReminder } from './energy/notices';
 import { CLIMATE_MIGRATIONS } from './climate/schema';
 import { CLIMATE_NOTICE_RULES } from './climate/notices';
+import { DEVICE_MIGRATIONS } from './devices/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -211,7 +212,14 @@ const DEFS: Def[] = [
     tiles: [tile('energy.water.verbrauch', 'Wasser', 'klein')],
     noticeRules: [readingReminder('energy.water'), ...costRules('energy.water')],
   }],
-  [23, 'smarthome.devices', 'Smart Home', 'zuhause', 8, 'Geräte über Home Assistant und Simulator.'],
+  [23, 'smarthome.devices', 'Smart Home', 'zuhause', 8, 'Geräte über Home Assistant und Simulator.', {
+    migrations: DEVICE_MIGRATIONS,
+    tables: {
+      sh_device: { module: 'smarthome.devices', label: 'Gerät', titleField: 'name', bodyFields: ['notes'] },
+      sh_event: { module: 'smarthome.devices', label: 'Geräteprotokoll', titleField: 'command', bodyFields: ['message'] },
+    },
+    tiles: [tile('smarthome.devices.status', 'Smart Home', 'klein')],
+  }],
   [24, 'smarthome.automations', 'Automatisierungen', 'zuhause', 8, 'Wenn-Dann-Regeln, Szenen, Historie.', { requires: ['smarthome.devices'] }],
   [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.', {
     requires: ['home.inventory'],
