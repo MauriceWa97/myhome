@@ -159,3 +159,17 @@ button.row:active { background: var(--bg-2); }
   .main:has(.letter) .topbar { display: none !important; }
   .letter { font-size: 12pt; padding: 0 !important; }
 }
+
+/* Kalender (Modul 08) */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: var(--bg-1); border-radius: var(--r-tile); padding: 6px; }
+.cal-grid .wd { text-align: center; font-size: 12px; color: var(--text-2); padding: 4px 0; }
+.cal-day { all: unset; box-sizing: border-box; min-height: 48px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+.cal-day.other { color: var(--text-3); }
+.cal-day.today .n { background: var(--accent); color: #fff; border-radius: 999px; min-width: 26px; text-align: center; }
+.cal-day.sel { background: var(--bg-3); }
+.cal-day:focus-visible { outline: 2px solid var(--accent); }
+.cal-dots { display: flex; gap: 2px; height: 6px; }
+.cal-dots i { width: 6px; height: 6px; border-radius: 3px; display: block; }
+.k-termin { background: var(--accent); } .k-frist { background: var(--crit); } .k-aufgabe { background: var(--warn); } .k-zahlung { background: var(--ok); } .k-lieferung { background: var(--c-zuhause); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-2); padding: 6px 4px; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 4px; }

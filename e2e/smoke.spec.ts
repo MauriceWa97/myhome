@@ -43,7 +43,7 @@ test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', asyn
   // Schnellerfassung
   await page.getByRole('button', { name: 'Schnellerfassung' }).click();
   await page.getByLabel('Was ist zu tun?').fill('Kündigung Fitnessstudio prüfen');
-  await page.getByRole('button', { name: 'Heute' }).click();
+  await page.getByRole('button', { name: 'Heute', exact: true }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.locator('.tile').getByText('Kündigung Fitnessstudio prüfen')).toBeVisible();
 
@@ -147,7 +147,7 @@ test('Altbestand aus 0.1 wird verschlüsselt übernommen', async ({ page }) => {
   await page.getByRole('button', { name: 'Später' }).click();
   await page.getByRole('button', { name: 'Schnellerfassung' }).click();
   await page.getByLabel('Was ist zu tun?').fill('Alte Aufgabe aus Version 0.1');
-  await page.getByRole('button', { name: 'Heute' }).click();
+  await page.getByRole('button', { name: 'Heute', exact: true }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.locator('.tile').getByText('Alte Aufgabe aus Version 0.1')).toBeVisible();
   const before = await opfsFiles(page);
@@ -187,7 +187,7 @@ test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async
   await setup(page, 'Erste Einrichtung Passphrase');
   await page.getByRole('button', { name: 'Schnellerfassung' }).click();
   await page.getByLabel('Was ist zu tun?').fill('Aufgabe aus dem Backup');
-  await page.getByRole('button', { name: 'Heute' }).click();
+  await page.getByRole('button', { name: 'Heute', exact: true }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
   // Dokument, das mit ins Backup muss
   await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
@@ -1076,5 +1076,66 @@ test('Aufgaben: wiederkehrend mit Checkliste, Erledigen legt nächsten Termin an
   await expect(page.getByText('Nächste 7 Tage')).toBeVisible();
   await page.getByRole('button', { name: 'Erledigte anzeigen (1)' }).click();
   await page.screenshot({ path: 'e2e-out/34-aufgaben.png' });
+  expect(errors).toEqual([]);
+});
+
+test('Kalender: Monat mit Termin, Aufgabe und Frist, Woche, Liste, Export', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const de = (iso: string) => iso.split('-').reverse().join('.');
+  await page.goto('/');
+  await setup(page, 'Kalender Test Passphrase');
+  // Aufgabe für heute über die Schnellerfassung
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Was ist zu tun?').fill('Blumen kaufen');
+  await page.getByRole('button', { name: 'Heute', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /^Kalender/ }).click();
+  await expect(page.getByText('Blumen kaufen')).toBeVisible();
+  await page.getByRole('button', { name: 'Termin an diesem Tag' }).click();
+  await page.getByLabel('Titel', { exact: true }).fill('Zahnarzt');
+  await page.getByLabel('Ganztägig').uncheck();
+  await page.getByLabel('Uhrzeit', { exact: true }).fill('14:30');
+  await page.getByLabel('bis Uhrzeit').fill('15:00');
+  await page.getByLabel('Ort').fill('Praxis Beispiel');
+  await page.getByLabel('Erinnerung (im iPhone-Kalender)').selectOption({ label: '1 Stunde vorher' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Termin · 14:30–15:00 · Praxis Beispiel')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/35-kalender-monat.png', fullPage: true });
+
+  // Aufgabe öffnen führt zur Aufgabe
+  await page.getByText('Blumen kaufen').click();
+  await expect(page.getByTestId('aufgabe-faellig')).toHaveText(`Fällig ${de(day(0))}`);
+  await page.getByRole('button', { name: 'Aufgaben', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Wiederkehrender Termin, Woche und Liste
+  await page.getByRole('button', { name: 'Termin anlegen' }).click();
+  await page.getByLabel('Titel', { exact: true }).fill('Sport');
+  await page.getByLabel('Beginn').fill(day(1));
+  await page.getByLabel('Wiederholen').check();
+  await page.getByLabel('Einheit').selectOption({ label: 'Wochen' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('tab', { name: 'Liste' }).click();
+  await expect(page.getByText('Sport')).toHaveCount(9);
+  await page.getByRole('tab', { name: 'Woche' }).click();
+  await expect(page.getByText('Zahnarzt')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/36-kalender-woche.png', fullPage: true });
+  await page.getByLabel('Aufgabe').uncheck();
+  await expect(page.getByText('Blumen kaufen')).toHaveCount(0);
+
+  // Export
+  await page.getByRole('button', { name: 'Termine in den iPhone-Kalender' }).click();
+  await expect(page.getByText(/Termine der nächsten 12 Monate/)).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Kalenderdatei erstellen' }).click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/^myhome-termine-.*\.ics$/);
+  const text = await (await import('node:fs/promises')).readFile(await file.path(), 'utf8');
+  expect(text).toContain('SUMMARY:Zahnarzt');
+  expect(text).toContain('TRIGGER:-PT60M');
   expect(errors).toEqual([]);
 });

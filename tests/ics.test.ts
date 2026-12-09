@@ -24,7 +24,7 @@ describe('Kalenderdatei (ICS)', () => {
   });
 
   it('Escaping und Zeilenfaltung (UTF-8)', () => {
-    expect(icsEscape('a,b;c\\d\ne')).toBe('a\\,b\;c\\\\d\\ne');
+    expect(icsEscape('a,b;c\\d\ne')).toBe('a\\,b\\;c\\\\d\\ne');
     const long = 'SUMMARY:' + 'Ä'.repeat(60);
     const folded = icsFold(long);
     for (const l of folded.split('\r\n')) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
@@ -41,7 +41,7 @@ describe('Kalenderdatei (ICS)', () => {
     expect(list).toHaveLength(1);
     expect(list[0]!.title).toBe('Handy, Vertrag; Test');
     const detailed = deadlinesIcs(list, { detailed: true, now: NOW });
-    expect(detailed).toContain('SUMMARY:Kündigungsfrist: Handy\\, Vertrag\; Test');
+    expect(detailed).toContain('SUMMARY:Kündigungsfrist: Handy\\, Vertrag\\; Test');
     expect(detailed).toContain('DTSTART;VALUE=DATE:20270930');
     expect(detailed).toContain('TRIGGER:-P29DT15H');
     const neutral = deadlinesIcs(list, { detailed: false, now: NOW });

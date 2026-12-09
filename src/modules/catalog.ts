@@ -13,6 +13,7 @@ import { ORDER_NOTICE_RULES } from './orders/notices';
 import { WISHLIST_MIGRATIONS } from './wishlist/schema';
 import { WISHLIST_NOTICE_RULES } from './wishlist/notices';
 import { TASK_NOTICE_RULES } from './tasks/notices';
+import { CALENDAR_MIGRATIONS } from './calendar/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -86,7 +87,13 @@ const DEFS: Def[] = [
     },
     noticeRules: WISHLIST_NOTICE_RULES,
   }],
-  [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.'],
+  [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.', {
+    migrations: CALENDAR_MIGRATIONS,
+    tables: {
+      cal_event: { module: 'org.calendar', label: 'Termin', titleField: 'title', bodyFields: ['location', 'notes'] },
+    },
+    tiles: [tile('org.calendar.agenda', 'Termine', 'breit')],
+  }],
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')], noticeRules: TASK_NOTICE_RULES }],
   [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
   [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.'],

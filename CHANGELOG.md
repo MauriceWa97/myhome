@@ -2,6 +2,21 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.19.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.4
+
+### Hinzugefügt
+- Kalender (Bereich Organisation) mit Monats-, Wochen- und Listenansicht; Arten einzeln ein- und ausblendbar.
+- Eigene Termine: ganztägig oder mit Uhrzeit, mehrtägig, Ort, Notiz, Wiederholung (alle n Tage/Wochen/Monate/Jahre, optional bis Datum), Erinnerung für den iPhone-Kalender.
+- Im Kalender erscheinen automatisch: Fristen (Kündigung, Rückgabe), fällige Aufgaben, erwartete Zahlungen aus dem Haushaltsbuch (als Prognose) und erwartete Lieferungen. Antippen öffnet den Eintrag im jeweiligen Modul.
+- „Termine in den iPhone-Kalender“: Kalenderdatei der nächsten 12 Monate, wahlweise neutral; Fristen-Export auch hier erreichbar.
+- Kachel „Termine“ (heute und morgen) auf der Übersicht.
+
+### Behoben
+- Kalenderdatei: Semikolons in Titeln wurden nicht maskiert.
+
+### Geändert
+- Datenbank-Migration `org.calendar` v1.
+
 ## [0.18.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.3
 
 ### Hinzugefügt

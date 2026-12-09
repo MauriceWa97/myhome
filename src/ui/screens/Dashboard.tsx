@@ -107,6 +107,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <PlanningTile title={title} />;
     case 'contracts.fristen':
       return <ContractsTile title={title} />;
+    case 'org.calendar.agenda':
+      return <AgendaTile title={title} />;
     case 'org.orders.offen':
       return <OrdersTile title={title} />;
     case 'core.schnellzugriff':
@@ -190,6 +192,25 @@ function ContractsTile({ title }: { title: string }) {
         </div>
       ))}
       {total.data && (list.data?.length ?? 0) > 0 && <div className="small muted">Fixkosten {formatMoney(total.data)} pro Monat</div>}
+    </button>
+  );
+}
+
+function AgendaTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const list = useAsync(() => app.calendar.entries(today, tomorrow, today, { kinds: ['termin', 'frist', 'lieferung'] }), [tick]);
+  const items = list.data ?? [];
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'org.calendar' })}>
+      <h3><Icon name="organisation" size={14} /> {title}</h3>
+      {list.data && items.length === 0 && <div className="muted">Heute und morgen nichts geplant.</div>}
+      {items.slice(0, 4).map((e) => (
+        <div key={e.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{e.title}</span><span className="small muted">{e.date === today ? 'heute' : 'morgen'}{e.time ? ` ${e.time}` : ''}</span>
+        </div>
+      ))}
     </button>
   );
 }

@@ -7,14 +7,23 @@ export interface IcsEntry {
   date: string; // YYYY-MM-DD
   summary: string;
   description?: string;
-  /** Erinnerungen in Tagen vor dem Termin (jeweils 9:00 Uhr Ortszeit). */
+  /** Erinnerungen in Tagen vor dem Termin (jeweils 9:00 Uhr Ortszeit), nur ganztägig. */
   reminderDays?: number[];
+  /** Letzter Tag (einschließlich) bei mehrtägigen ganztägigen Terminen. */
+  endDate?: string | null;
+  /** Uhrzeit HH:MM (Ortszeit ohne Zeitzone, „floating“); ohne Angabe ganztägig. */
+  start?: string | null;
+  end?: string | null;
+  location?: string | null;
+  /** Erinnerungen in Minuten vor Beginn, nur mit Uhrzeit. */
+  reminderMinutes?: number[];
 }
+const TIME = /^\d{2}:\d{2}$/;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function icsEscape(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
 /** Zeilen über 75 Byte falten (UTF-8, ohne Zeichen zu zerteilen). */
@@ -53,11 +62,24 @@ export function buildIcs(entries: IcsEntry[], opts: { calendarName?: string; now
   if (opts.calendarName) lines.push(`X-WR-CALNAME:${icsEscape(opts.calendarName)}`);
   for (const e of entries) {
     if (!DATE.test(e.date)) throw new Error(`Ungültiges Datum: ${e.date}`);
-    lines.push('BEGIN:VEVENT', `UID:${icsEscape(e.uid)}`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(nextDay(e.date))}`,
-      `SUMMARY:${icsEscape(e.summary)}`, 'TRANSP:TRANSPARENT');
+    if (e.endDate && (!DATE.test(e.endDate) || e.endDate < e.date)) throw new Error(`Ungültiges Enddatum: ${e.endDate}`);
+    const timed = !!e.start && TIME.test(e.start);
+    if (timed) {
+      const end = e.end && TIME.test(e.end) ? e.end : null;
+      const endDate = e.endDate ?? e.date;
+      lines.push('BEGIN:VEVENT', `UID:${icsEscape(e.uid)}`, `DTSTAMP:${now}`, `DTSTART:${compact(e.date)}T${e.start!.replace(':', '')}00`,
+        end ? `DTEND:${compact(endDate)}T${end.replace(':', '')}00` : 'DURATION:PT1H', `SUMMARY:${icsEscape(e.summary)}`);
+    } else {
+      lines.push('BEGIN:VEVENT', `UID:${icsEscape(e.uid)}`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(nextDay(e.endDate ?? e.date))}`,
+        `SUMMARY:${icsEscape(e.summary)}`, 'TRANSP:TRANSPARENT');
+    }
+    if (e.location) lines.push(`LOCATION:${icsEscape(e.location)}`);
     if (e.description) lines.push(`DESCRIPTION:${icsEscape(e.description)}`);
-    for (const d of [...new Set(e.reminderDays ?? [])].sort((a, b) => b - a)) {
+    for (const d of timed ? [] : [...new Set(e.reminderDays ?? [])].sort((a, b) => b - a)) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.summary)}`, `TRIGGER:${triggerFor(d)}`, 'END:VALARM');
+    }
+    for (const m of timed ? [...new Set(e.reminderMinutes ?? [])].filter((x) => Number.isInteger(x) && x >= 0).sort((a, b) => b - a) : []) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.summary)}`, `TRIGGER:${m === 0 ? 'PT0M' : `-PT${m}M`}`, 'END:VALARM');
     }
     lines.push('END:VEVENT');
   }
