@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   check: 'M20 6L9 17l-5-5',
   circle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
   backup: 'M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M12 3v12M7 8l5-5 5 5',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01',

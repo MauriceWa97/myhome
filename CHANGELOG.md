@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.16.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.1
+
+### Hinzugefügt
+- Bestellungen & Retouren (Bereich Organisation): Händler, Bestellnummer, Betrag, Versand mit Sendungsnummer und erwartetem Liefertermin; Stand mit Datum (versendet, geliefert, storniert).
+- Rückgabefrist ab Lieferung mit Herleitung: 14 Tage Widerrufsrecht bei Online-Kauf oder längere Händlerfrist; Hinweis bei Fristende am Wochenende; Korrektur mit Begründung, Berechnung bleibt sichtbar.
+- Retoure: anmelden (auch Teilrückgabe), abgeschickt mit Sendungsnummer, beim Händler angekommen, abgelehnt; Teilerstattungen, offene Erstattungen gesamt.
+- Zahlung und Erstattung im Haushaltsbuch buchen oder passende vorhandene Buchung zuordnen (z. B. aus dem CSV-Import).
+- Hinweise: Rückgabefrist endet in 7 Tagen, Lieferung überfällig, Retoure noch nicht abgeschickt (10 Tage), Erstattung überfällig (14 Tage nach Widerruf).
+- Kachel „Bestellungen“ auf der Übersicht, Rechnung und Retourenschein als Dokumente; Rückgabefristen erscheinen im Kalender-Export.
+
+### Geändert
+- Datenbank-Migration `org.orders` v1.
+
 ## [0.15.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.4 (Texterkennung)
 
 ### Hinzugefügt

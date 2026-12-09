@@ -25,6 +25,7 @@ import { Planning } from '../modules/planning/planning';
 import { Contracts } from '../modules/contracts/contracts';
 import { DocumentStore } from '../core/documents';
 import { Insurance } from '../modules/insurance/insurance';
+import { Orders } from '../modules/orders/orders';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -247,6 +248,7 @@ export class AppService {
   get planning() { return new Planning(this.need(), this.store, this.ledger); }
   get contracts() { return new Contracts(this.need(), this.store, this.ledger); }
   get insurance() { return new Insurance(this.need(), this.store, this.contracts, this.ledger); }
+  get orders() { return new Orders(this.need(), this.store, this.ledger); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */
   get documents() {
     if (!this.session) throw new Error('Gesperrt');

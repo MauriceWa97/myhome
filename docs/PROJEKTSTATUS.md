@@ -53,13 +53,14 @@ Letzte Aktualisierung: 09.12.2026
 ## Phase 4 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
 |---|---|---|
-| 4.1 | Bestellungen & Retouren: Lieferstatus, Rückgabe-/Widerrufsfrist mit Herleitung, Retoure, offene Erstattung (Abgleich mit Haushaltsbuch), Belege | in Arbeit |
-| 4.2 | Wunschliste & Anschaffungsplanung: Priorität, Zielpreis, manuelle Preisbeobachtung, Budget, Übergang in Sparziel/Bestellung | offen |
+| 4.1 | Bestellungen & Retouren: Lieferstatus, Rückgabe-/Widerrufsfrist mit Herleitung, Retoure, offene Erstattung (Abgleich mit Haushaltsbuch), Belege | **fertig (0.16.0)** |
+| 4.2 | Wunschliste & Anschaffungsplanung: Priorität, Zielpreis, manuelle Preisbeobachtung, Budget, Übergang in Sparziel/Bestellung | in Arbeit |
 | 4.3 | Aufgaben ausbauen: wiederkehrend, Checklisten, Historie, Verknüpfungen | offen |
 | 4.4 | Kalender: Tag/Woche/Monat, eigene Termine, abgeleitete Einträge (Fristen, Zahlungen, Lieferungen), Kalender-Export | offen |
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | offen |
 
 ## Tests
+- Ab 0.16.0: 167 Einheits-/Integrationstests (zusätzlich Rückgabefrist: 14 Tage, Händlerfrist, Ladenkauf, Wochenende; Bestellung mit Zahlung, Kern-Frist mit Korrektur, Retoure mit Teilerstattungen, Zuordnung von Buchungen, Hinweise) und 17 End-to-End-Abläufe (zusätzlich Bestellungen).
 - Ab 0.15.0: 157 Einheits-/Integrationstests und 16 End-to-End-Abläufe (zusätzlich Texterkennung: lokal geladen, Belegtext erkannt und durchsuchbar, keine Anfragen an fremde Server).
 - Ab 0.14.0: 156 Einheits-/Integrationstests (zusätzlich Kalenderdatei: Aufbau, Erinnerungen, Escaping, Zeilenfaltung, Fristen neutral/mit Details) und 15 End-to-End-Abläufe (Dokumente-Ablauf prüft zusätzlich den Kalender-Export).
 - Ab 0.13.0: 153 Einheits-/Integrationstests (zusätzlich Policen mit Vertrag, Schadensfall-Ablauf, Erstattung mit Buchung, Sonderkündigung nach §§ 92/111 VVG, Löschen, Hinweise) und 15 End-to-End-Abläufe (zusätzlich Versicherungen).

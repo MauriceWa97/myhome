@@ -59,6 +59,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 ### Organisation (06, 07, 08, 09, 19)
 - `order` (merchant, order_date, total_minor, delivery_status, tracking_no, return_deadline, return_status, refund_open_minor)
 - `order_line` (→ item nach Lieferung)
+- **Umgesetzt (0.16.0, Migration `org.orders` v1):** `ord_order` (merchant, description, order_no, order_date, total_minor, payment_tx_id → Buchung im Haushaltsbuch über dessen API, delivery_status `bestellt|versendet|geliefert|storniert`, carrier, tracking_no, expected_on, received_on, is_distance, merchant_return_days, manual_return_deadline, manual_note, return_status `keine|angemeldet|versendet|erhalten|erstattet|abgelehnt`, return_started_on, return_sent_on, return_tracking, refund_expected_minor, refund_received_minor, refund_on, refund_tx_id, notes). Positionen (`order_line`) folgen mit dem Inventar (Phase 5). Rückgabefrist als Kern-`deadline` (kind `rueckgabe`, source_module `org.orders`); Rechnung und Retourenschein über Kern-`link` (from_type `ord_order`).
 - `wish_item` (priority, target_price_minor, url, budget_minor, status) + `price_observation`
 - `waste_type`, `waste_pickup` (→ event)
 

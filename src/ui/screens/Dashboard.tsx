@@ -1,4 +1,4 @@
-import { formatMoney, sum } from '../../core/money';
+import { formatMoney, money, sum } from '../../core/money';
 import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Icon } from '../components/Icon';
@@ -106,6 +106,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <PlanningTile title={title} />;
     case 'contracts.fristen':
       return <ContractsTile title={title} />;
+    case 'org.orders.offen':
+      return <OrdersTile title={title} />;
     case 'core.schnellzugriff':
       return (
         <>
@@ -116,6 +118,7 @@ function TileBody({ id, title }: { id: string; title: string }) {
             {app.registry.isEnabled('finance.ledger') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.ledger' })}>Haushaltsbuch</button>}
             {app.registry.isEnabled('finance.planning') && <button className="chip" onClick={() => push({ kind: 'module', id: 'finance.planning' })}>Planung</button>}
             {app.registry.isEnabled('contracts.contracts') && <button className="chip" onClick={() => push({ kind: 'module', id: 'contracts.contracts' })}>Verträge</button>}
+            {app.registry.isEnabled('org.orders') && <button className="chip" onClick={() => push({ kind: 'module', id: 'org.orders' })}>Bestellungen</button>}
             <button className="chip" onClick={() => push({ kind: 'module', id: 'core.documents' })}>Dokumente</button>
             <button className="chip" onClick={() => push({ kind: 'settings', page: 'module' })}>Module</button>
           </div>
@@ -186,6 +189,28 @@ function ContractsTile({ title }: { title: string }) {
         </div>
       ))}
       {total.data && (list.data?.length ?? 0) > 0 && <div className="small muted">Fixkosten {formatMoney(total.data)} pro Monat</div>}
+    </button>
+  );
+}
+
+function OrdersTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const list = useAsync(() => app.orders.list(today), [tick]);
+  const all = list.data ?? [];
+  const refund = all.reduce((s, o) => s + o.refundOpen.minor, 0n);
+  const top = [...all].sort((a, b) => Number(!a.attention) - Number(!b.attention)).slice(0, 3);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'org.orders' })}>
+      <h3><Icon name="box" size={14} /> {title}</h3>
+      {list.data && all.length === 0 && <div className="muted">Nichts offen – hier tippen zum Erfassen.</div>}
+      {top.map((o) => (
+        <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <span>{o.description}</span>
+          <span className="small" style={{ color: o.attention ? 'var(--warn)' : undefined }}>{o.returnBy ? `zurück bis ${fmtDate(o.returnBy)}` : o.return_status !== 'keine' ? 'Retoure' : o.delivery_status === 'geliefert' ? 'geliefert' : 'unterwegs'}</span>
+        </div>
+      ))}
+      {refund > 0n && <div className="small muted">Offene Erstattungen {formatMoney(money(refund))}</div>}
     </button>
   );
 }

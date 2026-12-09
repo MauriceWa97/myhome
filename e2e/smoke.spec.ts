@@ -937,3 +937,62 @@ test('Texterkennung: lokal geladen, Belegtext landet in den Stichworten', async 
   expect(foreign).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('Bestellungen: Lieferung, Rückgabefrist mit Herleitung, Retoure, Erstattung zuordnen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const de = (iso: string) => iso.split('-').reverse().join('.');
+  await page.goto('/');
+  await setup(page, 'Bestellung Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /Bestellungen & Retouren/ }).click();
+
+  await page.getByRole('button', { name: 'Bestellung erfassen' }).click();
+  await page.getByLabel('Was wurde bestellt?').fill('Laufschuhe');
+  await page.getByLabel('Händler', { exact: true }).fill('Beispiel Shop');
+  await page.getByLabel('Betrag in €').fill('89,90');
+  await page.getByLabel('Bestellt am').fill(day(-5));
+  await page.getByLabel('Zahlung im Haushaltsbuch buchen').selectOption({ label: 'von Girokonto' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('bestellstatus')).toHaveText('bestellt');
+  await expect(page.getByText('zugeordnet', { exact: true })).toBeVisible();
+
+  // Geliefert vor 2 Tagen -> Frist 12 Tage ab heute
+  await page.getByLabel('Datum des neuen Stands').fill(day(-2));
+  await page.getByRole('button', { name: 'Geliefert', exact: true }).click();
+  await expect(page.getByText(`Bis ${de(day(12))}`)).toBeVisible();
+  await expect(page.getByText('dieser Tag zählt nicht mit', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Frist korrigieren' }).click();
+  await page.getByLabel('Rückgabe bis').fill(day(40));
+  await page.getByLabel('Woher stammt das Datum?').fill('Aktion 30 Tage extra');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(`Bis ${de(day(40))}`)).toBeVisible();
+  await expect(page.getByText('manuell: Aktion 30 Tage extra')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/29-bestellung.png', fullPage: true });
+
+  // Rückgabe, Retoure verschickt, Erstattung gebucht
+  await page.getByRole('button', { name: 'Zurückgeben' }).click();
+  await page.getByRole('button', { name: 'Rückgabe anmelden' }).click();
+  await expect(page.getByTestId('bestellstatus')).toHaveText('Rückgabe angemeldet');
+  await page.getByLabel('Sendungsnummer der Retoure (optional)').fill('RET-77');
+  await page.getByRole('button', { name: 'Retoure abgeschickt' }).click();
+  await expect(page.getByTestId('bestellstatus')).toHaveText('Retoure unterwegs');
+  await expect(page.getByText('RET-77')).toBeVisible();
+  await page.getByRole('button', { name: 'Erstattung erhalten' }).click();
+  await page.getByLabel('Im Haushaltsbuch buchen').selectOption({ label: 'Eingang auf Girokonto' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('bestellstatus')).toHaveText('erstattet');
+  await expect(page.getByText('· im Haushaltsbuch', { exact: false })).toBeVisible();
+
+  // Liste: erledigt, Hinweise
+  await page.getByRole('button', { name: 'Bestellungen', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Erledigte anzeigen (1)' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/30-bestellungen.png' });
+  expect(errors).toEqual([]);
+});

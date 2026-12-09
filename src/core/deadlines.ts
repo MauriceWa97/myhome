@@ -2,7 +2,7 @@ import type { SqlDatabase } from './db/types';
 import { registeredTables } from './repo/entityStore';
 import { buildIcs, type IcsEntry } from './ics';
 
-export const DEADLINE_KIND_LABEL: Record<string, string> = { kuendigung: 'Kündigungsfrist' };
+export const DEADLINE_KIND_LABEL: Record<string, string> = { kuendigung: 'Kündigungsfrist', rueckgabe: 'Rückgabefrist' };
 
 export interface DeadlineEntry { id: string; kind: string; date: string; basis: string; is_manual_override: number; reminder_offsets: string | null; source_module: string; source_id: string; title: string }
 

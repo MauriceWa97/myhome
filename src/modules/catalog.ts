@@ -8,6 +8,8 @@ import { CONTRACT_MIGRATIONS } from './contracts/schema';
 import { CONTRACT_NOTICE_RULES } from './contracts/notices';
 import { INSURANCE_MIGRATIONS } from './insurance/schema';
 import { INSURANCE_NOTICE_RULES } from './insurance/notices';
+import { ORDER_MIGRATIONS } from './orders/schema';
+import { ORDER_NOTICE_RULES } from './orders/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -63,7 +65,15 @@ const DEFS: Def[] = [
     },
     noticeRules: INSURANCE_NOTICE_RULES,
   }],
-  [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.'],
+  [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.', {
+    requires: ['finance.ledger'],
+    migrations: ORDER_MIGRATIONS,
+    tables: {
+      ord_order: { module: 'org.orders', label: 'Bestellung', titleField: 'description', bodyFields: ['merchant', 'order_no', 'tracking_no', 'return_tracking', 'notes'] },
+    },
+    tiles: [tile('org.orders.offen', 'Bestellungen', 'breit')],
+    noticeRules: ORDER_NOTICE_RULES,
+  }],
   [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.'],
   [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.'],
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')] }],
