@@ -1886,3 +1886,38 @@ test('Raumklima: Außen- und Raumwert, Lüftungsempfehlung, Schimmelrisiko, Heiz
   await expect(page.getByRole('button', { name: 'Zähler anlegen' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Simulator: Fehlerfälle im Simulationsraum, Daten nur dort sichtbar', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Simulator Test Passphrase');
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Datenraum/ }).click();
+  await expect(page.getByText('Fehlerfälle', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Simulationsraum öffnen' }).click();
+  await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+  await page.getByText('Fehlerfälle', { exact: true }).click();
+  const r = page.getByRole('dialog', { name: 'Simulationsbericht' });
+  await expect(r.getByText('Zähler zurückgesetzt: abgefangen')).toBeVisible({ timeout: 30_000 });
+  await expect(r.getByText('−40 °C im Wohnzimmer: abgefangen')).toBeVisible();
+  await expect(r.getByText('nicht abgefangen')).toHaveCount(0);
+  await page.screenshot({ path: 'e2e-out/53-simulator.png', fullPage: true });
+  await r.getByRole('button', { name: 'Schließen' }).click();
+
+  // Simulierte Daten sind unter Zuhause sichtbar und als simuliert gekennzeichnet
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Strom & Energie/ }).click();
+  await expect(page.getByText(/simuliert · Ø/)).toBeVisible();
+  await page.getByRole('button', { name: 'Übersicht', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Datenraum/ }).click();
+  await page.getByRole('button', { name: 'Zu persönlichen Daten wechseln' }).click();
+  await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Strom & Energie/ }).click();
+  await expect(page.getByRole('button', { name: 'Zähler anlegen' })).toBeVisible();
+  await expect(page.getByText(/simuliert/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

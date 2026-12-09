@@ -2,6 +2,13 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.35.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.4
+
+### Hinzugefügt
+- Simulator (Einstellungen → Datenraum, nur im Simulationsraum): Szenarien „2-Zimmer-Wohnung, ein Jahr“, „1-Zimmer-Wohnung, 3 Monate“ und „Fehlerfälle“ mit festem Startwert (immer dieselben Daten). Erzeugt Wohnung, Räume, Zähler mit Wochenablesungen (inkl. Wasserzähler-Tausch), Tarife, Raumklima mit Tagesgang, Heizung, Duschen/Kochen/Lüften und einen Heizplan – alles über die normalen Prüfungen und mit Herkunft „simuliert“.
+- Fehlerfälle (Tippfehler, zurückgesetzter Zähler, −40 °C im Wohnzimmer, Datum in der Zukunft) mit Bericht, ob MyHome sie abfängt; „Simulationsdaten leeren“.
+- Test über alle Tabellen: Der Produktivraum enthält nie Datensätze mit `is_simulated = 1`.
+
 ## [0.34.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.3
 
 ### Hinzugefügt

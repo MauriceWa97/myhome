@@ -1,6 +1,6 @@
 # Simulationskonzept
 
-Stand: 08.12.2026 · Status: **[EMPFEHLUNG]**
+Stand: 09.12.2026 · Status: **[EMPFEHLUNG]**, Teil Energie/Raumklima umgesetzt in 0.35.0 (ADR-034)
 
 ## 1. Grundsätze (bestätigte Anforderungen)
 - Vollständig getrennte Testumgebung.

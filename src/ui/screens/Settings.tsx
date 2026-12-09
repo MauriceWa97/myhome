@@ -1,3 +1,4 @@
+import { SCENARIOS, type SimReport } from '../../sim/simulator';
 import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Row, Section, TopBar, useAsync, fmtDateTime, Sheet } from '../components/common';
@@ -255,6 +256,7 @@ function DataspacePage() {
       <Section footer="Der Simulationsraum ist eine eigene, getrennte Datenbank für Tests ohne echte Geräte. Simulationsdaten gelangen nie in deine persönlichen Daten und nie in Backups.">
         <Row title="Aktiver Datenraum" right={<span className={`badge ${sim ? 'crit' : 'ok'}`}>{sim ? 'Simulation' : 'Persönlich'}</span>} chevron={false} />
       </Section>
+      {sim && <SimulatorSection />}
       <button className={sim ? 'btn' : 'btn danger'} style={{ marginTop: 20 }} onClick={() => setConfirm(true)}>{sim ? 'Zu persönlichen Daten wechseln' : 'Simulationsraum öffnen'}</button>
       {confirm && (
         <Sheet label="Datenraum wechseln" onClose={() => setConfirm(false)}>
@@ -266,6 +268,45 @@ function DataspacePage() {
     </>
   );
 }
+
+function SimulatorSection() {
+  const { app, refresh, toast } = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [report, setReport] = useState<SimReport | null>(null);
+  const [err, setErr] = useState('');
+  async function run(id: string) {
+    setBusy(id); setErr('');
+    try { const r = await app.simulator.run(id, new Date()); setReport(r); refresh(); toast('Simulation erzeugt'); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(null); }
+  }
+  return (
+    <>
+      <Section title="Simulator" footer="Erzeugt mit festem Startwert immer dieselben Daten: Wohnung, Räume, Zähler mit Ablesungen, Tarife und Raumklima, alle mit Herkunft „simuliert“. Danach findest du sie unter Zuhause. Läuft nur hier im Simulationsraum.">
+        {SCENARIOS.map((sc) => (
+          <Row key={sc.id} title={sc.name} sub={sc.description} right={busy === sc.id ? <span className="badge">läuft …</span> : undefined} onClick={busy ? undefined : () => void run(sc.id)} />
+        ))}
+      </Section>
+      {err && <div className="error" role="alert">{err}</div>}
+      <button className="btn secondary" disabled={!!busy} onClick={async () => { await app.simulator.clear(); refresh(); setReport(null); toast('Simulationsdaten geleert'); }}>Simulationsdaten leeren</button>
+      {report && (
+        <Sheet label="Simulationsbericht" onClose={() => setReport(null)}>
+          <h2 style={{ margin: 0 }}>{report.scenario}</h2>
+          <p className="small muted">{report.rooms} Räume · {report.meters} Zähler · {report.meterReadings} Zählerstände · {report.tariffs} Tarife · {report.climateReadings} Raumklima-Werte</p>
+          {report.faults.length > 0 && (
+            <Section title="Fehlerfälle">
+              {report.faults.map((f) => (
+                <Row key={f.fault} title={`${FAULT_LABEL[f.fault]}: ${f.caught ? 'abgefangen' : 'nicht abgefangen'}`} sub={f.message} right={<span className={`badge ${f.caught ? 'ok' : 'crit'}`}>{f.caught ? 'ok' : 'Fehler'}</span>} chevron={false} />
+              ))}
+            </Section>
+          )}
+          <button className="btn" onClick={() => setReport(null)}>Schließen</button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+const FAULT_LABEL = { sprung: 'Tippfehler (Sprung)', ruecksetzung: 'Zähler zurückgesetzt', unplausibel: '−40 °C im Wohnzimmer', zukunft: 'Datum in der Zukunft' } as const;
 
 function TrashPage() {
   const { app, pop, tick, refresh, toast } = useApp();
