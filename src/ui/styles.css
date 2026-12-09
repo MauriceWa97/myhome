@@ -170,6 +170,6 @@ button.row:active { background: var(--bg-2); }
 .cal-day:focus-visible { outline: 2px solid var(--accent); }
 .cal-dots { display: flex; gap: 2px; height: 6px; }
 .cal-dots i { width: 6px; height: 6px; border-radius: 3px; display: block; }
-.k-termin { background: var(--accent); } .k-frist { background: var(--crit); } .k-aufgabe { background: var(--warn); } .k-zahlung { background: var(--ok); } .k-lieferung { background: var(--c-zuhause); }
+.k-termin { background: var(--accent); } .k-frist { background: var(--crit); } .k-aufgabe { background: var(--warn); } .k-zahlung { background: var(--ok); } .k-lieferung { background: var(--c-zuhause); } .k-abfuhr { background: var(--c-haushalt); }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-2); padding: 6px 4px; }
 .cal-legend span { display: inline-flex; align-items: center; gap: 4px; }

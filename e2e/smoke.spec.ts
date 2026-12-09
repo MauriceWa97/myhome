@@ -1139,3 +1139,51 @@ test('Kalender: Monat mit Termin, Aufgabe und Frist, Woche, Liste, Export', asyn
   expect(text).toContain('TRIGGER:-PT60M');
   expect(errors).toEqual([]);
 });
+
+test('Abfallkalender: Rhythmus, Import der Kommune, Verschieben, Kalender', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const de = (iso: string) => iso.split('-').reverse().join('.');
+  const ev = (uid: string, d: string, s: string) => `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART;VALUE=DATE:${d.replace(/-/g, '')}\r\nSUMMARY:${s}\r\nEND:VEVENT\r\n`;
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${ev('p1', day(3), 'Papiertonne')}${ev('p2', day(31), 'Papiertonne')}${ev('g1', day(5), 'Gelber Sack')}END:VCALENDAR\r\n`;
+  const file = info.outputPath('abfuhr.ics');
+  await (await import('node:fs/promises')).writeFile(file, ics);
+
+  await page.goto('/');
+  await setup(page, 'Abfall Test Passphrase');
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /^Abfallkalender/ }).click();
+  await page.getByRole('button', { name: 'Abfallart anlegen' }).click();
+  await page.getByLabel('Name').fill('Restmüll');
+  await page.getByLabel('Erster Abfuhrtag').fill(day(1));
+  await page.getByLabel('Alle … Wochen').fill('2');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(`${de(day(1))} · morgen`, { exact: false })).toBeVisible();
+
+  // Import
+  await page.getByRole('button', { name: 'Kalender der Kommune importieren' }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Datei wählen' }).click();
+  await (await chooser).setFiles(file);
+  await expect(page.getByText('3 künftige Termine', { exact: false })).toBeVisible();
+  await expect(page.getByLabel(/„Papiertonne“/)).toHaveValue('neu:Papier|blau');
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.getByText('Papier', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Gelbe Tonne', { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/37-abfall.png', fullPage: true });
+
+  // Verschieben
+  await page.getByRole('button', { name: /^Restmüll/ }).first().click();
+  await page.getByLabel('Verschieben auf').fill(day(2));
+  await page.getByRole('button', { name: 'Verschieben', exact: true }).click();
+  await expect(page.getByText(`${de(day(2))}`, { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('verschoben', { exact: false }).first()).toBeVisible();
+
+  // Kalender zeigt Abfuhr
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Kalender/ }).click();
+  await page.getByRole('tab', { name: 'Liste' }).click();
+  await expect(page.getByText('Abfuhr', { exact: false }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

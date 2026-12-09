@@ -29,6 +29,7 @@ import { Orders } from '../modules/orders/orders';
 import { Wishlist } from '../modules/wishlist/wishlist';
 import { Tasks } from '../core/tasks';
 import { Calendar } from '../modules/calendar/calendar';
+import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -252,9 +253,10 @@ export class AppService {
   get contracts() { return new Contracts(this.need(), this.store, this.ledger); }
   get insurance() { return new Insurance(this.need(), this.store, this.contracts, this.ledger); }
   get tasks() { return new Tasks(this.need(), this.store); }
+  get waste() { return new Waste(this.need(), this.store); }
   get calendar() {
     const on = (id: string) => this.registry.isEnabled(id);
-    return new Calendar(this.need(), this.store, { tasks: this.tasks, ledger: on('finance.ledger') ? this.ledger : null, orders: on('org.orders') ? this.orders : null, activeModules: new Set(this.registry.enabledIds()) });
+    return new Calendar(this.need(), this.store, { tasks: this.tasks, ledger: on('finance.ledger') ? this.ledger : null, orders: on('org.orders') ? this.orders : null, waste: on('org.waste') ? this.waste : null, activeModules: new Set(this.registry.enabledIds()) });
   }
   get orders() { return new Orders(this.need(), this.store, this.ledger); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }

@@ -14,6 +14,8 @@ import { WISHLIST_MIGRATIONS } from './wishlist/schema';
 import { WISHLIST_NOTICE_RULES } from './wishlist/notices';
 import { TASK_NOTICE_RULES } from './tasks/notices';
 import { CALENDAR_MIGRATIONS } from './calendar/schema';
+import { WASTE_MIGRATIONS } from './waste/schema';
+import { WASTE_NOTICE_RULES } from './waste/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -104,7 +106,15 @@ const DEFS: Def[] = [
   [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.'],
   [17, 'household.shopping', 'Einkaufsliste', 'haushalt', 6, 'Manuelle und vorgeschlagene Einkaufslisten.'],
   [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.'],
-  [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.'],
+  [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.', {
+    migrations: WASTE_MIGRATIONS,
+    tables: {
+      waste_type: { module: 'org.waste', label: 'Abfallart', titleField: 'name', bodyFields: ['notes'] },
+      waste_pickup: { module: 'org.waste', label: 'Abfuhrtermin', titleField: 'date', bodyFields: ['note'] },
+    },
+    tiles: [tile('org.waste.naechste', 'Abfuhr', 'klein')],
+    noticeRules: WASTE_NOTICE_RULES,
+  }],
   [20, 'energy.power', 'Strom & Energie', 'zuhause', 7, 'Zählerstände, Tarife, Kosten, Prognosen.'],
   [21, 'energy.climate', 'Heizung & Raumklima', 'zuhause', 7, 'Temperatur, Feuchte, Heizpläne.'],
   [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.'],

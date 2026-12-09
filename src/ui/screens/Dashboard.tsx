@@ -107,6 +107,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <PlanningTile title={title} />;
     case 'contracts.fristen':
       return <ContractsTile title={title} />;
+    case 'org.waste.naechste':
+      return <WasteTile title={title} />;
     case 'org.calendar.agenda':
       return <AgendaTile title={title} />;
     case 'org.orders.offen':
@@ -196,11 +198,28 @@ function ContractsTile({ title }: { title: string }) {
   );
 }
 
+function WasteTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const today = localToday();
+  const until = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const list = useAsync(() => app.waste.pickups(today, until), [tick]);
+  const first = list.data?.[0];
+  const sameDay = (list.data ?? []).filter((p) => p.date === first?.date);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'org.waste' })}>
+      <h3><Icon name="trash" size={14} /> {title}</h3>
+      {list.data && !first && <div className="muted small">Keine Abfuhr in den nächsten 14 Tagen.</div>}
+      {first && <div>{sameDay.map((p) => p.typeName).join(', ')}</div>}
+      {first && <div className="small muted">{first.date === today ? 'heute' : fmtDate(first.date)}</div>}
+    </button>
+  );
+}
+
 function AgendaTile({ title }: { title: string }) {
   const { app, tick, push } = useApp();
   const today = localToday();
   const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
-  const list = useAsync(() => app.calendar.entries(today, tomorrow, today, { kinds: ['termin', 'frist', 'lieferung'] }), [tick]);
+  const list = useAsync(() => app.calendar.entries(today, tomorrow, today, { kinds: ['termin', 'frist', 'lieferung', 'abfuhr'] }), [tick]);
   const items = list.data ?? [];
   return (
     <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'org.calendar' })}>

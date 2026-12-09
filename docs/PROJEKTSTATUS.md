@@ -8,7 +8,7 @@ Letzte Aktualisierung: 09.12.2026
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
 | 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
 | 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
-| 4 Persönliche Organisation | **in Arbeit** (freigegeben 09.12.2026) |
+| 4 Persönliche Organisation | **fertig, Abnahme ausstehend** (freigegeben 09.12.2026) |
 | 5–10 | nicht begonnen |
 
 ## Entscheidungen
@@ -57,9 +57,10 @@ Letzte Aktualisierung: 09.12.2026
 | 4.2 | Wunschliste & Anschaffungsplanung: Priorität, Zielpreis, manuelle Preisbeobachtung, Budget, Übergang in Sparziel/Bestellung | **fertig (0.17.0)** |
 | 4.3 | Aufgaben ausbauen: wiederkehrend, Checklisten, Historie, Verknüpfungen | **fertig (0.18.0)** |
 | 4.4 | Kalender: Tag/Woche/Monat, eigene Termine, abgeleitete Einträge (Fristen, Zahlungen, Lieferungen), Kalender-Export | **fertig (0.19.0)** |
-| 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | in Arbeit |
+| 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.20.0: 190 Einheits-/Integrationstests (zusätzlich Abfallkalender: ICS-Lesen mit Faltung/Escapes, Zuordnung, Rhythmus, Ausfall, Verschieben, Import und Re-Import, Hinweis am Vortag, Kalender, Kalenderdatei) und 21 End-to-End-Abläufe (zusätzlich Abfallkalender mit Datei-Import).
 - Ab 0.19.0: 186 Einheits-/Integrationstests (zusätzlich Kalender: Wiederholungen mit Monatsende und Ende, mehrtägige Termine, Validierung, Zusammenführung aller Quellen, ohne Module, Kalenderdatei mit Uhrzeit/mehrtägig/neutral; ICS-Escaping korrigiert) und 20 End-to-End-Abläufe (zusätzlich Kalender inkl. Export).
 - Ab 0.18.0: 181 Einheits-/Integrationstests (zusätzlich Aufgaben: Wiederholungsschritte mit Monatsende/Schaltjahr, verpasste Termine, ab Erledigung, Folgeaufgabe mit zurückgesetzter Checkliste und Historie, Bezüge zu Verträgen, Hinweis) und 19 End-to-End-Abläufe (zusätzlich Aufgaben).
 - Ab 0.17.0: 173 Einheits-/Integrationstests (zusätzlich Wunschliste: Sortierung, Summen, sichere Links, Preisverlauf und Zielpreis, Sparziel über Planungs-API, Kauf als Bestellung mit Archivierung des Sparziels, ohne Bestellmodul, Hinweise) und 18 End-to-End-Abläufe (zusätzlich Wunschliste).

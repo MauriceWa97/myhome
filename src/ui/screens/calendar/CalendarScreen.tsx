@@ -17,7 +17,7 @@ const monday = (s: string) => { const d = parse(s); return shift(s, -((d.getDay(
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-const KINDS: EntryKind[] = ['termin', 'frist', 'aufgabe', 'lieferung', 'zahlung'];
+const KINDS: EntryKind[] = ['termin', 'frist', 'abfuhr', 'aufgabe', 'lieferung', 'zahlung'];
 
 const covers = (e: CalEntry, d: string) => e.date === d || (!!e.endDate && e.date <= d && e.endDate >= d);
 

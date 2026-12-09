@@ -65,6 +65,9 @@ Die Kern-Tabelle `task` hatte bereits `recurrence`, `checklist`, `category`, `pr
 ### ADR-018 Kalender: eigene Termine plus abgeleitete Einträge zur Laufzeit – UMGESETZT in 0.19.0
 Modul 08 speichert nur eigene Termine (`cal_event`). Fristen (Kern-`deadline`), Aufgaben (Kern-Dienst), erwartete Zahlungen (`Ledger.projectedFlows`, als Prognose gekennzeichnet, nur ab heute, ohne Umbuchungen) und erwartete Lieferungen (`Orders.list`) werden bei jeder Anzeige über die jeweilige API gelesen und nie kopiert; bearbeitet wird im Quellmodul. Wiederholungen nutzen dieselbe Datumslogik wie Aufgaben (Monatsende-Regel). Kalenderdatei: Wiederholungen werden für 12 Monate als Einzeltermine mit stabiler UID ausgeschrieben statt als RRULE, weil RRULE kürzere Monate überspringt und damit von der App abweichen würde. Uhrzeiten werden als „floating“ Ortszeit geschrieben (ohne Zeitzone), passend für ein einzelnes iPhone. Nebenbei behoben: Semikolons wurden im ICS-Text nicht maskiert.
 
+### ADR-019 Abfallkalender: Rhythmus, Ausnahmen und Import als Datei – UMGESETZT in 0.20.0
+Abfallarten mit festem Wochenrhythmus; Feiertagsverschiebungen als Ausfall plus Einzeltermin, damit der Rhythmus erhalten bleibt. Der Kalender der Kommune wird als .ics-Datei ausgewählt und nur lokal gelesen (kein Abruf von URLs, kein Abo-Link). Erneuter Import ersetzt künftige importierte Termine; Vergangenes bleibt. Fällt ein importierter Termin auf einen Rhythmus-Tag derselben Art, erscheint er einmal. Erinnerung als Hinweis am Vortag und in der Kalenderdatei am Vorabend 19 Uhr. Die Abfuhr erscheint im Kalender (Modul 08) über die Modul-API.
+
 ### Abnahme Phase 3 und Freigabe Phase 4 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 3 (bis Version 0.15.0) abgenommen und Phase 4 (Persönliche Organisation) freigegeben. Praxisprüfungen auf dem iPhone (Kamera, PDF-Vorschau, Kalender-Import, Tempo der Texterkennung) bleiben als Rückmeldung erwünscht.
 
@@ -88,3 +91,4 @@ Modul 08 speichert nur eigene Termine (`cal_event`). Fristen (Kern-`deadline`), 
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
 | E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |
 | ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |
+| E-14 | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | PWA + Kalenderdatei beibehalten, später neu bewerten (`docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md`) | vor Phase 5 |

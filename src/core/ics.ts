@@ -17,6 +17,8 @@ export interface IcsEntry {
   location?: string | null;
   /** Erinnerungen in Minuten vor Beginn, nur mit Uhrzeit. */
   reminderMinutes?: number[];
+  /** Zusätzliche Auslöser im ICS-Format relativ zum Beginn, z. B. „-PT5H“ (ganztägig: Vorabend 19 Uhr). */
+  alarms?: string[];
 }
 const TIME = /^\d{2}:\d{2}$/;
 
@@ -80,6 +82,9 @@ export function buildIcs(entries: IcsEntry[], opts: { calendarName?: string; now
     }
     for (const m of timed ? [...new Set(e.reminderMinutes ?? [])].filter((x) => Number.isInteger(x) && x >= 0).sort((a, b) => b - a) : []) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.summary)}`, `TRIGGER:${m === 0 ? 'PT0M' : `-PT${m}M`}`, 'END:VALARM');
+    }
+    for (const t of (e.alarms ?? []).filter((x) => /^-?P(T?\d+[DHMS])+$|^-?P\d+DT\d+[HMS]$/.test(x))) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.summary)}`, `TRIGGER:${t}`, 'END:VALARM');
     }
     lines.push('END:VEVENT');
   }

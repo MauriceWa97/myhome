@@ -64,6 +64,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 - `wish_item` (priority, target_price_minor, url, budget_minor, status) + `price_observation`
 - **Umgesetzt (0.17.0, Migration `org.wishlist` v1):** `wish_item` (name, category, priority `hoch|mittel|niedrig`, target_price_minor, url (nur http/https), shop, wanted_by, status `offen|gekauft|verworfen`, goal_id → Sparziel über Planungs-API, order_id → Bestellung über Bestell-API, bought_on, bought_price_minor, closed_note, notes) und `wish_price` (item_id, observed_on, price_minor, shop, origin `manuell|gerät|simuliert` (derzeit immer manuell), note). Das Budget eines Wunsches ist das verknüpfte Sparziel.
 - `waste_type`, `waste_pickup` (→ event)
+- **Umgesetzt (0.20.0, Migration `org.waste` v1):** `waste_type` (name, color, rule_start, rule_weeks 1–52, rule_until, remind, notes) und `waste_pickup` (type_id, date, origin `manuell|import|ausfall`, import_uid, note). Rhythmus-Termine werden berechnet, nicht gespeichert; `ausfall` blendet einen berechneten Termin aus.
 - **Umgesetzt (0.19.0, Migration `org.calendar` v1):** `cal_event` (title, start_date, end_date (einschließlich, mehrtägig), start_time/end_time `HH:MM` (ohne = ganztägig), location, repeat JSON `{every, unit, day?}`, repeat_until, reminder_minutes (nur für die Kalenderdatei), notes). Abgeleitete Einträge werden nicht gespeichert.
 
 ### Wohnung (10, 11, 12, 13, 25, 26, 28)

@@ -6,6 +6,7 @@ import { buildIcs, type IcsEntry } from '../../core/ics';
 import type { Money } from '../../core/money';
 import type { Ledger } from '../finance/ledger';
 import type { Orders } from '../orders/orders';
+import type { Waste } from '../waste/waste';
 
 /**
  * Kalender (Modul 08): eigene Termine plus abgeleitete Einträge, die zur Laufzeit über die
@@ -14,8 +15,8 @@ import type { Orders } from '../orders/orders';
 
 export class CalendarError extends Error {}
 
-export type EntryKind = 'termin' | 'frist' | 'aufgabe' | 'zahlung' | 'lieferung';
-export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { termin: 'Termin', frist: 'Frist', aufgabe: 'Aufgabe', zahlung: 'Zahlung', lieferung: 'Lieferung' };
+export type EntryKind = 'termin' | 'frist' | 'aufgabe' | 'zahlung' | 'lieferung' | 'abfuhr';
+export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { termin: 'Termin', frist: 'Frist', aufgabe: 'Aufgabe', zahlung: 'Zahlung', lieferung: 'Lieferung', abfuhr: 'Abfuhr' };
 
 export interface CalEntry {
   key: string;
@@ -74,7 +75,7 @@ export function occurrenceStarts(e: CalEvent, from: string, to: string, limit = 
   return out;
 }
 
-export interface CalendarSources { tasks: Tasks | null; ledger: Ledger | null; orders: Orders | null; activeModules: Set<string> }
+export interface CalendarSources { tasks: Tasks | null; ledger: Ledger | null; orders: Orders | null; waste?: Waste | null; activeModules: Set<string> }
 
 const DEADLINE_SOURCE: Record<string, string> = { 'contracts.contracts': 'con_contract', 'org.orders': 'ord_order' };
 
@@ -168,7 +169,12 @@ export class Calendar {
         out.push({ key: `lieferung:${o.id}`, kind: 'lieferung', date: o.expected_on, title: o.description, detail: [o.merchant, o.carrier, o.tracking_no].filter(Boolean).join(' · '), sourceType: 'ord_order', sourceId: o.id, sourceModule: 'org.orders' });
       }
     }
-    const order: Record<EntryKind, number> = { termin: 0, frist: 1, aufgabe: 2, lieferung: 3, zahlung: 4 };
+    if (want('abfuhr') && this.sources.waste) {
+      for (const p of await this.sources.waste.pickups(from, to)) {
+        out.push({ key: `abfuhr:${p.typeId}:${p.date}`, kind: 'abfuhr', date: p.date, title: p.typeName, detail: p.note, sourceType: 'waste_type', sourceId: p.typeId, sourceModule: 'org.waste' });
+      }
+    }
+    const order: Record<EntryKind, number> = { termin: 0, frist: 1, abfuhr: 2, aufgabe: 3, lieferung: 4, zahlung: 5 };
     return out.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || order[a.kind] - order[b.kind]);
   }
 

@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.20.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.5
+
+### Hinzugefügt
+- Abfallkalender (Bereich Organisation): Abfallarten mit Farbe und festem Rhythmus (alle n Wochen, optional bis Datum), Einzeltermine, „Termin entfällt“ und „Verschieben“ (z. B. Feiertag).
+- Import des Abfuhrkalenders der Kommune als .ics-Datei, nur lokal gelesen; Zuordnung zu Abfallarten mit Vorschlag (Restmüll, Bio, Papier, Gelbe Tonne, Glas …); erneuter Import ersetzt künftige Termine.
+- Hinweis am Vortag („Morgen Abfuhr: …“), Kachel „Abfuhr“, Abfuhr im Kalender, Kalenderdatei mit Erinnerung am Vorabend 19 Uhr.
+- Entscheidungsvorlage „Erinnerungen: PWA oder native App“ (E-14).
+
+### Geändert
+- Datenbank-Migration `org.waste` v1.
+
 ## [0.19.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.4
 
 ### Hinzugefügt
