@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.10.0] – 2026-12-09 · Phase 2, Arbeitspaket 2.6c
+
+### Hinzugefügt
+- Ratenpläne: Rate, Anzahl, abweichende letzte Rate, Rhythmus; auf Wunsch im Haushaltsbuch eingeplant; Fortschritt und Restschuld; Restschuld zählt im Vermögen.
+- Forderungen und Auslagen sowie private Schulden: Teilzahlungen, optional als Buchung im Haushaltsbuch, Hinweis nach Fälligkeit; offene Beträge zählen im Vermögen.
+- Simulation Anschaffung: Sparzeit aus Erspartem und Sparrate, Finanzierung mit Monatsrate, Zinsen und Gesamtkosten.
+- Simulation Wohnkosten: Monatskosten, Anteil am Einkommen, Vergleich zu heute, Einmalkosten, Hinweis bei Kaution über drei Kaltmieten.
+- Simulationen speichern und wieder öffnen.
+- Finanzieller Jahresbericht: Einnahmen, Ausgaben, Sparquote, Nettovermögen, Monate, größte Kategorien, Budgets, Sparziele, steuerlich relevante Summen; druckbar.
+
+### Geändert
+- Datenbank-Migration `finance.planning` v3.
+
 ## [0.9.0] – 2026-12-09 · Phase 2, Arbeitspaket 2.6b
 
 ### Hinzugefügt

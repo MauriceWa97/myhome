@@ -40,6 +40,21 @@ export const PLANNING_NOTICE_RULES: NoticeRule[] = [
     },
   },
   {
+    id: 'finance.forderung-faellig',
+    description: 'Erinnert an offene Forderungen/Auslagen und private Schulden nach ihrer Fälligkeit.',
+    async evaluate({ db, now }) {
+      const today = localDate(now);
+      const list = (await reader(db).receivables(today)).filter((r) => r.overdue);
+      return list.map((r) => ({
+        dedupeKey: r.id,
+        severity: r.direction === 'schuld' ? 'warnung' as const : 'info' as const,
+        title: r.direction === 'forderung' ? `${r.counterparty} schuldet dir ${formatMoney(r.open)}` : `Du schuldest ${r.counterparty} ${formatMoney(r.open)}`,
+        explanation: `${r.reason ? `${r.reason}. ` : ''}Fällig seit ${r.due_date!.split('-').reverse().join('.')}. Regel: offener Betrag mit Fälligkeitsdatum vor heute.`,
+        sourceId: r.id,
+      }));
+    },
+  },
+  {
     id: 'finance.toepfe-ungedeckt',
     description: 'Warnt, wenn Sparziele/Rücklagen mehr Geld vorsehen, als auf dem verknüpften Konto liegt.',
     async evaluate({ db, now }) {

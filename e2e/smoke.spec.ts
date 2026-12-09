@@ -598,3 +598,74 @@ test('Vermögen und Liquiditätsprognose', async ({ page }) => {
   await expect(page.getByText(/^Prognose: am .* im Minus$/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Ratenplan, Forderung, Simulationen und Jahresbericht', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Raten Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('3.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Budgets & Sparziele' }).click();
+
+  // Ratenplan, im Haushaltsbuch eingeplant
+  await page.getByRole('button', { name: 'Ratenpläne' }).click();
+  await page.getByRole('button', { name: '+ Neu' }).click();
+  await page.getByLabel('Wofür?').fill('Waschmaschine');
+  await page.getByLabel('Rate in €', { exact: true }).fill('49,90');
+  await page.getByLabel('Anzahl Raten').fill('10');
+  await page.getByLabel('Im Haushaltsbuch einplanen (Konto)').selectOption({ label: 'Girokonto' });
+  await expect(page.getByText('Gesamt: 499,00 € in 10 Raten.')).toBeVisible();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(/von 10 Raten · 49,90 € monatlich/)).toBeVisible();
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Forderung mit Teilzahlung und Buchung
+  await page.getByRole('button', { name: 'Forderungen & Auslagen' }).click();
+  await page.getByRole('button', { name: 'Jemand schuldet mir' }).click();
+  await page.getByLabel('Wer?').fill('Anna Muster');
+  await page.getByLabel('Betrag in €').fill('80');
+  await page.getByLabel('Wofür? (optional)').fill('Konzertkarten');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Bekomme ich (80,00 €)')).toBeVisible();
+  await page.getByRole('button', { name: /^Anna Muster/ }).click();
+  await page.getByLabel('Betrag in €').fill('30');
+  await page.getByLabel('Im Haushaltsbuch buchen').selectOption({ label: 'Eingang auf Girokonto' });
+  await page.getByRole('button', { name: 'Zahlung erhalten' }).last().click();
+  await expect(page.getByText('Bekomme ich (50,00 €)')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/20-forderungen.png' });
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Vermögen: Giro 3.030 € + Forderung 50 € − Restraten
+  await page.getByRole('button', { name: /^Vermögen/ }).click();
+  await expect(page.getByLabel('Nettovermögen')).toHaveText(/^\d\.\d{3},\d{2} €$/);
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Simulation Anschaffung mit Finanzierung
+  await page.getByRole('button', { name: 'Simulationen (Anschaffung, Wohnkosten)' }).click();
+  await page.getByLabel('Preis in €').fill('10.000');
+  await page.getByLabel('Finanzierung: Monate').fill('12');
+  await page.getByLabel('Zins p. a. in %').fill('6');
+  await expect(page.getByLabel('Monatsrate')).toHaveText('860,67 €');
+  await page.getByLabel('Name der Simulation').fill('Gebrauchtwagen');
+  await page.getByRole('button', { name: 'Simulation speichern' }).click();
+  await expect(page.getByRole('button', { name: 'Gebrauchtwagen öffnen' })).toBeVisible();
+  // Wohnkosten
+  await page.getByRole('radio', { name: 'Wohnkosten' }).click();
+  await page.getByLabel('Kaltmiete in €').fill('800');
+  await page.getByLabel('Nebenkosten-Vorauszahlung in €').fill('200');
+  await page.getByLabel('Mietkaution in €').fill('3.000');
+  await expect(page.getByLabel('Wohnkosten gesamt')).toHaveText('1.000,00 €');
+  await expect(page.getByText('Kaution über drei Kaltmieten (2.400,00 €)')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/21-simulation.png', fullPage: true });
+  await page.getByRole('button', { name: 'Planung' }).click();
+
+  // Jahresbericht
+  await page.getByRole('button', { name: 'Jahresbericht' }).click();
+  await expect(page.getByText('Einnahmen und Ausgaben')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/22-jahresbericht.png', fullPage: true });
+  expect(errors).toEqual([]);
+});

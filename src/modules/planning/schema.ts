@@ -61,5 +61,39 @@ CREATE TABLE plan_asset_value (${STD},
 CREATE INDEX plan_asset_value_asset ON plan_asset_value(asset_id, value_date);
 `,
     },
+    {
+      version: 3,
+      name: 'Ratenpläne, Forderungen/Auslagen, Simulationen',
+      sql: `
+CREATE TABLE plan_installment (${STD},
+  name TEXT NOT NULL,
+  rate_minor INTEGER NOT NULL CHECK (rate_minor > 0),
+  rate_count INTEGER NOT NULL CHECK (rate_count BETWEEN 1 AND 600),
+  last_rate_minor INTEGER CHECK (last_rate_minor IS NULL OR last_rate_minor > 0),
+  interval TEXT NOT NULL DEFAULT 'monatlich' CHECK (interval IN ('woechentlich', 'monatlich', 'quartalsweise', 'halbjaehrlich', 'jaehrlich')),
+  first_date TEXT NOT NULL,
+  account_id TEXT, recurrence_id TEXT, last_transaction_id TEXT,
+  is_archived INTEGER NOT NULL DEFAULT 0, notes TEXT);
+
+CREATE TABLE plan_receivable (${STD},
+  direction TEXT NOT NULL CHECK (direction IN ('forderung', 'schuld')),
+  counterparty TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  paid_minor INTEGER NOT NULL DEFAULT 0 CHECK (paid_minor >= 0),
+  reason TEXT,
+  entry_date TEXT NOT NULL,
+  due_date TEXT,
+  settled_date TEXT,
+  notes TEXT,
+  CHECK (paid_minor <= amount_minor));
+CREATE INDEX plan_receivable_open ON plan_receivable(settled_date, due_date);
+
+CREATE TABLE plan_scenario (${STD},
+  kind TEXT NOT NULL CHECK (kind IN ('anschaffung', 'wohnkosten')),
+  name TEXT NOT NULL,
+  params TEXT NOT NULL CHECK (json_valid(params)),
+  notes TEXT);
+`,
+    },
   ],
 };

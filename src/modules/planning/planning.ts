@@ -2,7 +2,7 @@ import type { SqlDatabase } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
 import { money, toDb, type Money } from '../../core/money';
 import type { AccountKind, Ledger, ProjectedFlow } from '../finance/ledger';
-import { addDays } from '../finance/recurrence';
+import { addDays, nthOccurrence, INTERVAL_LABEL, type Interval } from '../finance/recurrence';
 
 /**
  * Finanzplanung (Modul 03): Budgets, Sparziele, Rücklagentöpfe.
@@ -19,6 +19,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
 const abs = (n: bigint) => (n < 0n ? -n : n);
+const roundHalf = (a: bigint, b: bigint) => (2n * a + b) / (2n * b);
 
 export function monthRange(month: string) {
   if (!MONTH.test(month)) throw new PlanningError('Ungültiger Monat');
@@ -137,6 +138,95 @@ export function liquiditySeries(start: Money, today: string, flows: ProjectedFlo
   }
   for (const p of points) if (p.balance.minor < lowest.balance.minor) lowest = p;
   return { points, lowest, end: money(bal) };
+}
+
+export interface InstallmentRow {
+  id: string;
+  created_at: string;
+  name: string;
+  rate_minor: number;
+  rate_count: number;
+  last_rate_minor: number | null;
+  interval: Interval;
+  first_date: string;
+  account_id: string | null;
+  recurrence_id: string | null;
+  last_transaction_id: string | null;
+  is_archived: number;
+  notes: string | null;
+  version: number;
+}
+
+/** Termine, Gesamtbetrag und Stand eines Ratenplans zum Stichtag (fällige Raten gelten laut Plan als bezahlt). */
+export function installmentStatus(r: Pick<InstallmentRow, 'rate_minor' | 'rate_count' | 'last_rate_minor' | 'interval' | 'first_date'>, asOf: string) {
+  const dates = Array.from({ length: r.rate_count }, (_, i) => nthOccurrence({ interval: r.interval, start: r.first_date }, i));
+  const amountAt = (i: number) => BigInt(i === r.rate_count - 1 && r.last_rate_minor ? r.last_rate_minor : r.rate_minor);
+  const total = dates.reduce((s, _d, i) => s + amountAt(i), 0n);
+  const paidCount = dates.filter((d) => d <= asOf).length;
+  const paid = dates.slice(0, paidCount).reduce((s, _d, i) => s + amountAt(i), 0n);
+  return {
+    dates, total: money(total), paidCount, paid: money(paid), remaining: money(total - paid),
+    next: dates[paidCount] ?? null, last: dates[dates.length - 1]!, done: paidCount === r.rate_count,
+  };
+}
+
+export interface Installment extends InstallmentRow {
+  rate: Money;
+  account_name: string | null;
+  status: ReturnType<typeof installmentStatus>;
+}
+
+export interface InstallmentInput {
+  name: string;
+  rate: Money;
+  count: number;
+  lastRate?: Money | null;
+  interval?: Interval;
+  firstDate: string;
+  /** Gesetzt: Raten als wiederkehrende Buchung im Haushaltsbuch einplanen. */
+  accountId?: string | null;
+  categoryId?: string | null;
+  notes?: string | null;
+}
+
+export type ReceivableDirection = 'forderung' | 'schuld';
+export interface ReceivableRow {
+  id: string;
+  direction: ReceivableDirection;
+  counterparty: string;
+  amount_minor: number;
+  paid_minor: number;
+  reason: string | null;
+  entry_date: string;
+  due_date: string | null;
+  settled_date: string | null;
+  notes: string | null;
+  version: number;
+}
+export interface Receivable extends ReceivableRow {
+  amount: Money;
+  paid: Money;
+  open: Money;
+  overdue: boolean;
+}
+export interface ReceivableInput {
+  direction: ReceivableDirection;
+  counterparty: string;
+  amount: Money;
+  reason?: string | null;
+  entryDate: string;
+  dueDate?: string | null;
+  notes?: string | null;
+}
+
+export type ScenarioKind = 'anschaffung' | 'wohnkosten';
+export interface Scenario {
+  id: string;
+  kind: ScenarioKind;
+  name: string;
+  params: Record<string, unknown>;
+  updated_at: string;
+  version: number;
 }
 
 export interface BudgetRow {
@@ -404,13 +494,25 @@ export class Planning {
     });
   }
 
-  /** Nettovermögen zu einem Stichtag: Kontostände + Vermögenswerte − Schulden. */
+  /** Nettovermögen zu einem Stichtag: Kontostände + Vermögenswerte + offene Forderungen − Schulden, Restraten, private Schulden. */
   async netWorth(asOf: string) {
-    const [balances, assets] = await Promise.all([this.ledger.balancesAt(asOf), this.assets(asOf, { includeArchived: true })]);
+    const [balances, assets, inst, recv] = await Promise.all([
+      this.ledger.balancesAt(asOf), this.assets(asOf, { includeArchived: true }), this.installmentRows(), this.receivableRows(),
+    ]);
     const accounts = balances.reduce((s, b) => s + b.balance.minor, 0n);
     const assetSum = assets.filter((a) => !a.isLiability).reduce((s, a) => s + (a.value?.minor ?? 0n), 0n);
     const debt = assets.filter((a) => a.isLiability).reduce((s, a) => s + (a.value?.minor ?? 0n), 0n);
-    return { date: asOf, accounts: money(accounts), assets: money(assetSum), liabilities: money(debt), net: money(accounts + assetSum - debt) };
+    // Restschuld besteht ab Anlage des Plans bzw. ab der ersten Rate, falls diese früher liegt (nachträglich erfasster Kauf)
+    const installments = inst.filter((r) => (r.first_date < r.created_at.slice(0, 10) ? r.first_date : r.created_at.slice(0, 10)) <= asOf).reduce((s, r) => s + installmentStatus(r, asOf).remaining.minor, 0n);
+    const openAt = (r: ReceivableRow) => r.entry_date <= asOf && (!r.settled_date || r.settled_date > asOf);
+    const claims = recv.filter((r) => r.direction === 'forderung' && openAt(r)).reduce((s, r) => s + BigInt(r.amount_minor - r.paid_minor), 0n);
+    const owed = recv.filter((r) => r.direction === 'schuld' && openAt(r)).reduce((s, r) => s + BigInt(r.amount_minor - r.paid_minor), 0n);
+    const liabilities = debt + installments + owed;
+    return {
+      date: asOf, accounts: money(accounts), assets: money(assetSum + claims), liabilities: money(liabilities),
+      installments: money(installments), receivables: money(claims), privateDebts: money(owed),
+      net: money(accounts + assetSum + claims - liabilities),
+    };
   }
 
   /** Nettovermögen zum Ende der letzten `months` Monate (laufender Monat: heute). */
@@ -437,6 +539,221 @@ export class Planning {
     const income = flows.filter((f) => f.amount.minor > 0n && !f.transfer).reduce((s, f) => s + f.amount.minor, 0n);
     const expense = flows.filter((f) => f.amount.minor < 0n && !f.transfer).reduce((s, f) => s + f.amount.minor, 0n);
     return { accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, balance: a.balance })), start, until, flows, ...series, income: money(income), expense: money(expense) };
+  }
+
+  // ---------- Ratenpläne ----------
+  private installmentRows() {
+    return this.db.query<InstallmentRow>('SELECT * FROM plan_installment WHERE deleted_at IS NULL ORDER BY is_archived, first_date');
+  }
+
+  async installments(today: string): Promise<Installment[]> {
+    const rows = await this.installmentRows();
+    const accounts = rows.some((r) => r.account_id) ? await this.ledger.accounts({ includeArchived: true }) : [];
+    return rows.map((r) => ({ ...r, rate: money(r.rate_minor), account_name: accounts.find((a) => a.id === r.account_id)?.name ?? null, status: installmentStatus(r, today) }));
+  }
+
+  /** Legt einen Ratenplan an; optional werden die Raten im Haushaltsbuch als wiederkehrende Buchung eingeplant. */
+  async createInstallment(i: InstallmentInput, today: string): Promise<string> {
+    const name = clean(i.name);
+    if (!name) throw new PlanningError('Name fehlt');
+    if (i.rate.minor <= 0n) throw new PlanningError('Die Rate muss größer als 0 sein');
+    if (!Number.isInteger(i.count) || i.count < 1 || i.count > 600) throw new PlanningError('Anzahl der Raten 1 bis 600');
+    if (i.lastRate && i.lastRate.minor <= 0n) throw new PlanningError('Die letzte Rate muss größer als 0 sein');
+    if (!DATE.test(i.firstDate)) throw new PlanningError('Ungültiges Datum der ersten Rate');
+    const interval = i.interval ?? 'monatlich';
+    if (!(interval in INTERVAL_LABEL)) throw new PlanningError('Unbekannter Rhythmus');
+    const lastDiffers = !!i.lastRate && i.lastRate.minor !== i.rate.minor && i.count > 1;
+    let recurrenceId: string | null = null;
+    let lastTx: string | null = null;
+    if (i.accountId) {
+      const schedule = { interval, start: i.firstDate };
+      const equalCount = lastDiffers ? i.count - 1 : i.count;
+      recurrenceId = await this.ledger.createRecurrence({
+        accountId: i.accountId, amount: money(-i.rate.minor), counterparty: name, purpose: `Rate (${i.count} Raten)`, categoryId: i.categoryId ?? null,
+        interval, startDate: i.firstDate, endDate: nthOccurrence(schedule, equalCount - 1),
+      }, today);
+      if (lastDiffers) {
+        const lastDate = nthOccurrence(schedule, i.count - 1);
+        lastTx = await this.ledger.addTransaction({
+          accountId: i.accountId, date: lastDate, amount: money(-i.lastRate!.minor), counterparty: name, purpose: 'Letzte Rate', categoryId: i.categoryId ?? null,
+          status: lastDate <= today ? 'tatsaechlich' : 'geplant',
+        });
+      }
+    }
+    return this.store.create('plan_installment', {
+      name, rate_minor: toDb(i.rate), rate_count: i.count, last_rate_minor: lastDiffers ? toDb(i.lastRate!) : null, interval, first_date: i.firstDate,
+      account_id: i.accountId || null, recurrence_id: recurrenceId, last_transaction_id: lastTx, notes: clean(i.notes),
+    });
+  }
+
+  async updateInstallment(id: string, patch: { name: string; notes?: string | null; archived?: boolean }, version?: number) {
+    const name = clean(patch.name);
+    if (!name) throw new PlanningError('Name fehlt');
+    await this.store.update('plan_installment', id, { name, notes: clean(patch.notes), is_archived: patch.archived ? 1 : 0 }, version);
+  }
+
+  /** Löscht den Plan; künftige geplante Raten im Haushaltsbuch werden entfernt, gebuchte bleiben. */
+  async deleteInstallment(id: string, today: string) {
+    const [r] = await this.db.query<InstallmentRow>('SELECT * FROM plan_installment WHERE id = ? AND deleted_at IS NULL', [id]);
+    if (!r) return;
+    if (r.recurrence_id) await this.ledger.deleteRecurrence(r.recurrence_id, today);
+    if (r.last_transaction_id) {
+      const [t] = await this.ledger.transactions({ status: 'geplant' }).then((l) => l.filter((x) => x.id === r.last_transaction_id));
+      if (t) await this.ledger.deleteTransaction(t.id);
+    }
+    await this.store.softDelete('plan_installment', id);
+  }
+
+  // ---------- Forderungen und Auslagen ----------
+  private receivableRows() {
+    return this.db.query<ReceivableRow>('SELECT * FROM plan_receivable WHERE deleted_at IS NULL ORDER BY settled_date IS NOT NULL, coalesce(due_date, entry_date)');
+  }
+
+  async receivables(today: string, opts: { includeSettled?: boolean } = {}): Promise<Receivable[]> {
+    const rows = (await this.receivableRows()).filter((r) => opts.includeSettled || !r.settled_date);
+    return rows.map((r) => ({
+      ...r, amount: money(r.amount_minor), paid: money(r.paid_minor), open: money(r.amount_minor - r.paid_minor),
+      overdue: !r.settled_date && !!r.due_date && r.due_date < today,
+    }));
+  }
+
+  private validateReceivable(r: ReceivableInput) {
+    const counterparty = clean(r.counterparty);
+    if (!counterparty) throw new PlanningError(r.direction === 'forderung' ? 'Wer schuldet dir das Geld?' : 'Wem schuldest du das Geld?');
+    if (r.direction !== 'forderung' && r.direction !== 'schuld') throw new PlanningError('Unbekannte Art');
+    if (r.amount.minor <= 0n) throw new PlanningError('Der Betrag muss größer als 0 sein');
+    if (!DATE.test(r.entryDate)) throw new PlanningError('Ungültiges Datum');
+    if (r.dueDate && !DATE.test(r.dueDate)) throw new PlanningError('Ungültiges Fälligkeitsdatum');
+    return counterparty;
+  }
+
+  async createReceivable(r: ReceivableInput): Promise<string> {
+    const counterparty = this.validateReceivable(r);
+    return this.store.create('plan_receivable', {
+      direction: r.direction, counterparty, amount_minor: toDb(r.amount), reason: clean(r.reason), entry_date: r.entryDate, due_date: r.dueDate || null, notes: clean(r.notes),
+    });
+  }
+
+  async updateReceivable(id: string, r: ReceivableInput, version?: number) {
+    const counterparty = this.validateReceivable(r);
+    const [cur] = await this.db.query<ReceivableRow>('SELECT * FROM plan_receivable WHERE id = ? AND deleted_at IS NULL', [id]);
+    if (!cur) throw new PlanningError('Eintrag nicht gefunden');
+    if (r.amount.minor < BigInt(cur.paid_minor)) throw new PlanningError('Der Betrag ist kleiner als das bereits Bezahlte');
+    const settled = r.amount.minor === BigInt(cur.paid_minor);
+    await this.store.update('plan_receivable', id, {
+      direction: r.direction, counterparty, amount_minor: toDb(r.amount), reason: clean(r.reason), entry_date: r.entryDate, due_date: r.dueDate || null, notes: clean(r.notes),
+      settled_date: settled ? cur.settled_date ?? r.entryDate : null,
+    }, version);
+  }
+
+  deleteReceivable(id: string) {
+    return this.store.softDelete('plan_receivable', id);
+  }
+
+  /**
+   * (Teil-)Zahlung erfassen. Optional als Buchung im Haushaltsbuch: Forderung = Einnahme, Schuld = Ausgabe.
+   * Ist alles bezahlt, gilt der Eintrag als erledigt.
+   */
+  async payReceivable(id: string, amount: Money, date: string, bookOnAccountId?: string | null): Promise<{ settled: boolean; transactionId: string | null }> {
+    if (!DATE.test(date)) throw new PlanningError('Ungültiges Datum');
+    const [r] = await this.db.query<ReceivableRow>('SELECT * FROM plan_receivable WHERE id = ? AND deleted_at IS NULL', [id]);
+    if (!r) throw new PlanningError('Eintrag nicht gefunden');
+    if (r.settled_date) throw new PlanningError('Bereits erledigt');
+    const open = BigInt(r.amount_minor - r.paid_minor);
+    if (amount.minor <= 0n) throw new PlanningError('Der Betrag muss größer als 0 sein');
+    if (amount.minor > open) throw new PlanningError(`Höchstens der offene Betrag (${open / 100n},${String(open % 100n).padStart(2, '0')} €)`);
+    let transactionId: string | null = null;
+    if (bookOnAccountId) {
+      transactionId = await this.ledger.addTransaction({
+        accountId: bookOnAccountId, date, amount: r.direction === 'forderung' ? amount : money(-amount.minor), counterparty: r.counterparty,
+        purpose: r.reason ? `${r.direction === 'forderung' ? 'Erstattung' : 'Rückzahlung'}: ${r.reason}` : r.direction === 'forderung' ? 'Erstattung' : 'Rückzahlung',
+      });
+    }
+    const paid = BigInt(r.paid_minor) + amount.minor;
+    const settled = paid === BigInt(r.amount_minor);
+    await this.store.update('plan_receivable', id, { paid_minor: Number(paid), settled_date: settled ? date : null });
+    return { settled, transactionId };
+  }
+
+  // ---------- Simulationen ----------
+  /** Kennzahlen aus dem Haushaltsbuch als Ausgangswerte: Durchschnitt der letzten 3 abgeschlossenen Monate. */
+  async baseline(today: string, months = 3) {
+    const [y, m] = today.split('-').map(Number) as [number, number];
+    const endT = y * 12 + (m - 1) - 1;
+    const startT = endT - (months - 1);
+    const from = `${Math.floor(startT / 12)}-${String((startT % 12) + 1).padStart(2, '0')}-01`;
+    const to = monthRange(`${Math.floor(endT / 12)}-${String((endT % 12) + 1).padStart(2, '0')}`).to;
+    const [totals, byCat, accounts, cats] = await Promise.all([
+      this.ledger.totals(from, to), this.ledger.totalsByCategory(from, to), this.ledger.accounts(), this.ledger.categories('ausgabe'),
+    ]);
+    const n = BigInt(months);
+    const avg = (v: bigint) => money(v < 0n ? -roundHalf(-v, n) : roundHalf(v, n));
+    const housingIds = new Set(cats.filter((c) => /miete|nebenkosten|wohnen/i.test(c.name)).map((c) => c.id));
+    const housing = byCat.filter((c) => c.kind === 'ausgabe' && c.categoryId && housingIds.has(c.categoryId)).reduce((s, c) => s + c.total.minor, 0n);
+    const liquid = accounts.filter((a) => LIQUID_KINDS.includes(a.kind)).reduce((s, a) => s + a.balance.minor, 0n);
+    const savings = accounts.filter((a) => a.kind === 'spar').reduce((s, a) => s + a.balance.minor, 0n);
+    return {
+      from, to, months,
+      avgIncome: avg(totals.income.minor), avgExpense: avg(totals.expense.minor), avgNet: avg(totals.net.minor),
+      currentHousing: avg(-housing), liquid: money(liquid), savings: money(savings), available: money(liquid + savings),
+    };
+  }
+
+  async scenarios(kind?: ScenarioKind): Promise<Scenario[]> {
+    const rows = await this.db.query<Omit<Scenario, 'params'> & { params: string }>(
+      `SELECT id, kind, name, params, updated_at, version FROM plan_scenario WHERE deleted_at IS NULL ${kind ? 'AND kind = ?' : ''} ORDER BY updated_at DESC`, kind ? [kind] : []);
+    return rows.map((r) => ({ ...r, params: JSON.parse(r.params) as Record<string, unknown> }));
+  }
+
+  async saveScenario(kind: ScenarioKind, name: string, params: string, id?: string, version?: number): Promise<string> {
+    const n = clean(name);
+    if (!n) throw new PlanningError('Name fehlt');
+    if (kind !== 'anschaffung' && kind !== 'wohnkosten') throw new PlanningError('Unbekannte Simulation');
+    try { JSON.parse(params); } catch { throw new PlanningError('Ungültige Parameter'); }
+    if (id) { await this.store.update('plan_scenario', id, { name: n, params }, version); return id; }
+    return this.store.create('plan_scenario', { kind, name: n, params });
+  }
+
+  deleteScenario(id: string) {
+    return this.store.softDelete('plan_scenario', id);
+  }
+
+  // ---------- Jahresbericht ----------
+  async yearReport(year: number, today: string) {
+    const from = `${year}-01-01`;
+    const endOfYear = `${year}-12-31`;
+    const to = endOfYear < today ? endOfYear : today;
+    const [months, totals, byCat, tax, startNw, endNw] = await Promise.all([
+      this.ledger.monthlyTotals(year), this.ledger.totals(from, endOfYear), this.ledger.totalsByCategory(from, endOfYear),
+      this.ledger.taxRelevantTotals(from, endOfYear), this.netWorth(`${year - 1}-12-31`), this.netWorth(to),
+    ]);
+    const savingsRate = totals.income.minor > 0n ? Number((totals.net.minor * 1000n) / totals.income.minor) / 10 : null;
+    const topExpenses = byCat.filter((c) => c.kind === 'ausgabe').slice(0, 8);
+    // Budgets: Monate über Budget (bis zum aktuellen Monat)
+    const lastMonth = to.slice(0, 7);
+    const budgetMonths: Record<string, { name: string; over: number; warn: number; months: number }> = {};
+    for (let i = 1; i <= 12; i++) {
+      const mm = `${year}-${String(i).padStart(2, '0')}`;
+      if (mm > lastMonth) break;
+      for (const b of await this.budgets(mm)) {
+        if (!b.is_active) continue;
+        const e = (budgetMonths[b.id] ??= { name: b.name, over: 0, warn: 0, months: 0 });
+        e.months++;
+        if (b.level === 'ueberschritten') e.over++;
+        else if (b.level === 'warnung') e.warn++;
+      }
+    }
+    const goalRows = await this.db.query<{ name: string; kind: GoalKind; dep: number | null; wd: number | null }>(`
+      SELECT g.name, g.kind,
+        SUM(CASE WHEN e.amount_minor > 0 THEN e.amount_minor END) AS dep, SUM(CASE WHEN e.amount_minor < 0 THEN e.amount_minor END) AS wd
+      FROM plan_goal g JOIN plan_goal_entry e ON e.goal_id = g.id AND e.deleted_at IS NULL AND e.entry_date BETWEEN ? AND ?
+      WHERE g.deleted_at IS NULL GROUP BY g.id ORDER BY g.sort`, [from, endOfYear]);
+    return {
+      year, from, to, months, totals, savingsRate, topExpenses, tax,
+      netWorthStart: startNw, netWorthEnd: endNw, netWorthChange: money(endNw.net.minor - startNw.net.minor),
+      budgets: Object.values(budgetMonths),
+      goals: goalRows.map((g) => ({ name: g.name, kind: g.kind, deposits: money(g.dep ?? 0), withdrawals: money(g.wd ?? 0) })),
+    };
   }
 
   /**

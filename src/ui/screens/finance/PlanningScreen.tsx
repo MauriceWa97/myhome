@@ -7,6 +7,10 @@ import { GOAL_KIND_LABEL, type Budget, type BudgetLevel, type Goal, type GoalEnt
 import { Amount, moneyInput } from './forms';
 import { WealthView } from './WealthView';
 import { LiquidityView } from './LiquidityView';
+import { InstallmentsView } from './InstallmentsView';
+import { ReceivablesView } from './ReceivablesView';
+import { SimulationsView } from './SimulationsView';
+import { YearReportView } from './YearReportView';
 
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const LEVEL_COLOR: Record<BudgetLevel, string> = { ok: 'var(--ok)', warnung: 'var(--warn)', ueberschritten: 'var(--crit)' };
@@ -40,7 +44,7 @@ export function PlanningScreen() {
   const [budgetSheet, setBudgetSheet] = useState<{ budget?: Budget } | null>(null);
   const [goalSheet, setGoalSheet] = useState<{ goal?: Goal; kind?: GoalKind } | null>(null);
   const [goalId, setGoalId] = useState<string | null>(null);
-  const [view, setView] = useState<'vermoegen' | 'liquiditaet' | null>(null);
+  const [view, setView] = useState<'vermoegen' | 'liquiditaet' | 'raten' | 'forderungen' | 'simulation' | 'jahr' | null>(null);
   const nw = useAsync(() => app.planning.netWorth(today), [tick]);
   const liq = useAsync(() => app.planning.liquidity(today, 90), [tick]);
   const [y, m] = month.split('-').map(Number) as [number, number];
@@ -52,6 +56,10 @@ export function PlanningScreen() {
 
   if (view === 'vermoegen') return <WealthView onBack={() => setView(null)} />;
   if (view === 'liquiditaet') return <LiquidityView onBack={() => setView(null)} />;
+  if (view === 'raten') return <InstallmentsView onBack={() => setView(null)} />;
+  if (view === 'forderungen') return <ReceivablesView onBack={() => setView(null)} />;
+  if (view === 'simulation') return <SimulationsView onBack={() => setView(null)} />;
+  if (view === 'jahr') return <YearReportView onBack={() => setView(null)} />;
   const active = list.filter((g) => !g.is_archived);
   const goalRow = (g: Goal) => {
     const p = g.progress;
@@ -78,6 +86,10 @@ export function PlanningScreen() {
         <Row icon="swap" color="var(--c-finanzen)" title="Liquiditätsprognose"
           sub={liq.data && liq.data.accounts.length ? <>Tiefster Stand in 3 Monaten: <span style={{ color: liq.data.lowest.balance.minor < 0n ? 'var(--crit)' : undefined }}>{formatMoney(liq.data.lowest.balance)}</span> (Prognose)</> : 'Prognose aus geplanten und wiederkehrenden Buchungen'}
           onClick={() => setView('liquiditaet')} />
+        <Row icon="list" color="var(--c-finanzen)" title="Ratenpläne" onClick={() => setView('raten')} />
+        <Row icon="plus" color="var(--c-finanzen)" title="Forderungen & Auslagen" onClick={() => setView('forderungen')} />
+        <Row icon="finanzen" color="var(--bg-3)" title="Simulationen (Anschaffung, Wohnkosten)" onClick={() => setView('simulation')} />
+        <Row icon="finanzen" color="var(--bg-3)" title="Jahresbericht" onClick={() => setView('jahr')} />
       </Section>
       <div className="period">
         <button className="iconbtn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Vorheriger Monat"><Icon name="back" size={22} /></button>

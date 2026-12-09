@@ -52,7 +52,7 @@ describe('Planung (rein)', () => {
 describe('Finanzplanung', () => {
   it('Migrationen finance.planning', async () => {
     const { db } = await setup();
-    expect((await schemaVersions(db))['finance.planning']).toBe(2);
+    expect((await schemaVersions(db))['finance.planning']).toBe(3);
   });
 
   it('Budget je Kategorie und Gesamtbudget aus dem Haushaltsbuch; geplante Ausgaben als Prognose', async () => {

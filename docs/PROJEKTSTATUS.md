@@ -6,7 +6,7 @@ Letzte Aktualisierung: 08.12.2026
 |---|---|
 | 0 Planung und Architektur | abgeschlossen |
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
-| 2 Haushaltsbuch und Finanzplanung | **in Arbeit** (freigegeben 08.12.2026) |
+| 2 Haushaltsbuch und Finanzplanung | **fertig, Abnahme ausstehend** (freigegeben 08.12.2026) |
 | 3–10 | nicht begonnen |
 
 ## Entscheidungen
@@ -38,9 +38,10 @@ Letzte Aktualisierung: 08.12.2026
 | 2.5 | Berichte (Monat/Jahr, Vergleich Vormonat/Vorjahr, Sparquote, Kategorien mit Anteil, Monatsverlauf, steuerlich relevante Summen), Drill-down in die Buchungsliste, „Alle Buchungen & Suche“ (Freitext, Konto, Kategorie inkl. „ohne“, Art, Status, Zeitraum, Betragsspanne, steuerlich relevant), CSV-Export (Excel/Numbers, Schutz vor Formel-Injektion), Druck/PDF über die Druckansicht, globale Suche öffnet Buchungen im Haushaltsbuch, Betragseingabe „2.000“ = 2.000 € | fertig (0.7.0); PDF auf dem iPhone über Druckansicht [UNVERIFIZIERT] |
 | 2.6a | Budgets je Ausgabenkategorie und Gesamtbudget mit Warnschwelle und Hinweisen, Prognose inkl. geplanter Ausgaben, Sparziele und Rücklagentöpfe (Zielbetrag, Termin, Monatsrate, nötige Rate, Einzahlung/Entnahme, Konto-Zuordnung mit Deckungsprüfung), Kachel „Budgets & Sparziele“ | fertig (0.8.0) |
 | 2.6b | Vermögen: Vermögenswerte und Schulden mit manuellen Wertständen, Nettovermögen heute und Verlauf 12 Monate; Liquiditätsprognose 30 Tage bis 12 Monate aus geplanten und wiederkehrenden Buchungen, tiefster Stand, Monatsenden, Hinweis bei Minus in 60 Tagen | fertig (0.9.0) |
-| 2.6c | Raten, Forderungen/Auslagen, Anschaffungs- und Wohnkostensimulation, Jahresbericht | offen |
+| 2.6c | Ratenpläne (optional im Haushaltsbuch eingeplant, Restschuld im Vermögen), Forderungen/Auslagen und private Schulden mit Teilzahlungen und Hinweis bei Fälligkeit, Simulation Anschaffung (Sparzeit, Finanzierung mit Annuität) und Wohnkosten (Anteil am Einkommen, Einmalkosten, Kautionsgrenze), Jahresbericht (druckbar) | fertig (0.10.0) |
 
 ## Tests
+- Ab 0.10.0: 119 Einheits-/Integrationstests (zusätzlich Annuität, Anschaffung, Wohnkosten, Ratenpläne inkl. Einplanung und Löschen, Forderungen mit Teilzahlung, Ausgangswerte, Jahresbericht) und 12 End-to-End-Abläufe.
 - Ab 0.9.0: 108 Einheits-/Integrationstests (zusätzlich Kontostand zum Stichtag, Nettovermögen, Prognose ohne Doppelzählung, Hinweis) und 11 End-to-End-Abläufe (zusätzlich Vermögen und Liquidität).
 - Ab 0.8.0: 104 Einheits-/Integrationstests (zusätzlich Budgetstatus in Cent, Monatsbedarf, Budgets aus Haushaltsbuch, Hinweise, Töpfe und Deckung, Simulationsraum) und 10 End-to-End-Abläufe (zusätzlich Finanzplanung).
 - Ab 0.7.0: 96 Einheits-/Integrationstests (zusätzlich Filter, Monats- und Steuersummen, CSV-Export inkl. Formel-Schutz und Wiedereinlesen) und 9 End-to-End-Abläufe (zusätzlich Berichte, Filter, CSV-Download, Druckansicht).
@@ -61,4 +62,4 @@ Letzte Aktualisierung: 08.12.2026
 1. App auf dem iPhone aktualisieren (0.2.0), entsperren, Technik-Diagnose laufen lassen (neu: „Verschlüsselte Speicherung“).
 2. Bitte einmal einen echten CSV-Export der eigenen Bank testen (bleibt auf dem iPhone). Falls die Bank nicht erkannt wird: Spalten zuordnen und Rückmeldung geben, welche Bank.
 3. Bericht einmal auf dem iPhone über „Drucken oder als PDF sichern“ als PDF ablegen und Rückmeldung geben.
-4. Phase 2 weiter mit 2.6c: Raten, Forderungen/Auslagen, Anschaffungs- und Wohnkostensimulation, Jahresbericht. Danach Abnahme Phase 2.
+4. Abnahme Phase 2 durch den Auftraggeber; danach Freigabe für Phase 3 (Verträge & Versicherungen) erforderlich.
