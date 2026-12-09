@@ -205,7 +205,7 @@ function LinkError({ message, onClose }: { message: string; onClose: () => void 
     <div className="sheet-backdrop">
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Link nicht lesbar">
         <h2>Link nicht lesbar</h2>
-        <p>{message}. Es wurde nichts gespeichert. Das Format steht unter Einstellungen → Kurzbefehle.</p>
+        <p>{message}. Es wurde nichts gespeichert. Das Format steht unter Einstellungen → iPhone-Integration.</p>
         <button className="btn" onClick={onClose}>OK</button>
       </div>
     </div>

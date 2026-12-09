@@ -60,3 +60,11 @@ export class Assistant {
     await this.settings.set(KEY, { ...p, params });
   }
 }
+
+/** App-Kennzeichen: aus, nur wichtige (Warnung/kritisch) oder alle offenen Hinweise. */
+export type BadgeMode = 'aus' | 'wichtig' | 'alle';
+export const BADGE_MODES: BadgeMode[] = ['aus', 'wichtig', 'alle'];
+export function badgeCount(open: { severity: string }[], mode: BadgeMode): number {
+  if (mode === 'aus') return 0;
+  return mode === 'alle' ? open.length : open.filter((n) => n.severity !== 'info').length;
+}

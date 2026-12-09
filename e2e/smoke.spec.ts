@@ -2129,7 +2129,9 @@ test('Schnellerfassung per Link: Hinweis vor der Einrichtung, Vorausfüllen, Bes
   await page.getByRole('button', { name: 'OK', exact: true }).click();
 
   await page.getByRole('button', { name: 'Einstellungen' }).first().click();
-  await page.getByRole('button', { name: /Kurzbefehle & Links/ }).click();
+  await page.getByRole('button', { name: /iPhone-Integration/ }).click();
+  await page.getByRole('radio', { name: 'Nur wichtige' }).click();
+  await expect(page.getByRole('radio', { name: 'Nur wichtige' })).toHaveAttribute('aria-checked', 'true');
   await page.getByLabel('Betrag').fill('3,50');
   await page.getByLabel('Empfänger').fill('Bäckerei');
   await expect(page.getByTestId('gebauter-link')).toContainText('#/neu?typ=ausgabe&betrag=3%2C50&text=B%C3%A4ckerei');

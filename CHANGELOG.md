@@ -2,6 +2,14 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.44.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.3
+
+### Hinzugefügt
+- **Kennzeichen am App-Symbol** (Einstellungen → iPhone-Integration): Zahl offener Hinweise am MyHome-Symbol, wahlweise aus, nur wichtige oder alle. Standard aus. Zählt nur den persönlichen Datenraum, nie die Simulation. Aktualisiert sich, solange MyHome geöffnet ist; es werden keine Mitteilungen gesendet und kein Dienst genutzt. iOS verlangt dafür die Erlaubnis für Mitteilungen.
+
+### Geändert
+- „Kurzbefehle & Links“ heißt jetzt „iPhone-Integration“ und enthält auch das Kennzeichen.
+
 ## [0.43.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.1
 
 ### Hinzugefügt

@@ -32,3 +32,13 @@ describe('Schnellerfassung per Link', () => {
     expect(parseQuickLink(url.slice(url.indexOf('#')), T)).toEqual({ typ: 'ausgabe', betrag: '3,50', text: 'Bäckerei & Café', zweck: null });
   });
 });
+
+import { badgeCount } from '../src/core/assistant';
+describe('App-Kennzeichen', () => {
+  it('zählt je Einstellung', () => {
+    const open = [{ severity: 'info' }, { severity: 'warnung' }, { severity: 'kritisch' }];
+    expect(badgeCount(open, 'aus')).toBe(0);
+    expect(badgeCount(open, 'wichtig')).toBe(2);
+    expect(badgeCount(open, 'alle')).toBe(3);
+  });
+});

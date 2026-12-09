@@ -18,9 +18,10 @@ import { fromBase64 } from '../core/crypto/encoding';
 import { evaluatePrf, registerPasskey } from '../platform/passkey';
 import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
-import { evaluateNotices } from '../core/notices';
+import { evaluateNotices, openNotices } from '../core/notices';
 import { weeklyReview } from '../core/weeklyReview';
-import { Assistant } from '../core/assistant';
+import { Assistant, BADGE_MODES, badgeCount, type BadgeMode } from '../core/assistant';
+import { setBadge } from '../platform/badge';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
 import { Planning } from '../modules/planning/planning';
@@ -469,6 +470,24 @@ export class AppService {
     return header;
   }
 
+  // ---------- App-Kennzeichen (10.3) ----------
+  async badgeMode(): Promise<BadgeMode> {
+    const m = await this.prodSettings.get<BadgeMode>('badge.mode', 'aus');
+    return BADGE_MODES.includes(m) ? m : 'aus';
+  }
+  async setBadgeMode(m: BadgeMode) {
+    if (!BADGE_MODES.includes(m)) throw new Error('Ungültige Einstellung');
+    await this.prodSettings.set('badge.mode', m);
+    await this.updateBadge();
+  }
+  /** Zahl am App-Symbol: offene Hinweise des persönlichen Datenraums (nie Simulation). */
+  async updateBadge(now = new Date()) {
+    if (!this.prodDb) return;
+    const mode = await this.badgeMode();
+    const open = mode === 'aus' ? [] : await openNotices(this.prodDb, new Set(this.registry.enabledIds()), now);
+    await setBadge(badgeCount(open, mode));
+  }
+
   // ---------- Hinweise ----------
   async refreshNotices() {
     if (this.registry.isEnabled('finance.ledger')) {
@@ -489,5 +508,6 @@ export class AppService {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,
     }, new Date(), await this.assistant.prefs());
+    try { await this.updateBadge(); } catch (e) { logger.error('kennzeichen', 'aktualisieren-fehlgeschlagen', (e as Error).message); }
   }
 }

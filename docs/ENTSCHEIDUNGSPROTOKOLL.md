@@ -172,6 +172,11 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Strenge Prüfung (`src/core/quickLink.ts`): feste Typen, Betrag 0,01 bis 100.000 €, Mengen als Dezimaltext, Fälligkeit heute/morgen/Datum, Texte ohne Steuer- und Richtungszeichen, max. 120 Zeichen, Link max. 1.000 Zeichen.
 - [UNVERIFIZIERT] iOS öffnet Links aus Kurzbefehlen nach bisherigen Berichten in Safari, nicht in der Home-Bildschirm-App; Safari hat einen getrennten Speicher. Deshalb Link-Test in den Einstellungen und ein Hinweis auf der Einrichtungsseite, statt dort versehentlich einen zweiten Datenbestand anzulegen.
 
+### ADR-043 App-Kennzeichen ohne Push – UMGESETZT in 0.44.0
+- Badging API (`navigator.setAppBadge`), auf iOS nur in der Home-Bildschirm-App ab 16.4 und nur mit Mitteilungs-Erlaubnis (WebKit-Blog „Badging for Home Screen Web Apps“). Die Erlaubnis wird nur beim Einschalten aus einer Nutzeraktion angefragt; MyHome zeigt selbst keine Mitteilungen.
+- Standard „aus“, weil die Zahl auch bei gesperrtem iPhone sichtbar ist. Zählt offene, nicht zurückgestellte Hinweise des persönlichen Datenraums (nie Simulation), „nur wichtige“ = Warnung und kritisch.
+- Aktualisierung nach jeder Hinweis-Auswertung (`AppService.updateBadge`), also nur bei geöffneter App; im Hintergrund bräuchte es Web-Push (E-12, nur Vorlage).
+
 ### Abnahme Phase 9 und Freigabe Phase 10 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 9 (bis Version 0.42.0) abgenommen und Phase 10 (Erweiterte iPhone-Integration) freigegeben. E-16 ist entschieden: vorerst keine KI-Schnittstelle, der Assistent bleibt regelbasiert und sendet nichts. Phase 10 wird als PWA umgesetzt (E-14); Web-Push (E-12) nur als Vorlage.
 

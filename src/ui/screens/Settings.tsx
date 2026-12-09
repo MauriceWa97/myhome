@@ -35,7 +35,7 @@ export function Settings({ page }: { page?: string }) {
         <Row icon="backup" color="#0a84ff" title="Backup & Wiederherstellung" onClick={go('backup')} />
         <Row icon="flask" color="#ff375f" title="Datenraum & Simulation" onClick={go('datenraum')} />
         <Row icon="trash" color="#8e8e93" title="Papierkorb" onClick={go('papierkorb')} />
-        <Row icon="link" color="#64d2ff" title="Kurzbefehle & Links" sub="Schnellerfassung über Siri, NFC, Kurzbefehle" onClick={go('kurzbefehle')} />
+        <Row icon="link" color="#64d2ff" title="iPhone-Integration" sub="Kennzeichen am Symbol, Kurzbefehle & Links" onClick={go('kurzbefehle')} />
       </Section>
       <Section>
         <Row icon="list" color="#8e8e93" title="Fehlerprotokoll" onClick={go('protokoll')} />
