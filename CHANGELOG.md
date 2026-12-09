@@ -2,7 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.37.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.2
+## [0.38.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.3
+
+### Hinzugefügt
+- Automatisierungen (Zuhause → Automatisierungen) mit Szenen, Regeln und Verlauf.
+- Szenen: mehrere Gerätebefehle auf einen Tipp; enthält eine Szene Aktionen der Klasse „hoch“, fragt sie nach Face ID oder Passphrase.
+- Regeln: Auslöser Uhrzeit (mit Wochentagen), Gerätezustand (z. B. Fenster offen, Temperatur über 24 °C) oder nur von Hand; optional nur in einem Zeitfenster; Aktionen sind Gerätebefehle oder Szenen. Aktionen der Klasse „hoch“ sind in Regeln nicht möglich.
+- Neue und geänderte Regeln sind zunächst aus. Beim Aktivieren warnt MyHome vor Konflikten (gleiche Zeit, gegensätzliche Befehle) und möglichen Schleifen.
+- Schleifenschutz: Abbruch nach 3 Regeln hintereinander und bei mehr als 3 Auslösungen einer Regel pro Minute.
+- Trockenlauf zeigt, was passieren würde, ohne etwas zu schalten; jede Ausführung steht im Verlauf.
+- Regeln laufen nur bei geöffneter, entsperrter App.
+
+ – 2026-12-09 · Phase 8, Arbeitspaket 8.2
 
 ### Hinzugefügt
 - Home-Assistant-Adapter (noch ohne Bedienoberfläche, nicht mit einem echten Server verbunden): WebSocket-Anmeldung mit Token, vollständiger Stand und Live-Zustandsänderungen, Dienstaufrufe, Wiederverbindung mit wachsender Wartezeit, kein erneuter Versuch bei abgelehntem Token.

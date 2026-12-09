@@ -46,6 +46,8 @@ import { EnergyCosts } from '../core/energyCosts';
 import { Climate } from '../modules/climate/climate';
 import { Simulator } from '../sim/simulator';
 import { Devices } from '../modules/devices/devices';
+import { DomainEvents } from '../core/events';
+import { Automations } from '../modules/automations/automations';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -65,6 +67,8 @@ export interface BackupRecord {
  */
 export class AppService {
   readonly registry = new ModuleRegistry(MODULES);
+  /** Domain-Events (nur im Speicher). */
+  readonly events = new DomainEvents();
   private readonly vault = new VaultFiles();
   private keys: KeyEntry[] = [];
   private legacy: LegacyData | null = null;
@@ -292,7 +296,8 @@ export class AppService {
   get meters() { return new Meters(this.need(), this.store); }
   /** Nur im Simulationsraum, sonst Fehler. */
   get simulator() { return new Simulator(this.need(), this.store); }
-  get devices() { return new Devices(this.need(), this.store); }
+  get devices() { return new Devices(this.need(), this.store, this.events); }
+  get automations() { return new Automations(this.need(), this.store, this.devices); }
   /** Erneute Identitätsprüfung für Aktionen der Sicherheitsklasse „hoch“: Face ID, sonst Passphrase. */
   async confirmIdentity(passphrase?: string): Promise<void> {
     if (passphrase) {

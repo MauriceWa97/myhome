@@ -1973,3 +1973,73 @@ test('Smart Home: simulierte Geräte, Bestätigung für hohe Sicherheitsklasse, 
   await expect(d.getByText(/^(entriegeln|verriegeln): ok/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Automatisierungen: Szene mit Bestätigung, Regel mit Konflikt-Warnung und Trockenlauf', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Automation Test Passphrase');
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /Datenraum/ }).click();
+  await page.getByRole('button', { name: 'Simulationsraum öffnen' }).click();
+  await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Smart Home/ }).click();
+  await page.getByRole('button', { name: 'Beispielgeräte anlegen' }).click();
+  await expect(page.getByTestId('zustand-Deckenlicht')).toHaveText('aus');
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: /^Automatisierungen/ }).click();
+
+  // Szene „Gehen“: Licht aus + Tür verriegeln (hoch) → Bestätigung
+  await page.getByRole('button', { name: 'Szene anlegen' }).click();
+  let s = page.getByRole('dialog', { name: 'Neue Szene' });
+  await s.getByLabel('Name').fill('Gehen');
+  await s.getByLabel('Gerät für Aktion').selectOption({ label: 'Deckenlicht' });
+  await s.getByLabel('Befehl').selectOption({ label: 'Ausschalten' });
+  await s.getByRole('button', { name: 'Aktion hinzufügen' }).click();
+  await s.getByLabel('Gerät für Aktion').selectOption({ label: 'Wohnungstür' });
+  await s.getByLabel('Befehl').selectOption({ label: 'Entriegeln' });
+  await s.getByRole('button', { name: 'Aktion hinzufügen' }).click();
+  await expect(s.getByText('Wohnungstür: Entriegeln 🔒')).toBeVisible();
+  await s.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Szene Gehen ausführen' }).click();
+  const c = page.getByRole('dialog', { name: 'Szene bestätigen' });
+  await c.getByLabel('Passphrase').fill('Automation Test Passphrase');
+  await c.getByRole('button', { name: 'Mit Passphrase bestätigen' }).click();
+  await expect(page.getByText('Gehen: ok')).toBeVisible();
+
+  // Regel: im Regel-Editor gibt es keine „hoch“-Befehle
+  await page.getByRole('button', { name: 'Regeln', exact: true }).click();
+  for (const [n, cmd] of [['Licht an 7', 'Einschalten'], ['Licht aus 7', 'Ausschalten']]) {
+    await page.getByRole('button', { name: 'Regel anlegen' }).click();
+    s = page.getByRole('dialog', { name: 'Neue Regel' });
+    await s.getByLabel('Name').fill(n);
+    await s.getByLabel('Uhrzeit').fill('07:00');
+    await s.getByLabel('Gerät für Aktion').selectOption({ label: 'Wohnungstür' });
+    await expect(s.getByLabel('Befehl').locator('option')).toHaveCount(0);
+    await s.getByLabel('Gerät für Aktion').selectOption({ label: 'Deckenlicht' });
+    await s.getByLabel('Befehl').selectOption({ label: cmd });
+    await s.getByRole('button', { name: 'Aktion hinzufügen' }).click();
+    await s.getByRole('button', { name: 'Speichern' }).click();
+    await expect(s).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Regel Licht an 7 aktiv' }).click();
+  await expect(page.getByRole('button', { name: 'Regel Licht an 7 aktiv' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Regel Licht aus 7 aktiv' }).click();
+  const w = page.getByRole('dialog', { name: 'Warnungen' });
+  await expect(w.getByText(/„Licht an 7“ schaltet Deckenlicht/)).toBeVisible();
+  await w.getByRole('button', { name: 'Nicht aktivieren' }).click();
+  await expect(page.getByRole('button', { name: 'Regel Licht aus 7 aktiv' })).toHaveAttribute('aria-pressed', 'false');
+
+  // Trockenlauf
+  await page.getByText('Licht an 7', { exact: true }).click();
+  const r = page.getByRole('dialog', { name: 'Licht an 7' });
+  await r.getByRole('button', { name: 'Trockenlauf' }).click();
+  await expect(r.getByText(/Deckenlicht: ein \(geplant\)/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/55-automationen.png', fullPage: true });
+  await r.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await expect(page.getByText(/Trockenlauf · von Hand/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

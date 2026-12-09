@@ -31,6 +31,7 @@ import { LaundryScreen } from './screens/laundry/LaundryScreen';
 import { EnergyScreen } from './screens/energy/EnergyScreen';
 import { ClimateScreen } from './screens/climate/ClimateScreen';
 import { DevicesScreen } from './screens/devices/DevicesScreen';
+import { AutomationsScreen } from './screens/automations/AutomationsScreen';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -119,6 +120,14 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
     app.refreshNotices().then(() => setTick((t) => t + 1), () => undefined);
   }, [app]);
   useEffect(() => { refresh(); }, [refresh]); // Hinweise nach dem Entsperren auswerten
+  // Automatisierungen laufen nur bei geöffneter, entsperrter App (SMART-HOME-KONZEPT §7)
+  useEffect(() => {
+    if (!app.registry.isEnabled('smarthome.automations')) return;
+    const report = (runs: { result: string }[]) => { if (runs.length) refresh(); };
+    const off = app.events.on(async (e) => { if (e.type === 'device.state') report(await app.automations.onDeviceState(e)); });
+    const t = setInterval(() => { app.automations.onTime(new Date()).then(report, (e: Error) => logger.error('automation', 'zeitlauf-fehlgeschlagen', e.message)); }, 20_000);
+    return () => { off(); clearInterval(t); };
+  }, [app, refresh]);
   const toast = useCallback((m: string) => { setToast(m); setTimeout(() => setToast(null), 3500); }, []);
   const setTab = (a: Area) => { setTabState(a); setStack([]); mainRef.current?.scrollTo(0, 0); };
   const push = (r: Route) => { setStack((s) => [...s, r]); mainRef.current?.scrollTo(0, 0); };
@@ -130,7 +139,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
 
   let content;
   if (top?.kind === 'settings') content = <Settings page={top.page} />;
-  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : top.id === 'home.lease' ? <LeaseScreen /> : top.id === 'home.movein' ? <MoveinScreen /> : top.id === 'home.emergency' ? <EmergencyScreen /> : top.id === 'household.pantry' ? <PantryScreen /> : top.id === 'household.shopping' ? <ShoppingScreen /> : top.id === 'household.recipes' ? <RecipesScreen /> : top.id === 'household.cleaning' ? <CleaningScreen /> : top.id === 'household.laundry' ? <LaundryScreen /> : top.id === 'energy.climate' ? <ClimateScreen /> : top.id === 'smarthome.devices' ? <DevicesScreen /> : top.id === 'energy.power' || top.id === 'energy.water' ? <EnergyScreen moduleId={top.id} /> : <ModulePlaceholder id={top.id} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : top.id === 'home.lease' ? <LeaseScreen /> : top.id === 'home.movein' ? <MoveinScreen /> : top.id === 'home.emergency' ? <EmergencyScreen /> : top.id === 'household.pantry' ? <PantryScreen /> : top.id === 'household.shopping' ? <ShoppingScreen /> : top.id === 'household.recipes' ? <RecipesScreen /> : top.id === 'household.cleaning' ? <CleaningScreen /> : top.id === 'household.laundry' ? <LaundryScreen /> : top.id === 'energy.climate' ? <ClimateScreen /> : top.id === 'smarthome.devices' ? <DevicesScreen /> : top.id === 'smarthome.automations' ? <AutomationsScreen /> : top.id === 'energy.power' || top.id === 'energy.water' ? <EnergyScreen moduleId={top.id} /> : <ModulePlaceholder id={top.id} />;
   else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
 
   return (

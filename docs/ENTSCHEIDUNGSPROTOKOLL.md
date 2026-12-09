@@ -132,6 +132,12 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - [BESTÄTIGT durch Test] Nur https-Adressen (wss): Die App läuft auf GitHub Pages über HTTPS, ws:// zu einer lokalen IP würde der Browser als gemischten Inhalt blockieren. Für die echte Verbindung braucht Home Assistant daher eine HTTPS-Adresse mit gültigem Zertifikat (z. B. über Tailscale, siehe 8.4) und eine CSP-Öffnung `connect-src` genau für diese Adresse.
 - [OFFEN] Ablage des Tokens: Vorschlag verschlüsselt mit dem Datenschlüssel in den Einstellungen, nie im Backup im Klartext. Wird mit F-HW-1 entschieden.
 
+### ADR-037 Automatisierungen über Domain-Events, nur bei geöffneter App – UMGESETZT in 0.38.0
+- Modul `smarthome.automations` (`sa_scene`, `sa_rule`, `sa_run`) nutzt nur die Geräte-API. Zustandsänderungen kommen über den neuen Kern-Baustein `DomainEvents` (`src/core/events.ts`, nur im Speicher), den `Devices` bei jeder Zustandsänderung auslöst.
+- Regeln dürfen keine Aktion der Klasse „hoch“ enthalten, auch nicht über eine Szene (Prüfung beim Speichern, beim Aktivieren, beim Ändern einer genutzten Szene und zusätzlich in `Devices.execute`).
+- Zustandsauslöser feuern nur beim Übergang „nicht erfüllt → erfüllt“. Schleifenschutz: Kettenlänge (`depth`) ab 3 und mehr als 3 Ausführungen pro Regel und Minute werden abgelehnt und protokolliert. Konflikt- und Schleifenprüfung (Graph über gesteuerte Geräte und Zustandsauslöser) als Warnung vor dem Aktivieren.
+- Ausführung nur bei geöffneter, entsperrter App (Zeitprüfung alle 20 s). Dauerhafte Automatisierungen sollen später in Home Assistant laufen (SMART-HOME-KONZEPT §7); das Anlegen in HA über die API wird erst nach F-HW-2 betrachtet.
+
 ### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
 

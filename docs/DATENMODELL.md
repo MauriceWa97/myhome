@@ -103,6 +103,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 - **Umgesetzt (0.36.0, Migration `smarthome.devices` v1):** `sh_device` (name, kind `licht|steckdose|thermostat|fenster|sensor|saugroboter|waschmaschine|schloss|ventil`, room_id → Kern-Raum, item_id → Inventar, adapter `simulator|homeassistant`, external_id, capabilities/state als JSON, available, last_seen, notes), `sh_event` (device_id, at, kind `befehl|ereignis|fehler`, command, data, security `niedrig|mittel|hoch`, actor, result `ok|abgelehnt|fehler`, message).
 - `device` (residence_id, room_id, item_id?, adapter, external_id, capabilities JSON, is_simulated)
 - `sensor_sample` (device_id, metric, value, at, **source**) – verdichtet (Stundenmittel) nach 30 Tagen
+- **Umgesetzt (0.38.0, Migration `smarthome.automations` v1):** `sa_scene` (name, actions als JSON `[{deviceId, cmd}]`, notes), `sa_rule` (name, enabled, trigger JSON `zeit|zustand|manuell`, conditions JSON `zeitfenster|zustand`, actions JSON inkl. `{sceneId}`, last_run_at, notes), `sa_run` (rule_id oder scene_id, at, mode `ausfuehrung|trockenlauf`, trigger, result `ok|teilweise|uebersprungen|abgelehnt|fehler`, details JSON je Aktion).
 - `scene`, `automation` (Trigger, Bedingungen, Aktionen, Sicherheitsklasse), `automation_run` (Ausführungshistorie, Ergebnis, Fehler)
 
 ## 4. Herkunftskennzeichnung von Messwerten (Pflicht)

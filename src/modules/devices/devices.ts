@@ -1,5 +1,6 @@
 import type { SqlDatabase } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
+import type { DomainEvents } from '../../core/events';
 import { mapEntity, toService, type HaServiceCall, type HaState } from './homeassistant';
 
 /**
@@ -57,6 +58,31 @@ export function commandsFor(kind: Kind, s: State): { cmd: Command; label: string
     default: return [];
   }
 }
+/** Alle Befehle einer Geräteart (für Szenen und Regeln), unabhängig vom aktuellen Zustand. */
+export function allCommands(kind: Kind): { cmd: Command; label: string }[] {
+  switch (kind) {
+    case 'licht': return [{ cmd: { name: 'ein' }, label: 'Einschalten' }, { cmd: { name: 'aus' }, label: 'Ausschalten' }, { cmd: { name: 'helligkeit', value: 30 }, label: 'Helligkeit 30 %' }, { cmd: { name: 'helligkeit', value: 100 }, label: 'Helligkeit 100 %' }];
+    case 'steckdose': return [{ cmd: { name: 'ein' }, label: 'Einschalten' }, { cmd: { name: 'aus' }, label: 'Ausschalten' }];
+    case 'thermostat': return [{ cmd: { name: 'modus', value: 'heizen' }, label: 'Heizen' }, { cmd: { name: 'modus', value: 'eco' }, label: 'Eco' }, { cmd: { name: 'sollwert', value: 18 }, label: 'Soll 18 °C' }, { cmd: { name: 'sollwert', value: 21 }, label: 'Soll 21 °C' }, { cmd: { name: 'modus', value: 'aus' }, label: 'Heizung aus' }];
+    case 'saugroboter': return [{ cmd: { name: 'saugen' }, label: 'Saugen starten' }, { cmd: { name: 'zur-station' }, label: 'Zur Station' }];
+    case 'waschmaschine': return [{ cmd: { name: 'programm-stopp' }, label: 'Stoppen' }];
+    case 'schloss': return [{ cmd: { name: 'verriegeln' }, label: 'Verriegeln' }, { cmd: { name: 'entriegeln' }, label: 'Entriegeln' }];
+    case 'ventil': return [{ cmd: { name: 'ventil-auf' }, label: 'Wasser öffnen' }, { cmd: { name: 'ventil-zu' }, label: 'Wasser absperren' }];
+    default: return [];
+  }
+}
+/** Zustandsgrößen, auf die eine Regel reagieren kann. */
+export const TRIGGER_KEYS: Record<Kind, { key: string; label: string; type: 'bool' | 'number' | 'text'; options?: [string, string][] }[]> = {
+  licht: [{ key: 'on', label: 'eingeschaltet', type: 'bool' }],
+  steckdose: [{ key: 'on', label: 'eingeschaltet', type: 'bool' }, { key: 'power', label: 'Leistung (W)', type: 'number' }],
+  thermostat: [{ key: 'current', label: 'Ist-Temperatur (°C)', type: 'number' }],
+  fenster: [{ key: 'open', label: 'offen', type: 'bool' }],
+  sensor: [{ key: 'temperature', label: 'Temperatur (°C)', type: 'number' }, { key: 'humidity', label: 'Luftfeuchte (%)', type: 'number' }],
+  saugroboter: [{ key: 'status', label: 'Status', type: 'text', options: [['saugt', 'saugt'], ['angedockt', 'angedockt'], ['fehler', 'Fehler']] }],
+  waschmaschine: [{ key: 'status', label: 'Status', type: 'text', options: [['laeuft', 'läuft'], ['fertig', 'fertig']] }],
+  schloss: [{ key: 'locked', label: 'verriegelt', type: 'bool' }],
+  ventil: [{ key: 'open', label: 'offen', type: 'bool' }],
+};
 /** Kurzbeschreibung des Zustands. */
 export function stateText(kind: Kind, s: State): string {
   const t = (v: unknown) => `${String(v).replace('.', ',')} °C`;
@@ -174,7 +200,11 @@ export interface HaCommandSink { callService(c: HaServiceCall): Promise<void> }
 
 export class Devices {
   private ha: HaCommandSink | null = null;
-  constructor(private readonly db: SqlDatabase, private readonly store: EntityStore) {}
+  constructor(private readonly db: SqlDatabase, private readonly store: EntityStore, private readonly events: DomainEvents | null = null) {}
+
+  private emit(d: Device, next: State, actor: Actor, depth: number, at: Date) {
+    return this.events?.emit({ type: 'device.state', deviceId: d.id, prev: d.state, next, actor, depth, at: at.toISOString() });
+  }
 
   /** Home-Assistant-Befehlsweg setzen oder entfernen. */
   attachHa(sink: HaCommandSink | null) { this.ha = sink; }
@@ -211,6 +241,7 @@ export class Devices {
     const m = mapEntity(s);
     if (!d || !m) return false;
     await this.saveState(d.id, m.state, now, m.available);
+    if (m.available) await this.emit(d, m.state, 'gerät', 0, now);
     if (Boolean(d.available) !== m.available) await this.log(d, { kind: m.available ? 'ereignis' : 'fehler', actor: 'gerät', result: m.available ? 'ok' : 'fehler', message: m.available ? 'Wieder erreichbar' : 'Nicht erreichbar' }, now);
     else if (m.available && ['schloss', 'fenster', 'ventil'].includes(d.kind) && stateText(d.kind, d.state) !== stateText(d.kind, m.state)) await this.log(d, { kind: 'ereignis', actor: 'gerät', result: 'ok', message: stateText(d.kind, m.state) }, now);
     return true;
@@ -270,7 +301,7 @@ export class Devices {
    * Befehl ausführen. „hoch“ nur mit confirmed = true (erneute Identitätsprüfung in der Oberfläche) und nie durch
    * Automatisierungen. Abgelehnte und fehlgeschlagene Befehle werden ebenfalls protokolliert.
    */
-  async execute(id: string, cmd: Command, o: { actor?: Actor; confirmed?: boolean; now?: Date } = {}): Promise<State> {
+  async execute(id: string, cmd: Command, o: { actor?: Actor; confirmed?: boolean; now?: Date; depth?: number } = {}): Promise<State> {
     const d = await this.device(id);
     const actor = o.actor ?? 'nutzer';
     const security = securityOf(d.kind, cmd);
@@ -294,6 +325,7 @@ export class Devices {
     try { next = simulateCommand(d.kind, d.state, cmd); } catch (e) { return reject((e as Error).message); }
     await this.saveState(id, next, o.now ?? new Date());
     await this.log(d, { kind: 'befehl', command: cmd, security, actor, result: 'ok', message: stateText(d.kind, next) }, o.now);
+    await this.emit(d, next, actor, o.depth ?? 0, o.now ?? new Date());
     return next;
   }
 
@@ -304,6 +336,7 @@ export class Devices {
     for (const d of (await this.list()).filter((x) => x.adapter === 'simulator' && x.available)) {
       const r = simulateTime(d.kind, d.state, minutes, rnd);
       await this.saveState(d.id, r.state, now);
+      await this.emit(d, r.state, 'simulator', 0, now);
       for (const e of r.events) { await this.log(d, { kind: 'ereignis', actor: 'simulator', result: 'ok', message: e }, now); out.push({ deviceId: d.id, name: d.name, event: e }); }
     }
     return out;
