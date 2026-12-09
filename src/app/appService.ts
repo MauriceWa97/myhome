@@ -32,6 +32,7 @@ import { Calendar } from '../modules/calendar/calendar';
 import { Inventory } from '../modules/inventory/inventory';
 import { Warranty } from '../modules/warranty/warranty';
 import { Manuals } from '../modules/manuals/manuals';
+import { Maintenance } from '../modules/maintenance/maintenance';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -264,10 +265,15 @@ export class AppService {
   get orders() { return new Orders(this.need(), this.store, this.ledger); }
   get inventory() {
     const warranty = this.registry.isEnabled('home.warranty') ? this.warranty : null;
-    return new Inventory(this.need(), this.store, this.registry.isEnabled('org.orders') ? this.orders : null, warranty ? (id) => warranty.itemChanged(id) : null);
+    const maintenance = this.registry.isEnabled('home.maintenance') ? this.maintenance : null;
+    return new Inventory(this.need(), this.store, this.registry.isEnabled('org.orders') ? this.orders : null, async (id) => {
+      if (warranty) await warranty.itemChanged(id);
+      if (maintenance) await maintenance.itemChanged(id);
+    });
   }
   get warranty() { return new Warranty(this.need(), this.store); }
   get manuals() { return new Manuals(this.need(), this.store); }
+  get maintenance() { return new Maintenance(this.need(), this.store, this.tasks, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */
   get documents() {
@@ -280,6 +286,7 @@ export class AppService {
     await this.store.restore(table, id);
     const on = (m: string) => this.registry.isEnabled(m);
     if (table === 'item' && on('home.warranty')) await this.warranty.itemChanged(id);
+    if (table === 'item' && on('home.maintenance')) await this.maintenance.itemChanged(id);
     if ((table === 'war_guarantee' || table === 'war_statutory') && on('home.warranty')) await this.warranty.syncDeadline(table, id);
     if (table === 'ord_order' && on('org.orders')) await this.orders.syncDeadline(id);
   }

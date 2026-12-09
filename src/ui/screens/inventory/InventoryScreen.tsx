@@ -10,6 +10,7 @@ import { RelatedTasks } from '../Tasks';
 import { openOrderNext } from '../orders/OrdersScreen';
 import { ItemWarranties } from '../warranty/WarrantyScreen';
 import { ItemManuals } from '../manuals/ManualsScreen';
+import { ItemMaintenance } from '../maintenance/MaintenanceScreen';
 
 function parseAmount(s: string): Money | null | 'fehler' {
   if (!s.trim()) return null;
@@ -155,6 +156,7 @@ function ItemView({ id, onBack }: { id: string; onBack: () => void }) {
       {order.data && <Section title="Bestellung"><Row title="Zur Bestellung" sub="Lieferung, Rückgabefrist, Rechnung" onClick={() => { openOrderNext(order.data!); push({ kind: 'module', id: 'org.orders' }); }} /></Section>}
       {app.registry.isEnabled('home.warranty') && <ItemWarranties item={it} />}
       <Attachments entityType="item" entityId={it.id} relation="beleg" only title="Kaufbeleg & Fotos" defaultCategory="rechnung" />
+      {app.registry.isEnabled('home.maintenance') && <ItemMaintenance item={it} />}
       {app.registry.isEnabled('home.manuals') && <ItemManuals item={it} />}
       {!gone && <RelatedTasks entityType="item" entityId={it.id} />}
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>

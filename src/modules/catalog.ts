@@ -19,6 +19,8 @@ import { WASTE_NOTICE_RULES } from './waste/notices';
 import { WARRANTY_MIGRATIONS } from './warranty/schema';
 import { WARRANTY_NOTICE_RULES } from './warranty/notices';
 import { MANUAL_MIGRATIONS } from './manuals/schema';
+import { MAINTENANCE_MIGRATIONS } from './maintenance/schema';
+import { MAINTENANCE_NOTICE_RULES } from './maintenance/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -137,7 +139,15 @@ const DEFS: Def[] = [
   [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.'],
   [23, 'smarthome.devices', 'Smart Home', 'zuhause', 8, 'Geräte über Home Assistant und Simulator.'],
   [24, 'smarthome.automations', 'Automatisierungen', 'zuhause', 8, 'Wenn-Dann-Regeln, Szenen, Historie.', { requires: ['smarthome.devices'] }],
-  [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.'],
+  [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.', {
+    requires: ['home.inventory'],
+    migrations: MAINTENANCE_MIGRATIONS,
+    tables: {
+      mnt_plan: { module: 'home.maintenance', label: 'Wartungsplan', titleField: 'title', bodyFields: ['instructions', 'notes'] },
+      mnt_log: { module: 'home.maintenance', label: 'Wartung/Reparatur', titleField: 'title', bodyFields: ['provider', 'description', 'notes'] },
+    },
+    noticeRules: MAINTENANCE_NOTICE_RULES,
+  }],
   [26, 'home.lease', 'Mietwohnung', 'zuhause', 5, 'Mietvertrag, Nebenkosten, Mängel, Schriftverkehr.'],
   [27, 'core.documents', 'Dokumente', 'organisation', 3, 'PDF, Fotos, Scanner, Volltextsuche.', { core: true }],
   [28, 'home.emergency', 'Notfallzentrale', 'zuhause', 5, 'Notfallkontakte und wichtige Infos, offline.'],

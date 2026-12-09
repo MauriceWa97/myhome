@@ -1294,3 +1294,63 @@ test('Garantie & Gewährleistung, Anleitungen: getrennte Fristen mit Herleitung,
   await expect(page.getByRole('button', { name: /Waschmaschine/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Waschmaschine von der Wunschliste bis zur Wartung (Abnahme Phase 5)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const de = (iso: string) => iso.split('-').reverse().join('.');
+  await page.goto('/');
+  await setup(page, 'Waschmaschine Test Passphrase');
+  // 1. Wunsch, 2. Kauf -> Bestellung
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /Wunschliste/ }).click();
+  await page.getByRole('button', { name: 'Wunsch hinzufügen' }).click();
+  await page.getByLabel('Was wünschst du dir?').fill('Waschmaschine');
+  await page.getByLabel('Aktueller Preis in €').fill('549');
+  await page.getByLabel('Shop', { exact: true }).fill('Beispiel Elektro');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Gekauft', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zur Bestellung' }).click();
+  // 3. Lieferung -> Inventar mit Gewährleistung
+  await page.getByRole('button', { name: 'Geliefert', exact: true }).click();
+  await page.getByRole('button', { name: /Ins Inventar übernehmen/ }).click();
+  await expect(page.getByLabel('Gewährleistung eintragen (2 Jahre ab Lieferung)')).toBeChecked();
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+  await page.getByRole('button', { name: 'Im Inventar ansehen' }).click();
+  await expect(page.getByTestId('gegenstand-preis')).toHaveText('549,00 €');
+  // 5. Gewährleistung 2 Jahre ab heute
+  const twoYears = (() => { const d = new Date(); d.setFullYear(d.getFullYear() + 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  await expect(page.getByText(`bis ${de(twoYears)}`, { exact: false }).first()).toBeVisible();
+  // 7. Wartungsplan aus Vorschlag
+  await page.getByRole('button', { name: 'Wartungsplan', exact: true }).click();
+  await page.getByRole('button', { name: 'Trommelreinigung (Waschmaschine)' }).click();
+  await expect(page.getByLabel('Alle')).toHaveValue('30');
+  await page.getByLabel('Erste Fälligkeit').fill(day(0));
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('heute fällig · alle 30 Tage nach Erledigung')).toBeVisible();
+  await page.getByRole('button', { name: /Trommelreinigung/ }).first().click();
+  await page.getByRole('button', { name: 'Erledigt', exact: true }).click();
+  await page.getByLabel('Kosten in € (optional)').fill('4,99');
+  await page.getByRole('button', { name: 'Als erledigt speichern' }).click();
+  await expect(page.getByText(`fällig ${de(day(30))} · alle 30 Tage nach Erledigung`)).toBeVisible();
+  // Reparatur: Hinweis auf laufende Gewährleistung
+  await page.getByRole('button', { name: 'Reparatur', exact: true }).click();
+  await expect(page.getByText(`Gewährleistung läuft bis ${de(twoYears)} (Verkäufer: Beispiel Elektro)`, { exact: false })).toBeVisible();
+  await page.getByLabel('Worum geht es?').fill('Pumpe brummt');
+  await page.getByLabel('Abwicklung').selectOption({ label: 'über Gewährleistung' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.screenshot({ path: 'e2e-out/41-waschmaschine.png', fullPage: true });
+  // Aufgabe für die nächste Wartung existiert
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /^Aufgaben/ }).click();
+  await expect(page.getByText('Wartung: Trommelreinigung (Waschmaschine)')).toBeVisible();
+  // Übersicht Wartung
+  await page.getByRole('button', { name: 'Zuhause' }).click();
+  await page.getByRole('button', { name: /Wartung & Reparaturen/ }).click();
+  await expect(page.getByText('Offene Reparaturen & Reklamationen')).toBeVisible();
+  await expect(page.getByText('Wartung: Trommelreinigung (Waschmaschine)')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/42-wartung.png', fullPage: true });
+  expect(errors).toEqual([]);
+});

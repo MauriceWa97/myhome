@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.23.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.3
+
+### Hinzugefügt
+- Wartung & Reparaturen (Bereich Zuhause): Wartungspläne je Gegenstand oder für die Wohnung mit Rhythmus (nach Erledigung oder fest), Vorschläge (z. B. Trommelreinigung alle 30 Tage, Rauchmelder jährlich) und kurzer Anleitung.
+- Die nächste Wartung ist eine Aufgabe und steht im Kalender; „Erledigt“ im Plan oder Abhaken in „Aufgaben“ plant den nächsten Termin.
+- Verlauf mit Kosten (optional als Ausgabe im Haushaltsbuch), Jahreskosten.
+- Reparaturen und Reklamationen mit Stand, Abwicklung (Garantie, Gewährleistung, Versicherung, Kulanz), Firma, Beschreibung und Belegen; beim Erfassen Hinweis auf laufende Garantie/Gewährleistung.
+- Hinweise: überfällige Wartung, Reklamation seit 14 Tagen offen.
+
+### Geändert
+- Gegenstand: Abschnitt Wartung & Reparaturen.
+- Datenbank-Migration `home.maintenance` v1.
+
 ## [0.22.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.2
 
 ### Hinzugefügt
