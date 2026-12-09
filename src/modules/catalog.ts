@@ -32,6 +32,8 @@ import { RECIPE_MIGRATIONS } from './recipes/schema';
 import { CLEANING_MIGRATIONS } from './cleaning/schema';
 import { LAUNDRY_MIGRATIONS } from './laundry/schema';
 import { costRules, readingReminder } from './energy/notices';
+import { CLIMATE_MIGRATIONS } from './climate/schema';
+import { CLIMATE_NOTICE_RULES } from './climate/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -197,7 +199,13 @@ const DEFS: Def[] = [
     noticeRules: [readingReminder('energy.power'), ...costRules('energy.power')],
   }],
   [21, 'energy.climate', 'Heizung & Raumklima', 'zuhause', 7, 'Temperatur, Feuchte, Heizpläne.', {
-    noticeRules: [readingReminder('energy.climate'), ...costRules('energy.climate')],
+    migrations: CLIMATE_MIGRATIONS,
+    tables: {
+      clm_reading: { module: 'energy.climate', label: 'Raumklima-Messwert', titleField: 'measured_at', bodyFields: ['note'] },
+      clm_schedule: { module: 'energy.climate', label: 'Heizplan', titleField: 'name', bodyFields: ['notes'] },
+    },
+    tiles: [tile('energy.climate.raumklima', 'Raumklima', 'klein')],
+    noticeRules: [readingReminder('energy.climate'), ...costRules('energy.climate'), ...CLIMATE_NOTICE_RULES],
   }],
   [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.', {
     tiles: [tile('energy.water.verbrauch', 'Wasser', 'klein')],

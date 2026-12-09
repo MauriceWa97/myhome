@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.34.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.3
+
+### Hinzugefügt
+- Heizung & Raumklima: Messwerte je Raum und außen (Temperatur, relative Luftfeuchte, optional CO₂) mit Herkunft und Zeitpunkt; Übersicht je Raum mit Ampel (gut, lüften, Schimmelrisiko) und Verlauf.
+- Berechnete Bewertung (keine Messung): Lüftungsempfehlung über den Vergleich der absoluten Feuchte innen/außen mit Stoßlüft-Dauer je Monat, Taupunkt, Schimmelrisiko über die abgeschätzte kälteste Wandstelle (f_Rsi 0,70, kritisch ab 80 % Oberflächenfeuchte), CO₂-Stufen, Wohlfühlbereich je Raumtyp.
+- Heizpläne je Raum oder Wohnung: Zeiträume nach Wochentag mit Solltemperatur, sonst Absenkung; ein aktiver Plan je Raum; Soll-Anzeige in der Übersicht. Keine Thermostat-Steuerung.
+- Zähler & Kosten für Gas, Wärme und Heizkostenverteiler im selben Bildschirm; Kachel „Raumklima“, Hinweis bei hoher Luftfeuchte bzw. Schimmelrisiko.
+
+### Geändert
+- Datenbank-Migration `energy.climate` v1.
+
 ## [0.33.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.2
 
 ### Hinzugefügt

@@ -43,6 +43,7 @@ import { Cleaning } from '../modules/cleaning/cleaning';
 import { Laundry } from '../modules/laundry/laundry';
 import { Meters } from '../core/meters';
 import { EnergyCosts } from '../core/energyCosts';
+import { Climate } from '../modules/climate/climate';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -287,6 +288,7 @@ export class AppService {
   get movein() { return new Movein(this.need(), this.store, this.tasks); }
   get cleaning() { return new Cleaning(this.need(), this.store, this.tasks, this.registry.isEnabled('household.pantry') ? this.pantry : null); }
   get meters() { return new Meters(this.need(), this.store); }
+  get climate() { return new Climate(this.need(), this.store); }
   get energyCosts() { return new EnergyCosts(this.need(), this.store, this.meters); }
   get laundry() { return new Laundry(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null); }
   get recipes() { return new Recipes(this.need(), this.store, this.registry.isEnabled('household.pantry') ? this.pantry : null, this.registry.isEnabled('household.shopping') ? this.shopping : null); }

@@ -123,6 +123,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <MeterTile title={title} moduleId="energy.power" />;
     case 'energy.water.verbrauch':
       return <MeterTile title={title} moduleId="energy.water" />;
+    case 'energy.climate.raumklima':
+      return <ClimateTile title={title} />;
     case 'household.recipes.heute':
       return <MealTile title={title} />;
     case 'household.shopping.liste':
@@ -273,6 +275,21 @@ function MeterTile({ title, moduleId }: { title: string; moduleId: string }) {
       {list.data && !m && <div className="muted small">Noch kein Zählerstand.</div>}
       {m && m.perDay && <div className="num" data-testid={`${moduleId}-kachel`}>{fmtUse(m.perDay, m.unit)} {m.unit}</div>}
       {m && <div className="small muted">{m.perDay ? 'Ø am Tag · ' : ''}abgelesen {fmtDate(m.last!.date)}</div>}
+    </button>
+  );
+}
+
+function ClimateTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const ov = useAsync(() => app.climate.overview(new Date()), [tick]);
+  const rooms = (ov.data ?? []).slice(1).filter((r) => r.assessment);
+  const vent = rooms.filter((r) => r.assessment!.ventilate === 'ja' || r.assessment!.mould === 'hoch');
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'energy.climate' })}>
+      <h3><Icon name="zuhause" size={14} /> {title}</h3>
+      {ov.data && rooms.length === 0 && <div className="muted small">Keine aktuellen Werte.</div>}
+      {rooms.length > 0 && vent.length === 0 && <div className="small" data-testid="klima-kachel">Alles im grünen Bereich.</div>}
+      {vent.length > 0 && <div className="small" data-testid="klima-kachel">Lüften: {vent.map((r) => r.roomName).join(', ')}</div>}
     </button>
   );
 }

@@ -1836,3 +1836,53 @@ test('Strom: Zähler anlegen, Stände erfassen, Sprung bestätigen, Tarif und Pr
   await page.screenshot({ path: 'e2e-out/51-strom.png', fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('Raumklima: Außen- und Raumwert, Lüftungsempfehlung, Schimmelrisiko, Heizplan', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Klima Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /Wohnungsinventar/ }).click();
+  await page.getByRole('button', { name: 'Wohnung anlegen' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await page.getByLabel('Name des Raums').fill('Bad');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Heizung & Raumklima/ }).click();
+
+  await page.getByText('Noch kein Außenwert').click();
+  let s = page.getByRole('dialog');
+  await s.getByLabel('Temperatur °C').fill('0');
+  await s.getByLabel('Luftfeuchte %').fill('85');
+  await s.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('0 °C · 85 %')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Messwert erfassen' }).click();
+  s = page.getByRole('dialog');
+  await s.getByLabel('Wo?').selectOption({ label: 'Bad' });
+  await s.getByLabel('Temperatur °C').fill('21');
+  await s.getByLabel('Luftfeuchte %').fill('72');
+  await s.getByLabel('Notiz').fill('nach dem Duschen');
+  await s.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Schimmelrisiko', { exact: true })).toBeVisible();
+  await page.getByText('21 °C · 72 %').click();
+  const d = page.getByRole('dialog');
+  await expect(d.getByText(/^Lüften: \d+ Minuten Stoßlüften$/)).toBeVisible();
+  await expect(d.getByText('Schimmelrisiko hoch')).toBeVisible();
+  await expect(d.getByText(/Außenluft ist trockener/)).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'e2e-out/52-raumklima.png', fullPage: true });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Heizpläne', exact: true }).click();
+  await page.getByRole('button', { name: 'Heizplan anlegen' }).click();
+  s = page.getByRole('dialog');
+  await s.getByLabel('Raum', { exact: true }).selectOption({ label: 'Bad' });
+  await s.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Bad: Alltag')).toBeVisible();
+  await page.getByRole('button', { name: 'Zähler & Kosten' }).click();
+  await expect(page.getByRole('button', { name: 'Zähler anlegen' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

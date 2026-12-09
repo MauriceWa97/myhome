@@ -21,7 +21,18 @@ const monthLabel = (m: string) => `${MONTHS_SHORT[+m.slice(5, 7) - 1]} ${m.slice
 
 /** Gemeinsamer Bildschirm für Strom, Wasser und die Zähler der Heizung. */
 export function EnergyScreen({ moduleId }: { moduleId: string }) {
-  const { app, tick, pop } = useApp();
+  const { pop } = useApp();
+  return (
+    <>
+      <TopBar title={TITLE[moduleId] ?? 'Energie'} onBack={pop} />
+      <EnergyBody moduleId={moduleId} />
+    </>
+  );
+}
+
+/** Zähler, Tarife und Prognosen eines Energie-Moduls (ohne Kopfzeile, auch in „Heizung & Raumklima“). */
+export function EnergyBody({ moduleId }: { moduleId: string }) {
+  const { app, tick } = useApp();
   const kinds = ENERGY_KINDS[moduleId] ?? [];
   const list = useAsync(() => app.meters.meters({ kinds }), [tick, moduleId]);
   const [open, setOpen] = useState<string | null>(null);
@@ -30,7 +41,6 @@ export function EnergyScreen({ moduleId }: { moduleId: string }) {
   const meters = list.data ?? [];
   return (
     <>
-      <TopBar title={TITLE[moduleId] ?? 'Energie'} onBack={pop} />
       {list.data && meters.length === 0 && (
         <p className="muted">Lege deine Zähler an und trage regelmäßig die Stände ein, am besten monatlich. MyHome berechnet daraus deinen Verbrauch.</p>
       )}
