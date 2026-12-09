@@ -25,6 +25,35 @@ export const PLANNING_NOTICE_RULES: NoticeRule[] = [
     },
   },
   {
+    id: 'finance.budget-prognose',
+    description: 'Warnt früh im Monat, wenn ein Budget bei gleichbleibendem Tempo bis Monatsende überschritten würde.',
+    params: [{ key: 'abTag', label: 'Prognose ab Tag', default: 7, min: 3, max: 25, unit: 'des Monats' }],
+    async evaluate({ db, now, params }) {
+      const today = localDate(now);
+      const month = today.slice(0, 7);
+      const day = Number(today.slice(8, 10));
+      if (day < (params?.abTag ?? 7)) return [];
+      const [y, m] = month.split('-').map(Number) as [number, number];
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      return (await reader(db).budgets(month)).filter((b) => b.is_active && b.level === 'ok' && b.limit.minor > 0n).flatMap((b) => {
+        const spent = b.used.minor;
+        const planned = b.planned.minor < 0n ? -b.planned.minor : b.planned.minor;
+        const projected = (spent * BigInt(daysInMonth)) / BigInt(day) + planned;
+        if (projected <= b.limit.minor) return [];
+        const perDayLeft = (b.limit.minor - spent - planned) / BigInt(Math.max(1, daysInMonth - day));
+        return [{
+          dedupeKey: `${b.id}:${month}`,
+          severity: 'info' as const,
+          title: `Budget „${b.name}“: hochgerechnet ${formatMoney({ ...b.limit, minor: projected })} von ${formatMoney(b.limit)}`,
+          explanation: `Nach ${day} von ${daysInMonth} Tagen hast du ${formatMoney(b.used)} ausgegeben${planned ? `, dazu sind ${formatMoney({ ...b.limit, minor: planned })} geplant` : ''}. Bleibt das Tempo gleich, liegst du am Monatsende über dem Budget. Das ist eine einfache Hochrechnung, keine Messung. Regel: gebuchte Ausgaben ÷ vergangene Tage × Tage im Monat + geplante Ausgaben > Budget.`,
+          facts: [{ label: 'Ausgegeben', value: formatMoney(b.used) }, { label: 'Hochrechnung', value: formatMoney({ ...b.limit, minor: projected }) }, { label: 'Budget', value: formatMoney(b.limit) }],
+          nextStep: `Um im Budget zu bleiben, höchstens etwa ${formatMoney({ ...b.limit, minor: perDayLeft > 0n ? perDayLeft : 0n })} pro Tag ausgeben.`,
+          sourceId: b.id,
+        }];
+      });
+    },
+  },
+  {
     id: 'finance.liquiditaet',
     description: 'Warnt, wenn die Prognose das verfügbare Geld im eingestellten Zeitraum unter 0 sieht.',
     params: [{ key: 'tage', label: 'Vorschau', default: 60, min: 14, max: 180, unit: 'Tage' }],

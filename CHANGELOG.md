@@ -2,7 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.40.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.1
+## [0.41.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.2
+
+### Hinzugefügt
+- Neue Assistent-Regeln für Finanzen, jeweils mit „Warum?“, Datenpunkten und nächstem Schritt:
+  - **Budget-Hochrechnung:** ab dem 7. des Monats (einstellbar) Hinweis, wenn ein Budget beim aktuellen Tempo bis Monatsende überschritten würde, mit Tagesbetrag, der noch passt.
+  - **Ungewöhnlich hohe Ausgabe:** Einzelbuchung der letzten 14 Tage, die mindestens 3-mal so hoch ist wie üblich in ihrer Kategorie (Faktor und Mindestbetrag einstellbar).
+  - **Kategorie-Anstieg:** letzter voller Monat mindestens 50 % und 30 € über dem Durchschnitt der drei Monate davor (einstellbar).
+  - **Abo ohne Vertrag:** regelmäßige gleich hohe Abbuchungen an denselben Empfänger, zu denen kein Vertrag eingetragen ist.
+  - **Preiserhöhung:** neuer höherer Vertragspreis mit Hinweis auf ein mögliches Sonderkündigungsrecht (Strom/Gas, Telefon/Internet).
+  - **Doppelt versichert?:** mehrere aktive Versicherungen derselben Art.
+
+ – 2026-12-09 · Phase 9, Arbeitspaket 9.1
 
 ### Hinzugefügt
 - Assistent (Übersicht → Hinweise → „Assistent: Hinweise und Regeln“): offene Hinweise nach Wichtigkeit, „Warum?“ mit Begründung, Datenpunkten, nächstem Schritt und Sprung ins passende Modul.

@@ -2076,6 +2076,8 @@ test('Assistent: Warum? mit Datenpunkten, Später, Regel abschalten, Schwelle ä
 
   await page.getByRole('button', { name: 'Regeln', exact: true }).click();
   await expect(page.getByText('Warnt, wenn das letzte erfolgreiche Backup älter als die eingestellte Anzahl Tage ist.')).toBeVisible();
+  await expect(page.getByText('Meldet einzelne Ausgaben der letzten 14 Tage, die deutlich über dem Üblichen ihrer Kategorie liegen.')).toBeVisible();
+  await expect(page.getByLabel('Mindestens so viel mal der Median')).toHaveValue('3');
   const field = page.getByLabel('Backup älter als');
   await field.fill('99');
   await page.getByRole('button', { name: 'Speichern' }).click();

@@ -4,6 +4,7 @@ import { localDate } from '../core';
 import { Ledger } from '../finance/ledger';
 import { Contracts } from '../contracts/contracts';
 import { Insurance, POLICY_KIND_LABEL } from './insurance';
+import { formatMoney } from '../../core/money';
 
 /** Hinweisregeln Versicherungen. Schreiben nichts. */
 const reader = (db: Parameters<NoticeRule['evaluate']>[0]['db']) => {
@@ -55,6 +56,24 @@ export const INSURANCE_NOTICE_RULES: NoticeRule[] = [
         title: `Sonderkündigung möglich bis ${de(c.specialTermination!.until)}`,
         explanation: `Nach dem Schadensfall „${c.title}“ (${c.status === 'reguliert' ? 'reguliert' : 'abgelehnt'} am ${de(c.closed_on!)}) können beide Seiten den Vertrag innerhalb eines Monats kündigen (${c.specialTermination!.basis}). Nur ein Hinweis, falls du wechseln möchtest; Details stehen in den Versicherungsbedingungen. Auch der Versicherer kann kündigen.`,
         sourceId: c.id,
+      }));
+    },
+  },
+  {
+    id: 'insurance.doppelt',
+    description: 'Weist auf mehrere aktive Versicherungen derselben Art hin (mögliche Doppelversicherung).',
+    async evaluate({ db, now }) {
+      const today = localDate(now);
+      const active = (await reader(db).policies(today)).filter((p) => p.contract.status === 'aktiv' && !['kfz', 'sonstiges', 'tier', 'kranken'].includes(p.kind));
+      const byKind = new Map<string, typeof active>();
+      for (const p of active) byKind.set(p.kind, [...(byKind.get(p.kind) ?? []), p]);
+      return [...byKind].filter(([, l]) => l.length > 1).map(([kind, l]) => ({
+        dedupeKey: `${kind}:${l.map((p) => p.id).sort().join(',')}`,
+        severity: 'info' as const,
+        title: `${l.length}× ${POLICY_KIND_LABEL[kind]}: doppelt versichert?`,
+        explanation: `Aktiv: ${l.map((p) => `${p.contract.name} (${formatMoney(p.yearly)}/Jahr)`).join(', ')}. Manchmal ist das gewollt (z. B. unterschiedliche Leistungen), oft ist eine davon überflüssig, etwa nach einem Umzug oder bei einer Familienversicherung. Regel: mehr als eine aktive Versicherung derselben Art (ohne Kfz, Kranken, Tier, Sonstige).`,
+        facts: l.map((p) => ({ label: p.contract.name, value: `${formatMoney(p.yearly)} pro Jahr` })),
+        nextStep: 'Leistungen vergleichen und die überflüssige Versicherung zum nächsten Termin kündigen.',
       }));
     },
   },

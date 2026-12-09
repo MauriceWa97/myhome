@@ -151,6 +151,14 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Einstellungen (abgeschaltete Regeln, Schwellen) liegen je Datenraum in `setting` unter `assistant.prefs`; ungültige Werte fallen auf den Standard zurück.
 - Bereich einer Regel = Bereich ihres Moduls. Alles läuft lokal; eine KI-Anbindung ist davon getrennt (9.4, eigene Freigabe).
 
+### ADR-040 Finanzregeln als reine Auswertungen – UMGESETZT in 0.41.0
+- Auswertungen in `src/modules/finance/insights.ts` als reine Funktionen über Buchungen (ganzzahlige Cent, bigint); Regeln lesen nur über `Ledger.reader`, `Planning`, `Contracts`, `Insurance`.
+- Vergleichsmaß ist der Median (robust gegen einzelne Ausreißer), Mindestanzahl 5 Vergleichsbuchungen; Kategorie-Anstieg nur für den letzten vollen Monat (kein Fehlalarm durch halbe Monate) und nur, wenn in mindestens zwei der drei Vormonate gebucht wurde.
+- Abo-Erkennung: gleiche Gegenpartei (Firmenzusätze entfernt) in ≥ 3 von 4 Monaten mit ±10 % um den Median, höchstens eine Zusatzbuchung (sonst Einkäufe); Buchungen aus Serien zählen nicht; Abgleich mit Anbieter/Name der Verträge.
+- Budget-Hochrechnung linear (Ausgaben ÷ Tage × Monatstage + geplante Ausgaben) und ausdrücklich als Hochrechnung gekennzeichnet.
+- Rechtliche Hinweise (§ 41 Abs. 5 EnWG, § 57 TKG) nur als „oft/in der Regel“ mit Verweis auf das Anbieterschreiben, keine Rechtsberatung.
+- Doppelversicherung ohne Kfz, Kranken, Tier, Sonstige (dort sind mehrere Verträge üblich).
+
 ### Abnahme Phase 8 und Freigabe Phase 9 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 8 (bis Version 0.39.0) abgenommen und Phase 9 (Intelligenter Assistent) freigegeben. Die echte Home-Assistant-Verbindung (F-HW-1 bis F-HW-3), E-10 und die CSP-Öffnung bleiben offen bis zur Hardware. Eine KI-Schnittstelle (externer Dienst, private Daten) wird nur nach eigener Freigabe gebaut.
 
