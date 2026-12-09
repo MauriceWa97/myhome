@@ -138,6 +138,13 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Zustandsauslöser feuern nur beim Übergang „nicht erfüllt → erfüllt“. Schleifenschutz: Kettenlänge (`depth`) ab 3 und mehr als 3 Ausführungen pro Regel und Minute werden abgelehnt und protokolliert. Konflikt- und Schleifenprüfung (Graph über gesteuerte Geräte und Zustandsauslöser) als Warnung vor dem Aktivieren.
 - Ausführung nur bei geöffneter, entsperrter App (Zeitprüfung alle 20 s). Dauerhafte Automatisierungen sollen später in Home Assistant laufen (SMART-HOME-KONZEPT §7); das Anlegen in HA über die API wird erst nach F-HW-2 betrachtet.
 
+### ADR-038 Gerätewerte als Messwerte über eine Brücke – UMGESETZT in 0.39.0
+- `DeviceValueBridge` (`src/modules/devices/bridge.ts`) hört auf `device.state` und schreibt über die Kern-API `Meters` bzw. die Modul-API `Climate`; keine direkten Tabellenzugriffe auf fremde Module. Nur gemessene Änderungen (Auslöser Gerät/Simulator), nie Befehle.
+- Zähler: höchstens ein Stand je Tag (erster Wert des Tages), Umrechnung Wh→kWh, L→m³; Warnungen der Plausibilitätsprüfung werden nicht automatisch bestätigt. Raumklima: höchstens alle 30 Minuten je Gerät.
+- Herkunft „gerät“, im Simulationsraum oder bei Simulator-Geräten „simuliert“. Prognosen werden weiterhin nie gespeichert.
+- Neue Geräteart `zaehler` (HA: `sensor` mit device_class energy/gas/water und state_class total/total_increasing). Migration `smarthome.devices` v2: `meter_id`, `record_climate`.
+- E-10 als Entscheidungsvorlage vorbereitet; Entscheidung erst mit realer Hardware.
+
 ### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
 

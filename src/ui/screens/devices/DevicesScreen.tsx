@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDateTime, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
-import { KINDS, SECURITY_LABEL, commandsFor, securityOf, stateText, type Command, type Device, type Kind } from '../../../modules/devices/devices';
+import { KINDS, SECURITY_LABEL, commandsFor, securityOf, stateText, unitFactor, type Command, type Device, type Kind } from '../../../modules/devices/devices';
 
 const SPEEDS = [1, 60, 3600] as const;
 const fmtSim = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} Std. ${m} Min.` : `${m} Min.`; };
@@ -120,6 +120,7 @@ function DeviceSheet({ id, onClose, onConfirm }: { id: string; onClose: () => vo
         {sim && <button type="button" className="chip" onClick={async () => { await app.devices.setAvailable(d.id, !d.available); refresh(); }}>{d.available ? 'Fehlerfall: Verbindung trennen' : 'Verbindung wiederherstellen'}</button>}
         <button type="button" className="chip" onClick={async () => { await app.devices.delete(d.id); refresh(); toast('Gerät entfernt (im Papierkorb)'); onClose(); }}>Entfernen</button>
       </div>
+      {(d.kind === 'zaehler' || d.kind === 'sensor' || d.kind === 'thermostat') && <ValueTargets d={d} />}
       <Section title="Protokoll">
         {(hist.data ?? []).map((h) => (
           <Row key={h.id} title={h.kind === 'befehl' ? `${h.command}${h.data ? ` ${h.data.split('|')[0]}` : ''}: ${h.result}` : h.message ?? h.kind}
@@ -130,6 +131,36 @@ function DeviceSheet({ id, onClose, onConfirm }: { id: string; onClose: () => vo
       </Section>
       {edit && <EditSheet d={d} onClose={() => setEdit(false)} />}
     </Sheet>
+  );
+}
+
+/** Gerätewerte als Messwerte übernehmen (Zähler bzw. Raumklima). */
+function ValueTargets({ d }: { d: Device }) {
+  const { app, tick, refresh, toast } = useApp();
+  const meters = useAsync(() => (d.kind === 'zaehler' ? app.meters.meters() : Promise.resolve([])), [tick, d.kind]);
+  const fits = (meters.data ?? []).filter((m) => unitFactor(String(d.state.unit ?? ''), m.unit));
+  const save = async (t: { meterId?: string | null; recordClimate?: boolean }) => {
+    try { await app.devices.setValueTargets(d.id, t); refresh(); toast('Gespeichert'); } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <Section title="Messwerte übernehmen">
+      {d.kind === 'zaehler' ? (
+        <div className="field" style={{ padding: '8px 16px' }}>
+          <label htmlFor="vt-meter">Zählerstand täglich eintragen in</label>
+          <select id="vt-meter" className="input" value={d.meter_id ?? ''} onChange={(e) => void save({ meterId: e.target.value || null })}>
+            <option value="">nicht übernehmen</option>
+            {fits.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.unit})</option>)}
+          </select>
+          {meters.data && fits.length === 0 && <p className="small muted">Kein passender Zähler ({String(d.state.unit)}). Lege ihn unter Strom & Energie bzw. Wasser an.</p>}
+        </div>
+      ) : (
+        <label className="row" style={{ gap: 8, alignItems: 'center', padding: '8px 16px' }}>
+          <input type="checkbox" checked={Boolean(d.record_climate)} disabled={!d.room_id} onChange={(e) => void save({ recordClimate: e.target.checked })} />
+          {d.room_id ? 'Alle 30 Minuten ins Raumklima übernehmen' : 'Für Raumklima-Werte zuerst einen Raum zuordnen'}
+        </label>
+      )}
+      <p className="small muted" style={{ padding: '0 16px 8px' }}>Herkunft: {d.adapter === 'simulator' ? 'simuliert' : 'Gerät'}. Auffällige Werte werden nicht übernommen, sondern im Protokoll vermerkt.</p>
+    </Section>
   );
 }
 

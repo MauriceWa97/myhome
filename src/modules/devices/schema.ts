@@ -40,5 +40,13 @@ CREATE TABLE sh_event (${STD},
 CREATE INDEX sh_event_device ON sh_event(device_id, at);
 `,
     },
+    {
+      version: 2,
+      name: 'Gerätewerte in Zähler und Raumklima übernehmen',
+      sql: `
+ALTER TABLE sh_device ADD COLUMN meter_id TEXT REFERENCES meter(id);
+ALTER TABLE sh_device ADD COLUMN record_climate INTEGER NOT NULL DEFAULT 0 CHECK (record_climate IN (0, 1));
+`,
+    },
   ],
 };

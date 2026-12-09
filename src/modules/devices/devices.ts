@@ -12,9 +12,9 @@ import { mapEntity, toService, type HaServiceCall, type HaState } from './homeas
 
 export class DeviceError extends Error {}
 
-export type Capability = 'switch' | 'dimmer' | 'thermostat' | 'sensor.temperature' | 'sensor.humidity' | 'contact' | 'power_meter' | 'vacuum' | 'appliance_state' | 'lock' | 'valve';
+export type Capability = 'switch' | 'dimmer' | 'thermostat' | 'sensor.temperature' | 'sensor.humidity' | 'contact' | 'power_meter' | 'vacuum' | 'appliance_state' | 'lock' | 'valve' | 'energy_meter';
 export type Security = 'niedrig' | 'mittel' | 'hoch';
-export type Kind = 'licht' | 'steckdose' | 'thermostat' | 'fenster' | 'sensor' | 'saugroboter' | 'waschmaschine' | 'schloss' | 'ventil';
+export type Kind = 'licht' | 'steckdose' | 'thermostat' | 'fenster' | 'sensor' | 'saugroboter' | 'waschmaschine' | 'schloss' | 'ventil' | 'zaehler';
 export type Actor = 'nutzer' | 'automatisierung' | 'simulator' | 'gerät';
 export type State = Record<string, string | number | boolean | null>;
 export interface Command { name: string; value?: string | number | null }
@@ -29,10 +29,21 @@ export const KINDS: Record<Kind, { label: string; capabilities: Capability[]; in
   waschmaschine: { label: 'Waschmaschine', capabilities: ['appliance_state', 'power_meter'], initial: { status: 'aus', program: null, remaining: 0, power: 0 } },
   schloss: { label: 'Türschloss', capabilities: ['lock'], initial: { locked: true, battery: 80 } },
   ventil: { label: 'Wasserventil', capabilities: ['valve'], initial: { open: true } },
+  zaehler: { label: 'Zähler-Messgerät', capabilities: ['energy_meter'], initial: { value: 12000, unit: 'kWh', rate: 0.3 } },
 };
 export const SECURITY_LABEL: Record<Security, string> = { niedrig: 'niedrig', mittel: 'mittel', hoch: 'hoch – Bestätigung nötig' };
 
 /** Sicherheitsklasse eines Befehls; unbekannte Befehle gelten als „hoch“. */
+/** Umrechnungsfaktor Geräte-Einheit → Zähler-Einheit (als Dezimaltext-Teiler), null = nicht umrechenbar. */
+export function unitFactor(from: string, to: string): number | null {
+  const f = from.trim().toLowerCase().replace('m3', 'm³'), t = to.trim().toLowerCase();
+  if (f === t) return 1;
+  if (f === 'wh' && t === 'kwh') return 1000;
+  if (f === 'mwh' && t === 'kwh') return 1 / 1000;
+  if (f === 'l' && t === 'm³') return 1000;
+  return null;
+}
+
 export function securityOf(kind: Kind, cmd: Command): Security {
   switch (cmd.name) {
     case 'ein': case 'aus': case 'umschalten': return kind === 'licht' ? 'niedrig' : 'mittel';
@@ -82,6 +93,7 @@ export const TRIGGER_KEYS: Record<Kind, { key: string; label: string; type: 'boo
   waschmaschine: [{ key: 'status', label: 'Status', type: 'text', options: [['laeuft', 'läuft'], ['fertig', 'fertig']] }],
   schloss: [{ key: 'locked', label: 'verriegelt', type: 'bool' }],
   ventil: [{ key: 'open', label: 'offen', type: 'bool' }],
+  zaehler: [{ key: 'value', label: 'Zählerstand', type: 'number' }],
 };
 /** Kurzbeschreibung des Zustands. */
 export function stateText(kind: Kind, s: State): string {
@@ -96,6 +108,7 @@ export function stateText(kind: Kind, s: State): string {
     case 'waschmaschine': return s.status === 'laeuft' ? `${s.program}: noch ${s.remaining} Min.` : s.status === 'fertig' ? 'fertig, bitte ausräumen' : 'aus';
     case 'schloss': return s.locked ? 'verriegelt' : 'entriegelt';
     case 'ventil': return s.open ? 'offen' : 'abgesperrt';
+    case 'zaehler': return `${String(s.value).replace('.', ',')} ${s.unit}`;
   }
 }
 
@@ -183,6 +196,10 @@ export function simulateTime(kind: Kind, s: State, minutes: number, rnd: () => n
         if (n.remaining === 0) { n.status = 'fertig'; events.push(`${s.program} fertig`); }
       }
       break;
+    case 'zaehler':
+      // Grundlast je Stunde (rate) mit Schwankung; drei Nachkommastellen
+      n.value = Math.round((Number(s.value) + Number(s.rate ?? 0.3) * (minutes / 60) * (0.7 + rnd() * 0.6)) * 1000) / 1000;
+      break;
     default:
       drain(0.005);
   }
@@ -192,6 +209,7 @@ export function simulateTime(kind: Kind, s: State, minutes: number, rnd: () => n
 export interface Device {
   id: string; name: string; kind: Kind; room_id: string | null; item_id: string | null; adapter: 'simulator' | 'homeassistant'; external_id: string | null;
   capabilities: Capability[]; state: State; available: number; last_seen: string | null; notes: string | null; version: number; roomName: string | null;
+  meter_id: string | null; record_climate: number;
 }
 export interface DeviceEvent { id: string; device_id: string; at: string; kind: 'befehl' | 'ereignis' | 'fehler'; command: string | null; data: string | null; security: Security | null; actor: Actor; result: 'ok' | 'abgelehnt' | 'fehler'; message: string | null }
 
@@ -271,6 +289,31 @@ export class Devices {
     await this.store.update('sh_device', id, { name: i.name.trim(), room_id: i.roomId || null, notes: (i.notes ?? '').trim() || null }, version);
   }
   async delete(id: string) { await this.device(id); await this.store.softDelete('sh_device', id); }
+
+  /**
+   * Messwerte übernehmen: Zähler-Messgerät → Kern-Zähler gleicher Einheit; Sensor/Thermostat mit Raum → Raumklima.
+   */
+  async setValueTargets(id: string, t: { meterId?: string | null; recordClimate?: boolean }) {
+    const d = await this.device(id);
+    let meterId: string | null = null;
+    if (t.meterId) {
+      if (d.kind !== 'zaehler') throw new DeviceError('Nur Zähler-Messgeräte können in einen Zähler schreiben');
+      const [m] = await this.db.query<{ unit: string; removed_on: string | null }>('SELECT unit, removed_on FROM meter WHERE id = ? AND deleted_at IS NULL', [t.meterId]);
+      if (!m) throw new DeviceError('Zähler nicht gefunden');
+      if (m.removed_on) throw new DeviceError('Zähler ist ausgebaut');
+      if (!unitFactor(String(d.state.unit ?? ''), m.unit)) throw new DeviceError(`Einheit passt nicht (${String(d.state.unit)} → ${m.unit})`);
+      meterId = t.meterId;
+    }
+    const rec = Boolean(t.recordClimate);
+    if (rec && !['sensor', 'thermostat'].includes(d.kind)) throw new DeviceError('Nur Sensoren und Thermostate liefern Raumklima-Werte');
+    if (rec && !d.room_id) throw new DeviceError('Bitte zuerst einen Raum zuordnen');
+    await this.store.update('sh_device', id, { meter_id: meterId, record_climate: rec ? 1 : 0 }, d.version);
+  }
+  /** Hinweis ins Geräteprotokoll (z. B. Messwert nicht übernommen). */
+  async note(id: string, message: string, result: 'ok' | 'fehler' = 'ok', now = new Date()) {
+    const d = await this.device(id);
+    await this.log(d, { kind: result === 'ok' ? 'ereignis' : 'fehler', actor: 'gerät', result, message }, now);
+  }
 
   async list(): Promise<Device[]> {
     const rows = await this.db.query<Omit<Device, 'capabilities' | 'state' | 'roomName'> & { capabilities: string; state: string; room_name: string | null }>(
@@ -357,7 +400,7 @@ export class Devices {
     const plan: [Kind, string, string | null][] = [
       ['licht', 'Deckenlicht', wohn], ['steckdose', 'Stehlampe', wohn], ['thermostat', 'Heizung Wohnzimmer', wohn], ['fenster', 'Fenster Wohnzimmer', wohn],
       ['sensor', 'Klimasensor Bad', bad], ['waschmaschine', 'Waschmaschine', bad], ['saugroboter', 'Saugroboter', wohn],
-      ['thermostat', 'Heizung Schlafzimmer', schlaf], ['schloss', 'Wohnungstür', null], ['ventil', 'Wasserventil', kueche],
+      ['thermostat', 'Heizung Schlafzimmer', schlaf], ['schloss', 'Wohnungstür', null], ['ventil', 'Wasserventil', kueche], ['zaehler', 'Strom-Messgerät', null],
     ];
     for (const [kind, name, roomId] of plan) await this.create({ kind, name, roomId });
     return plan.length;

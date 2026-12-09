@@ -2,7 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.38.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.3
+## [0.39.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.4
+
+### Hinzugefügt
+- Gerätewerte werden zu Messwerten: Ein Zähler-Messgerät (neu, z. B. aus Home Assistant ein Energiezähler) trägt einmal pro Tag den Stand in einen gewählten Zähler ein (Wh/L werden umgerechnet). Sensoren und Thermostate mit Raum liefern höchstens alle 30 Minuten einen Raumklima-Wert.
+- Herkunft „Gerät“ bzw. im Simulationsraum „simuliert“; die bekannten Plausibilitätsprüfungen gelten weiter. Auffällige Werte (z. B. Rückgang) werden nicht übernommen, sondern im Geräteprotokoll vermerkt.
+- Entscheidungsvorlage E-10 Fernzugriff (`docs/ENTSCHEIDUNGSVORLAGE-FERNZUGRIFF.md`), Empfehlung Tailscale mit „Serve“.
+
+### Geändert
+- Datenbank: Migration `smarthome.devices` v2 (Zuordnung Gerät → Zähler, Raumklima an/aus).
+
+ – 2026-12-09 · Phase 8, Arbeitspaket 8.3
 
 ### Hinzugefügt
 - Automatisierungen (Zuhause → Automatisierungen) mit Szenen, Regeln und Verlauf.

@@ -32,6 +32,7 @@ import { EnergyScreen } from './screens/energy/EnergyScreen';
 import { ClimateScreen } from './screens/climate/ClimateScreen';
 import { DevicesScreen } from './screens/devices/DevicesScreen';
 import { AutomationsScreen } from './screens/automations/AutomationsScreen';
+import { DeviceValueBridge } from '../modules/devices/bridge';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -120,6 +121,12 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
     app.refreshNotices().then(() => setTick((t) => t + 1), () => undefined);
   }, [app]);
   useEffect(() => { refresh(); }, [refresh]); // Hinweise nach dem Entsperren auswerten
+  // Gerätewerte → Zähler und Raumklima (8.4)
+  useEffect(() => {
+    if (!app.registry.isEnabled('smarthome.devices')) return;
+    const bridge = new DeviceValueBridge(app.devices, app.meters, app.registry.isEnabled('energy.climate') ? app.climate : null, app.dataspace);
+    return app.events.on(async (e) => { if (e.type === 'device.state' && (await bridge.handle(e))) refresh(); });
+  }, [app, refresh, app.dataspace]);
   // Automatisierungen laufen nur bei geöffneter, entsperrter App (SMART-HOME-KONZEPT §7)
   useEffect(() => {
     if (!app.registry.isEnabled('smarthome.automations')) return;

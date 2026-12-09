@@ -80,6 +80,9 @@ export function mapEntity(s: HaState): MappedEntity | null {
     case 'sensor': {
       const v = num(s.state);
       if (dc === 'temperature') return { kind: 'sensor', name, capabilities: ['sensor.temperature'], available: available && v != null, state: { temperature: v == null ? null : round1(v), humidity: null, battery: null } };
+      if (['energy', 'gas', 'water'].includes(dc) && ['total', 'total_increasing'].includes(String(a.state_class ?? ''))) {
+        return { kind: 'zaehler', name, capabilities: ['energy_meter'], available: available && v != null, state: { value: v, unit: typeof a.unit_of_measurement === 'string' ? a.unit_of_measurement : '' } };
+      }
       if (dc === 'humidity') return { kind: 'sensor', name, capabilities: ['sensor.humidity'], available: available && v != null, state: { temperature: null, humidity: v == null ? null : Math.round(v), battery: null } };
       return null;
     }

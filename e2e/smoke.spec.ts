@@ -1971,6 +1971,13 @@ test('Smart Home: simulierte Geräte, Bestätigung für hohe Sicherheitsklasse, 
   const d = page.getByRole('dialog', { name: 'Wohnungstür' });
   await expect(d.getByText(/Klasse hoch/).first()).toBeVisible();
   await expect(d.getByText(/^(entriegeln|verriegeln): ok/).first()).toBeVisible();
+  await d.press('Escape');
+
+  // Zähler-Messgerät: ohne passenden Zähler ein Hinweis
+  await page.getByTestId('zustand-Strom-Messgerät').click();
+  const z = page.getByRole('dialog', { name: 'Strom-Messgerät' });
+  await expect(z.getByText('Messwerte übernehmen', { exact: false }).first()).toBeVisible();
+  await expect(z.getByText(/Kein passender Zähler \(kWh\)/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

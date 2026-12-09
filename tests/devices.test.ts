@@ -62,7 +62,7 @@ describe('Geräte im Simulationsraum', () => {
     const prod = await setup('produktiv');
     await expect(prod.dev.create({ kind: 'licht' })).rejects.toThrow('Simulationsraum');
     const { db, dev, wohn } = await setup();
-    expect((await schemaVersions(db))['smarthome.devices']).toBe(1);
+    expect((await schemaVersions(db))['smarthome.devices']).toBe(2);
     const lamp = await dev.create({ kind: 'licht', name: 'Deckenlicht', roomId: wohn });
     const lock = await dev.create({ kind: 'schloss', name: 'Wohnungstür' });
     expect((await dev.device(lamp))).toMatchObject({ roomName: 'Wohnzimmer', capabilities: ['switch', 'dimmer'], state: { on: false } });
@@ -88,7 +88,7 @@ describe('Geräte im Simulationsraum', () => {
 
   it('Beispielgeräte und Zeitraffer mit Ereignissen', async () => {
     const { dev } = await setup();
-    expect(await dev.seedDemo()).toBe(10);
+    expect(await dev.seedDemo()).toBe(11);
     const wm = (await dev.list()).find((d) => d.kind === 'waschmaschine')!;
     await dev.execute(wm.id, { name: 'programm-start', value: 'Kurz 30 °C|30' }, { now: new Date(NOW.getTime() - 60_000) });
     const off = (await dev.list()).find((d) => d.kind === 'sensor')!;
