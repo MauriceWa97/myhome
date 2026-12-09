@@ -83,6 +83,9 @@ Mietbeträge stehen als Verlauf (gültig ab), damit Erhöhungen, Vorauszahlungsa
 ### ADR-024 Einzug über Kern-Aufgaben, Notfallzentrale nur nach Entsperren (E-09) – UMGESETZT in 0.25.0
 Die Umzugs-Checkliste besteht aus Kern-Aufgaben (Kategorie „Umzug“, verknüpft mit dem Umzug), damit Erinnerungen, Kalender und Kalenderdatei ohne Sonderweg funktionieren; Termine sind relativ zum Umzugstag, vergangene Vorbereitungspunkte landen auf heute, offene Punkte wandern bei Terminänderung mit. Wohnungen und Räume bleiben Kern-Entitäten (aus dem Inventar). Zählerstände werden als Dezimaltext mit Herkunft „manuell“ gespeichert und nur ganzzahlig skaliert verrechnet; sie sind Übergabe-Belege, keine Verbrauchsmessung (die kommt mit Phase 7). E-09 nach Empfehlung umgesetzt: Die Notfallzentrale liegt in der verschlüsselten Datenbank und ist nur nach Entsperren lesbar; statt einer unverschlüsselten Kopie gibt es das Notfallblatt zum Ausdrucken/als PDF. Die 112 ist auf dem iPhone ohnehin vom Sperrbildschirm erreichbar. Notrufnummern Stand 12/2026, Giftnotruf je Bundesland zum Selbsteintragen.
 
+### Abnahme Phase 5 und Freigabe Phase 6 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 5 (bis Version 0.25.0) abgenommen und Phase 6 (Haushaltsmanagement) freigegeben. E-09 bleibt wie umgesetzt (Notfallzentrale nur nach Entsperren, Notfallblatt zum Drucken). Barcode-Erkennung per Kamera und Produktdaten aus Open Food Facts brauchen in Phase 6 eine eigene Freigabe (Bibliothek bzw. externer Dienst).
+
 ### Abnahme Phase 4 und Freigabe Phase 5 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 4 (bis Version 0.20.0) abgenommen und Phase 5 (Wohnungsverwaltung) freigegeben. Damit gilt E-14 wie empfohlen: Erinnerungen weiter über die Kalenderdatei, Neubewertung nach Praxiserfahrung.
 

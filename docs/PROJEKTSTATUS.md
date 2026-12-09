@@ -9,8 +9,9 @@ Letzte Aktualisierung: 09.12.2026
 | 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
 | 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
 | 4 Persönliche Organisation | **abgenommen am 09.12.2026** |
-| 5 Wohnungsverwaltung | **fertig, wartet auf Abnahme** (freigegeben 09.12.2026) |
-| 6–10 | nicht begonnen |
+| 5 Wohnungsverwaltung | **abgenommen am 09.12.2026** |
+| 6 Haushaltsmanagement | **in Arbeit** (freigegeben 09.12.2026) |
+| 7–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -51,6 +52,15 @@ Letzte Aktualisierung: 09.12.2026
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
 
+## Phase 6 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 6.1 | Vorräte: Lagerorte, MHD getrennt von Verbrauchsdatum, Mindestbestände, Barcode manuell (Kamera-Scan und Produktdaten nur nach Freigabe) | in Arbeit |
+| 6.2 | Einkaufsliste: manuell und Vorschläge aus Mindestbeständen, Preise, Übernahme als Buchung und in die Vorräte | offen |
+| 6.3 | Kochbuch: Rezepte mit Portionen, Wochenplan, Vorratsabgleich, Kosten pro Mahlzeit, Resteverwertung | offen |
+| 6.4 | Reinigung: Pläne und Routinen über Kern-Aufgaben | offen |
+| 6.5 | Wäsche: Programme, Waschmittelvorrat, Waschgänge | offen |
+
 ## Phase 5 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
 |---|---|---|
@@ -60,7 +70,6 @@ Letzte Aktualisierung: 09.12.2026
 | 5.4 | Mietwohnung: Mietvertrag, Nebenkosten, Mängel mit Fristen, Schriftverkehr | **fertig (0.24.0)** |
 | 5.5 | Einzugsplanung (Checklisten, Übergabeprotokoll, Zählerstände, Schäden, Fotos) und Notfallzentrale (offline) | **fertig (0.25.0)** |
 
-Phase 5 ist vollständig umgesetzt und wartet auf Abnahme.
 
 Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 
