@@ -8,6 +8,7 @@ import { INTERVAL_LABEL, type Interval } from '../../../modules/finance/recurren
 import type { NoticeUnit } from '../../../modules/contracts/notice';
 import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
+import { RelatedTasks } from '../Tasks';
 import { openContractNext } from '../contracts/ContractsScreen';
 
 function parseOpt(s: string): Money | null | 'fehler' {
@@ -98,6 +99,7 @@ function PolicyView({ p, onBack }: { p: Policy; onBack: () => void }) {
         ))}
         <div className="row"><button type="button" className="chip" onClick={() => setSheet('claim')}>Schaden erfassen</button></div>
       </Section>
+      <RelatedTasks entityType="ins_policy" entityId={p.id} />
       <Attachments entityType="ins_policy" entityId={p.id} relation="vertrag" title="Police & Bedingungen" defaultCategory="versicherung" />
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>
       {sheet === 'edit' && <PolicySheet p={p} onClose={() => setSheet(null)} />}
@@ -305,6 +307,7 @@ function ClaimView({ c, p, onBack }: { c: Claim; p: Policy; onBack: () => void }
         {c.paid && <Row title="Erstattet" sub={c.paid_on ? `am ${fmtDate(c.paid_on)}${c.transaction_id ? ' · im Haushaltsbuch gebucht' : ''}` : undefined} right={<span className="num">{formatMoney(c.paid)}</span>} chevron={false} />}
         {c.description && <Row title="Hergang" sub={c.description} chevron={false} />}
       </Section>
+      {!['reguliert', 'abgelehnt', 'zurueckgezogen'].includes(c.status) && <RelatedTasks entityType="ins_claim" entityId={c.id} />}
       <Attachments entityType="ins_claim" entityId={c.id} title="Fotos & Belege" defaultCategory="versicherung" />
       <button className="btn secondary" onClick={() => navigator.clipboard?.writeText(report).then(() => toast('Meldetext kopiert'), () => toast('Kopieren nicht möglich'))}>Meldetext kopieren</button>
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>

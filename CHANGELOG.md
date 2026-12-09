@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.18.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.3
+
+### Hinzugefügt
+- Aufgaben vollständig: anlegen direkt in der Liste, Priorität, Kategorie, Notiz; Gruppen „Überfällig“, „Heute“, „Nächste 7 Tage“, „Später“, „Ohne Datum“, Erledigte einblendbar.
+- Wiederkehrende Aufgaben: alle n Tage/Wochen/Monate/Jahre, fester Rhythmus oder ab Erledigung; beim Erledigen entsteht automatisch der nächste Termin, frühere Erledigungen bleiben sichtbar.
+- Checklisten in Aufgaben (wird bei Wiederholung zurückgesetzt).
+- Aufgaben an Verträgen, Versicherungen, Schadensfällen, Bestellungen und Wünschen („Aufgabe hinzufügen“); in der Aufgabe führt „Gehört zu“ zurück zum Eintrag.
+- Hinweis für überfällige Aufgaben mit hoher Priorität; Suche und Übersicht öffnen die Aufgabe direkt.
+
+### Geändert
+- Löschen einer Aufgabe mit Rückfrage (Papierkorb). Keine Datenbank-Migration nötig.
+
 ## [0.17.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.2
 
 ### Hinzugefügt

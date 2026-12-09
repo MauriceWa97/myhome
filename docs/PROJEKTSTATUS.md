@@ -55,11 +55,12 @@ Letzte Aktualisierung: 09.12.2026
 |---|---|---|
 | 4.1 | Bestellungen & Retouren: Lieferstatus, Rückgabe-/Widerrufsfrist mit Herleitung, Retoure, offene Erstattung (Abgleich mit Haushaltsbuch), Belege | **fertig (0.16.0)** |
 | 4.2 | Wunschliste & Anschaffungsplanung: Priorität, Zielpreis, manuelle Preisbeobachtung, Budget, Übergang in Sparziel/Bestellung | **fertig (0.17.0)** |
-| 4.3 | Aufgaben ausbauen: wiederkehrend, Checklisten, Historie, Verknüpfungen | in Arbeit |
-| 4.4 | Kalender: Tag/Woche/Monat, eigene Termine, abgeleitete Einträge (Fristen, Zahlungen, Lieferungen), Kalender-Export | offen |
+| 4.3 | Aufgaben ausbauen: wiederkehrend, Checklisten, Historie, Verknüpfungen | **fertig (0.18.0)** |
+| 4.4 | Kalender: Tag/Woche/Monat, eigene Termine, abgeleitete Einträge (Fristen, Zahlungen, Lieferungen), Kalender-Export | in Arbeit |
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | offen |
 
 ## Tests
+- Ab 0.18.0: 181 Einheits-/Integrationstests (zusätzlich Aufgaben: Wiederholungsschritte mit Monatsende/Schaltjahr, verpasste Termine, ab Erledigung, Folgeaufgabe mit zurückgesetzter Checkliste und Historie, Bezüge zu Verträgen, Hinweis) und 19 End-to-End-Abläufe (zusätzlich Aufgaben).
 - Ab 0.17.0: 173 Einheits-/Integrationstests (zusätzlich Wunschliste: Sortierung, Summen, sichere Links, Preisverlauf und Zielpreis, Sparziel über Planungs-API, Kauf als Bestellung mit Archivierung des Sparziels, ohne Bestellmodul, Hinweise) und 18 End-to-End-Abläufe (zusätzlich Wunschliste).
 - Ab 0.16.0: 167 Einheits-/Integrationstests (zusätzlich Rückgabefrist: 14 Tage, Händlerfrist, Ladenkauf, Wochenende; Bestellung mit Zahlung, Kern-Frist mit Korrektur, Retoure mit Teilerstattungen, Zuordnung von Buchungen, Hinweise) und 17 End-to-End-Abläufe (zusätzlich Bestellungen).
 - Ab 0.15.0: 157 Einheits-/Integrationstests und 16 End-to-End-Abläufe (zusätzlich Texterkennung: lokal geladen, Belegtext erkannt und durchsuchbar, keine Anfragen an fremde Server).

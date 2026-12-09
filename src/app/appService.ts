@@ -27,6 +27,7 @@ import { DocumentStore } from '../core/documents';
 import { Insurance } from '../modules/insurance/insurance';
 import { Orders } from '../modules/orders/orders';
 import { Wishlist } from '../modules/wishlist/wishlist';
+import { Tasks } from '../core/tasks';
 import { localDate } from '../modules/core';
 
 export interface BackupRecord {
@@ -249,6 +250,7 @@ export class AppService {
   get planning() { return new Planning(this.need(), this.store, this.ledger); }
   get contracts() { return new Contracts(this.need(), this.store, this.ledger); }
   get insurance() { return new Insurance(this.need(), this.store, this.contracts, this.ledger); }
+  get tasks() { return new Tasks(this.need(), this.store); }
   get orders() { return new Orders(this.need(), this.store, this.ledger); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */

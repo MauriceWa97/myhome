@@ -6,6 +6,7 @@ import { formatMoney, money, parseEuroInput, type Money } from '../../../core/mo
 import { PRIORITY_LABEL, type Priority, type Wish } from '../../../modules/wishlist/wishlist';
 import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
+import { RelatedTasks } from '../Tasks';
 import { openOrderNext } from '../orders/OrdersScreen';
 
 function parseAmount(s: string): Money | null | 'fehler' {
@@ -18,6 +19,10 @@ function priceLine(w: Wish): string {
   return w.target ? `Ziel ${formatMoney(w.target)}` : 'noch kein Preis';
 }
 
+let pendingOpen: string | null = null;
+/** Öffnet beim nächsten Anzeigen direkt diesen Wunsch. */
+export function openWishNext(id: string) { pendingOpen = id; }
+
 /** Wunschliste & Anschaffungsplanung (Modul 07). */
 export function WishlistScreen() {
   const { app, tick, pop } = useApp();
@@ -25,7 +30,7 @@ export function WishlistScreen() {
   const [view, setView] = useState<'offen' | 'erledigt'>('offen');
   const list = useAsync(() => app.wishlist.list(today, { status: 'alle' }), [tick]);
   const totals = useAsync(() => app.wishlist.totals(today), [tick]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
   const [create, setCreate] = useState(false);
   const all = list.data ?? [];
   const open = all.find((w) => w.id === openId);
@@ -122,6 +127,7 @@ function WishView({ w, onBack }: { w: Wish; onBack: () => void }) {
         {w.closed_note && <Row title="Notiz zum Abschluss" sub={w.closed_note} chevron={false} />}
         {w.notes && <Row title="Notizen" sub={w.notes} chevron={false} />}
       </Section>
+      {w.status === 'offen' && <RelatedTasks entityType="wish_item" entityId={w.id} />}
       <Attachments entityType="wish_item" entityId={w.id} relation="dokument" title="Bilder & Angebote" defaultCategory="sonstiges" />
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>
       {sheet === 'edit' && <WishSheet w={w} onClose={() => setSheet(null)} />}

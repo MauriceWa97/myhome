@@ -6,6 +6,7 @@ import { formatMoney, money, parseEuroInput, type Money } from '../../../core/mo
 import { DELIVERY_LABEL, RETURN_LABEL, isDone, type Order } from '../../../modules/orders/orders';
 import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
+import { RelatedTasks } from '../Tasks';
 import { CalendarExportSheet } from '../CalendarExport';
 
 function parseAmount(s: string): Money | null | 'fehler' {
@@ -139,6 +140,7 @@ function OrderView({ o, onBack }: { o: Order; onBack: () => void }) {
         <Row title="Zahlung im Haushaltsbuch" sub={o.payment_tx_id ? 'zugeordnet' : 'nicht zugeordnet'} onClick={() => setSheet('pay')} />
         {o.notes && <Row title="Notizen" sub={o.notes} chevron={false} />}
       </Section>
+      <RelatedTasks entityType="ord_order" entityId={o.id} />
       <Attachments entityType="ord_order" entityId={o.id} title="Rechnung & Retourenschein" defaultCategory="rechnung" />
       <button className="btn danger" onClick={() => setSheet('delete')}><Icon name="trash" size={18} /> Löschen</button>
       {sheet === 'edit' && <OrderSheet o={o} onClose={() => setSheet(null)} />}

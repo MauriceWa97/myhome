@@ -1,4 +1,5 @@
 import { formatMoney, money, sum } from '../../core/money';
+import { openTaskNext } from './Tasks';
 import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Icon } from '../components/Icon';
@@ -244,18 +245,18 @@ function NoticesTile({ title }: { title: string }) {
 
 function TasksTile({ title }: { title: string }) {
   const { app, tick, push } = useApp();
-  const tasks = useAsync(() => app.store.list<{ id: string; title: string; due_date: string | null }>('task', { where: "status = 'offen'", orderBy: 'due_date ASC NULLS LAST' }), [tick]);
-  const list = (tasks.data ?? []).slice(0, 4);
   const today = localToday();
+  const tasks = useAsync(() => app.tasks.list(today), [tick]);
+  const list = (tasks.data ?? []).slice(0, 4);
   return (
     <>
       <h3><Icon name="organisation" size={14} /> {title}</h3>
       {list.length === 0 && <div className="muted">Keine offenen Aufgaben.</div>}
       {list.map((t) => (
-        <div key={t.id} style={{ display: 'flex', gap: 8 }}>
-          <span style={{ flex: 1 }}>{t.title}</span>
+        <button type="button" key={t.id} style={{ all: 'unset', display: 'flex', gap: 8, cursor: 'pointer' }} onClick={() => { openTaskNext(t.id); push({ kind: 'module', id: 'org.tasks' }); }}>
+          <span style={{ flex: 1 }}>{t.title}{t.repeat ? ' ↻' : ''}</span>
           {t.due_date && <span className={`small ${t.due_date < today ? 'badge crit' : 'muted'}`}>{fmtDate(t.due_date)}</span>}
-        </div>
+        </button>
       ))}
       <button className="back small" style={{ minHeight: 0, padding: 0, marginTop: 'auto' }} onClick={() => push({ kind: 'module', id: 'org.tasks' })}>Alle anzeigen</button>
     </>

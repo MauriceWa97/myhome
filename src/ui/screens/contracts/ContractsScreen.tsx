@@ -8,6 +8,7 @@ import { periodLabel, type NoticeUnit, type Renewal } from '../../../modules/con
 import { INTERVAL_LABEL, type Interval } from '../../../modules/finance/recurrence';
 import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
+import { RelatedTasks } from '../Tasks';
 import { CalendarExportSheet } from '../CalendarExport';
 
 const SENDER_KEY = 'contracts.sender';
@@ -126,6 +127,7 @@ function ContractView({ c, onBack, onDeleted }: { c: Contract; onBack: () => voi
         {c.notes && <Row title="Notizen" sub={c.notes} />}
       </Section>
 
+      <RelatedTasks entityType="con_contract" entityId={c.id} />
       <Attachments entityType="con_contract" entityId={c.id} relation="vertrag" title="Unterlagen" defaultCategory="vertrag" />
 
       {(prices.data?.length ?? 0) > 1 && (

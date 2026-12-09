@@ -57,6 +57,7 @@ test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', asyn
   await page.getByRole('button', { name: 'Alle anzeigen' }).click();
   await page.getByText('Kündigung Fitnessstudio prüfen').click();
   await page.getByRole('button', { name: 'Löschen' }).click();
+  await page.getByRole('button', { name: 'In den Papierkorb' }).click();
   await expect(page.getByText('Keine Aufgaben.')).toBeVisible();
   await page.getByRole('button', { name: 'Übersicht' }).click();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
@@ -1039,5 +1040,41 @@ test('Wunschliste: Preise beobachten, Sparziel, Kauf als Bestellung', async ({ p
   await page.getByRole('button', { name: 'Gekauft & verworfen' }).click();
   await expect(page.getByText(/gekauft .* für 289,00 €/)).toBeVisible();
   await page.screenshot({ path: 'e2e-out/32-wunschliste.png' });
+  expect(errors).toEqual([]);
+});
+
+test('Aufgaben: wiederkehrend mit Checkliste, Erledigen legt nächsten Termin an', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const de = (iso: string) => iso.split('-').reverse().join('.');
+  await page.goto('/');
+  await setup(page, 'Aufgaben Test Passphrase');
+  await page.getByRole('button', { name: 'Alle anzeigen' }).click();
+  await page.getByRole('button', { name: 'Aufgabe anlegen' }).click();
+  await page.getByLabel('Was ist zu tun?').fill('Pflanzen gießen');
+  await page.getByLabel('Fällig am').fill(day(-1));
+  await page.getByLabel('Priorität').selectOption({ label: 'Hoch' });
+  await page.getByLabel('Wiederholen').check();
+  await page.getByLabel('Alle', { exact: true }).fill('1');
+  await page.getByLabel('Einheit').selectOption({ label: 'Wochen' });
+  await page.getByLabel('Checkliste (ein Punkt pro Zeile)').fill('Wohnzimmer\nBalkon');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('aufgabe-faellig')).toHaveText(`Fällig ${de(day(-1))}`);
+  await expect(page.getByText('Überfällig', { exact: true })).toBeVisible();
+  await page.getByLabel('Wohnzimmer').click();
+  await expect(page.getByLabel('Wohnzimmer')).toBeChecked();
+  await expect(page.getByText('Checkliste (1/2)')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/33-aufgabe.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'Erledigt', exact: true }).click();
+  await expect(page.getByTestId('aufgabe-faellig')).toHaveText(`Fällig ${de(day(6))}`);
+  await expect(page.getByText('Checkliste (0/2)')).toBeVisible();
+  await expect(page.getByText('Frühere Erledigungen')).toBeVisible();
+  await expect(page.getByText(`fällig war ${de(day(-1))}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Aufgaben', exact: true }).click();
+  await expect(page.getByText('Nächste 7 Tage')).toBeVisible();
+  await page.getByRole('button', { name: 'Erledigte anzeigen (1)' }).click();
+  await page.screenshot({ path: 'e2e-out/34-aufgaben.png' });
   expect(errors).toEqual([]);
 });
