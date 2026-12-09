@@ -124,6 +124,14 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Simulierte Geräte nur im Simulationsraum; Adapter `homeassistant` lehnt bis zur Freigabe F-HW-1 jeden Befehl ab.
 - [OFFEN] Fehlgeschlagene Bestätigungen (falsche Passphrase) werden noch nicht im Geräteprotokoll vermerkt.
 
+### ADR-036 Home-Assistant-Adapter über die WebSocket-API – UMGESETZT (ohne echte Verbindung) in 0.37.0
+- Eigener schlanker Client (`src/modules/devices/homeassistant.ts`) statt der Bibliothek `home-assistant-js-websocket`: Es werden nur Anmeldung, `get_states`, `subscribe_events` (state_changed), `call_service` und `ping` gebraucht; keine neue Abhängigkeit.
+- Die Socket-Erzeugung ist austauschbar; Tests laufen gegen eine nachgebaute Gegenstelle (`tests/haMock.ts`) nach der offiziellen Nachrichtenform.
+- Entitäten werden über Domäne und `device_class` abgebildet; nicht unterstützte Entitäten werden ignoriert. Zustände werden wie beim Simulator ohne Änderungshistorie geschrieben.
+- Sicherheitsklassen gelten unverändert; Home Assistant erhält einen Befehl erst, nachdem MyHome die Klasse geprüft hat. Der Befehlsweg ist in der App nicht gesetzt (Freigabe F-HW-1 fehlt).
+- [BESTÄTIGT durch Test] Nur https-Adressen (wss): Die App läuft auf GitHub Pages über HTTPS, ws:// zu einer lokalen IP würde der Browser als gemischten Inhalt blockieren. Für die echte Verbindung braucht Home Assistant daher eine HTTPS-Adresse mit gültigem Zertifikat (z. B. über Tailscale, siehe 8.4) und eine CSP-Öffnung `connect-src` genau für diese Adresse.
+- [OFFEN] Ablage des Tokens: Vorschlag verschlüsselt mit dem Datenschlüssel in den Einstellungen, nie im Backup im Klartext. Wird mit F-HW-1 entschieden.
+
 ### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
 

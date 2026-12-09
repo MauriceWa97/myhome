@@ -1,5 +1,6 @@
 import type { SqlDatabase } from '../../core/db/types';
 import type { EntityStore } from '../../core/repo/entityStore';
+import { mapEntity, toService, type HaServiceCall, type HaState } from './homeassistant';
 
 /**
  * Smart Home (Modul 23): einheitliches Gerätemodell mit Fähigkeiten (SMART-HOME-KONZEPT §2) und Sicherheitsklassen
@@ -64,7 +65,7 @@ export function stateText(kind: Kind, s: State): string {
     case 'steckdose': return s.on ? `an, ${s.power} W` : 'aus';
     case 'thermostat': return `${s.mode === 'aus' ? 'aus' : s.mode === 'eco' ? 'Eco' : 'heizt'} · Ist ${t(s.current)} · Soll ${t(s.setpoint)}`;
     case 'fenster': return s.open ? 'offen' : 'geschlossen';
-    case 'sensor': return `${t(s.temperature)} · ${s.humidity} %`;
+    case 'sensor': return [s.temperature != null ? t(s.temperature) : null, s.humidity != null ? `${s.humidity} %` : null].filter(Boolean).join(' · ') || 'kein Wert';
     case 'saugroboter': return `${s.status === 'saugt' ? `saugt (${s.progress} %)` : s.status === 'kehrt-zurueck' ? 'kehrt zurück' : s.status === 'fehler' ? 'Fehler' : 'angedockt'} · Akku ${s.battery} %`;
     case 'waschmaschine': return s.status === 'laeuft' ? `${s.program}: noch ${s.remaining} Min.` : s.status === 'fertig' ? 'fertig, bitte ausräumen' : 'aus';
     case 'schloss': return s.locked ? 'verriegelt' : 'entriegelt';
@@ -168,8 +169,52 @@ export interface Device {
 }
 export interface DeviceEvent { id: string; device_id: string; at: string; kind: 'befehl' | 'ereignis' | 'fehler'; command: string | null; data: string | null; security: Security | null; actor: Actor; result: 'ok' | 'abgelehnt' | 'fehler'; message: string | null }
 
+/** Befehlsweg zu Home Assistant (in 8.2 nur in Tests gesetzt; in der App erst nach Freigabe F-HW-1). */
+export interface HaCommandSink { callService(c: HaServiceCall): Promise<void> }
+
 export class Devices {
+  private ha: HaCommandSink | null = null;
   constructor(private readonly db: SqlDatabase, private readonly store: EntityStore) {}
+
+  /** Home-Assistant-Befehlsweg setzen oder entfernen. */
+  attachHa(sink: HaCommandSink | null) { this.ha = sink; }
+
+  /**
+   * Vollständiger Stand aus Home Assistant: neue Entitäten anlegen, bekannte aktualisieren, verschwundene als
+   * nicht erreichbar markieren. Name und Raum bleiben, wenn in MyHome geändert. Gibt Anzahl neu/aktualisiert zurück.
+   */
+  async applyHaSnapshot(states: HaState[], now = new Date()): Promise<{ created: number; updated: number; missing: number }> {
+    const known = new Map((await this.list()).filter((d) => d.adapter === 'homeassistant' && d.external_id).map((d) => [d.external_id as string, d]));
+    let created = 0, updated = 0, missing = 0;
+    const seen = new Set<string>();
+    for (const s of states) {
+      const m = mapEntity(s);
+      if (!m) continue;
+      seen.add(s.entity_id);
+      const d = known.get(s.entity_id);
+      if (d) { await this.saveState(d.id, m.state, now, m.available); updated++; }
+      else {
+        await this.store.create('sh_device', {
+          name: m.name, kind: m.kind, room_id: null, item_id: null, adapter: 'homeassistant', external_id: s.entity_id,
+          capabilities: JSON.stringify(m.capabilities), state: JSON.stringify(m.state), available: m.available ? 1 : 0, last_seen: now.toISOString(), notes: null,
+        });
+        created++;
+      }
+    }
+    for (const [eid, d] of known) if (!seen.has(eid) && d.available) { await this.saveState(d.id, d.state, now, false); await this.log(d, { kind: 'fehler', actor: 'gerät', result: 'fehler', message: 'In Home Assistant nicht mehr vorhanden' }, now); missing++; }
+    return { created, updated, missing };
+  }
+
+  /** Einzelne Zustandsänderung aus Home Assistant (state_changed). Unbekannte Entitäten werden ignoriert. */
+  async applyHaState(s: HaState, now = new Date()): Promise<boolean> {
+    const d = (await this.list()).find((x) => x.adapter === 'homeassistant' && x.external_id === s.entity_id);
+    const m = mapEntity(s);
+    if (!d || !m) return false;
+    await this.saveState(d.id, m.state, now, m.available);
+    if (Boolean(d.available) !== m.available) await this.log(d, { kind: m.available ? 'ereignis' : 'fehler', actor: 'gerät', result: m.available ? 'ok' : 'fehler', message: m.available ? 'Wieder erreichbar' : 'Nicht erreichbar' }, now);
+    else if (m.available && ['schloss', 'fenster', 'ventil'].includes(d.kind) && stateText(d.kind, d.state) !== stateText(d.kind, m.state)) await this.log(d, { kind: 'ereignis', actor: 'gerät', result: 'ok', message: stateText(d.kind, m.state) }, now);
+    return true;
+  }
 
   private sim() { if (this.store.dataspace !== 'simulation') throw new DeviceError('Simulierte Geräte gibt es nur im Simulationsraum'); }
   private async checkRoom(roomId: string | null | undefined) {
@@ -236,7 +281,14 @@ export class Devices {
     if (security === 'hoch' && actor === 'automatisierung') await reject('Sicherheitsklasse „hoch“: Automatisierungen dürfen das nicht auslösen.');
     if (security === 'hoch' && !o.confirmed) await reject('Sicherheitsklasse „hoch“: Bitte mit Face ID oder Passphrase bestätigen.');
     if (!d.available) await reject('Gerät nicht erreichbar.', 'fehler');
-    if (d.adapter === 'homeassistant') await reject('Home Assistant ist nicht verbunden (Freigabe F-HW-1 fehlt).', 'fehler');
+    if (d.adapter === 'homeassistant') {
+      if (!this.ha || !d.external_id) return reject('Home Assistant ist nicht verbunden (Freigabe F-HW-1 fehlt).', 'fehler');
+      let call: HaServiceCall;
+      try { call = toService(d.kind, d.external_id, cmd); } catch (e) { return reject((e as Error).message); }
+      try { await this.ha.callService(call); } catch (e) { return reject(`Home Assistant: ${(e as Error).message}`, 'fehler'); }
+      await this.log(d, { kind: 'befehl', command: cmd, security, actor, result: 'ok', message: 'an Home Assistant gesendet' }, o.now);
+      return d.state;
+    }
     this.sim();
     let next: State;
     try { next = simulateCommand(d.kind, d.state, cmd); } catch (e) { return reject((e as Error).message); }

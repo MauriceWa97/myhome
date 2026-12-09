@@ -58,7 +58,7 @@ Letzte Aktualisierung: 09.12.2026
 | AP | Inhalt | Stand |
 |---|---|---|
 | 8.1 | Gerätemodell mit Fähigkeiten und Sicherheitsklassen, Raumzuordnung, simulierte Geräte (nur Simulationsraum) mit Live-Zeitraffer, Steuerung mit Bestätigung, Zustandsverlauf | fertig in 0.36.0 (Modul `smarthome.devices`, ADR-035) |
-| 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | offen |
+| 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | fertig in 0.37.0 (Adapter, nur gegen Gegenstelle getestet; echte Verbindung wartet auf F-HW-1, ADR-036) |
 | 8.3 | Szenen und Automatisierungen: Auslöser, Bedingungen, Aktionen, Konfliktprüfung, Schleifenschutz, Trockenlauf, Historie | offen |
 | 8.4 | Gerätemesswerte in Zähler/Raumklima (Herkunft „gerät“), Fernzugriffskonzept (E-10) | offen |
 
@@ -101,6 +101,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.37.0: 269 Einheits-/Integrationstests (zusätzlich Home Assistant gegen nachgebaute Gegenstelle: Adressprüfung nur https/wss, Entitäten → Gerätemodell, Befehle → Dienste, Anmeldung und abgelehntes Token, Wiederverbindung mit Backoff, Übernahme/Steuerung/Fehler, „hoch“ weiter nur mit Bestätigung, Token nie in der Datenbank) und 36 End-to-End-Abläufe.
 - Ab 0.36.0: 263 Einheits-/Integrationstests (zusätzlich Smart Home: Geräte nur im Simulationsraum, Sicherheitsklassen, „hoch“ nur mit Bestätigung und nie durch Automatisierung, nicht erreichbare Geräte, Home Assistant gesperrt bis F-HW-1, Protokoll, Zeitraffer) und 36 End-to-End-Abläufe (zusätzlich Smart Home).
 - Ab 0.35.0: 259 Einheits-/Integrationstests (zusätzlich Simulator: nur im Simulationsraum, Produktivraum über alle Tabellen ohne `is_simulated = 1`, Reproduzierbarkeit mit festem Seed, plausible Verbräuche/Prognose/Raumklima, Zählertausch, Fehlerfälle abgefangen, Leeren) und 35 End-to-End-Abläufe (zusätzlich Simulator).
 - Ab 0.34.0: 255 Einheits-/Integrationstests (zusätzlich Raumklima: Taupunkt/absolute Feuchte nach Magnus, Bewertung Lüften/Schimmel/CO₂ in Winter, Sommer und ohne Außenwert, Solltemperatur nach Heizplan, Messwerte mit Herkunft und Plausibilität, ein aktiver Plan je Raum, Zeitraum-Prüfung, Hinweis Schimmelrisiko, simuliert nur im Simulationsraum) und 34 End-to-End-Abläufe (zusätzlich Raumklima).

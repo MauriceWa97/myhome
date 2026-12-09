@@ -2,7 +2,15 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.36.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.1
+## [0.37.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.2
+
+### Hinzugefügt
+- Home-Assistant-Adapter (noch ohne Bedienoberfläche, nicht mit einem echten Server verbunden): WebSocket-Anmeldung mit Token, vollständiger Stand und Live-Zustandsänderungen, Dienstaufrufe, Wiederverbindung mit wachsender Wartezeit, kein erneuter Versuch bei abgelehntem Token.
+- Abbildung von Licht, Schalter, Thermostat, Fenster-/Türkontakt, Temperatur-/Feuchtesensor, Saugroboter, Schloss und Ventil auf das MyHome-Gerätemodell; verschwundene oder nicht verfügbare Entitäten werden als „nicht erreichbar“ geführt.
+- Befehle an Home Assistant laufen durch dieselben Sicherheitsklassen und dasselbe Protokoll wie simulierte Geräte.
+- Getestet gegen eine nachgebaute Home-Assistant-Gegenstelle. Die echte Verbindung braucht die Freigabe F-HW-1.
+
+ – 2026-12-09 · Phase 8, Arbeitspaket 8.1
 
 ### Hinzugefügt
 - Smart Home (Zuhause → Smart Home): Gerätemodell mit Fähigkeiten (Schalten, Dimmen, Thermostat, Sensoren, Kontakt, Leistung, Saugroboter, Gerätestatus, Schloss, Ventil), Raumzuordnung und optionaler Verknüpfung mit dem Inventar.
