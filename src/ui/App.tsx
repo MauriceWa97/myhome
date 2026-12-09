@@ -20,6 +20,7 @@ import { InventoryScreen } from './screens/inventory/InventoryScreen';
 import { WarrantyScreen } from './screens/warranty/WarrantyScreen';
 import { ManualsScreen } from './screens/manuals/ManualsScreen';
 import { MaintenanceScreen } from './screens/maintenance/MaintenanceScreen';
+import { LeaseScreen } from './screens/lease/LeaseScreen';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -119,7 +120,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
 
   let content;
   if (top?.kind === 'settings') content = <Settings page={top.page} />;
-  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : <ModulePlaceholder id={top.id} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : top.id === 'home.lease' ? <LeaseScreen /> : <ModulePlaceholder id={top.id} />;
   else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
 
   return (

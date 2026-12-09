@@ -76,6 +76,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 - `repair` / `complaint`
 - `manual` = document mit Link zu item
 - `maintenance_plan` (item_id, interval, action) und `maintenance_log`
+- **Umgesetzt (0.24.0, Migration `home.lease` v1):** `lease_contract` (residence_id, landlord, landlord_contact, manager, manager_contact, start_date, fixed_until, ended_on, deposit_minor, deposit_paid_on, deposit_form, deposit_note, deposit_returned_minor/_on, rent_kind `normal|staffel|index`, recurrence_id → Haushaltsbuch-Serie, notes), `lease_rent` (contract_id, valid_from, cold_minor, utilities_minor, heating_minor, reason, note; Mietverlauf, erster Eintrag = Vertrag), `lease_statement` (Zeitraum, received_on, costs_minor, prepaid_minor, due_on, settled_on, tx_id, objection_sent_on), `lease_defect` (title, description, room_id, noticed_on, reported_on, fix_by, status, fixed_on, reduction_note), `lease_letter` (date, direction `ein|aus`, channel, subject, summary, answer_by, answered_on; Bezug per `link` „betrifft“). Kern-Fristen: `einwendung`, `mangel`, `antwort`. Vermieter als Text statt `contact` [ANNAHME: genügt für einen Mietvertrag].
 - `lease` (Mietvertrag: Kaltmiete, Nebenkosten, Kaution, Vermieter-contact), `utility_statement` (Nebenkostenabrechnung), `defect` (Mangel), `correspondence`
 - `emergency_info` (Sicherungskasten, Absperrhahn, Notfallkontakte) – immer offline verfügbar, optional ohne Face ID lesbar (Entscheidung E-09)
 

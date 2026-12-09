@@ -1354,3 +1354,65 @@ test('Waschmaschine von der Wunschliste bis zur Wartung (Abnahme Phase 5)', asyn
   await page.screenshot({ path: 'e2e-out/42-wartung.png', fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('Mietwohnung: Vertrag, Mieterhöhung mit Hinweis, Kündigungsrechner, Nebenkosten, Mangel mit Schreiben', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const y = new Date().getFullYear();
+  await page.goto('/');
+  await setup(page, 'Miete Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause' }).click();
+  await page.getByRole('button', { name: /Mietwohnung/ }).click();
+  await page.getByRole('button', { name: 'Mietvertrag anlegen' }).click();
+  await page.getByLabel('Vermieter', { exact: true }).fill('Beispiel Vermietung');
+  await page.getByLabel('Mietbeginn').fill(`${y - 1}-03-01`);
+  await page.getByLabel('Kaltmiete in €').fill('700');
+  await page.getByLabel('Nebenkosten in €').fill('150');
+  await page.getByLabel('Heizkosten in €').fill('80');
+  await page.getByLabel('Kaution in €').fill('2.100');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('miete-gesamt')).toHaveText('930,00 €');
+
+  // Mieterhöhung über 15 % zeigt Hinweis
+  await page.getByRole('button', { name: 'Mietänderung' }).click();
+  await page.getByLabel('Gültig ab').fill(`${y + 1}-01-01`);
+  await page.getByLabel('Kaltmiete in €').fill('850');
+  await expect(page.getByText('Kappungsgrenze', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(/ab 01\.01\.\d{4} · Mieterhöhung/)).toBeVisible();
+
+  // Kündigungsrechner
+  await page.getByRole('button', { name: 'Kündigung berechnen' }).click();
+  await page.getByLabel('Wenn die Kündigung zugeht am').fill(`${y + 1}-03-02`);
+  await expect(page.getByTestId('mietende')).toHaveText(`31.05.${y + 1}`);
+  await page.keyboard.press('Escape');
+
+  // Nebenkosten: Guthaben
+  await page.getByRole('button', { name: 'Nebenkosten', exact: true }).click();
+  await page.getByRole('button', { name: 'Abrechnung erfassen' }).click();
+  await page.getByLabel('Deine Kosten laut Abrechnung in €').fill('1.700');
+  await page.getByLabel('Deine Vorauszahlungen in €').fill('1.800');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(/Guthaben 100,00 €/)).toBeVisible();
+  await page.getByText(/Guthaben 100,00 €/).click();
+  await expect(page.getByText('Einwendungen spätestens bis', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Guthaben erhalten' }).click();
+
+  // Mangel mit Schreiben
+  await page.getByRole('button', { name: 'Mängel', exact: true }).click();
+  await page.getByRole('button', { name: 'Mangel erfassen' }).click();
+  await page.getByLabel('Was ist kaputt?').fill('Heizung im Bad kalt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: /Heizung im Bad kalt/ }).click();
+  await expect(page.getByText('§ 536c', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Schreiben festhalten' }).click();
+  await expect(page.getByLabel('Betreff')).toHaveValue('Mängelanzeige: Heizung im Bad kalt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('dialog').getByText('Mängelanzeige: Heizung im Bad kalt')).toBeVisible();
+  await page.getByRole('button', { name: 'Heute gemeldet' }).click();
+  await expect(page.getByRole('button', { name: /Heizung im Bad kalt gemeldet/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Schriftverkehr' }).click();
+  await expect(page.getByText('Mängelanzeige: Heizung im Bad kalt')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/43-mietwohnung.png', fullPage: true });
+  expect(errors).toEqual([]);
+});

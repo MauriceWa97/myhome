@@ -77,7 +77,7 @@ export function occurrenceStarts(e: CalEvent, from: string, to: string, limit = 
 
 export interface CalendarSources { tasks: Tasks | null; ledger: Ledger | null; orders: Orders | null; waste?: Waste | null; activeModules: Set<string> }
 
-const DEADLINE_SOURCE: Record<string, string> = { 'contracts.contracts': 'con_contract', 'org.orders': 'ord_order', 'home.warranty': 'war_coverage' };
+const DEADLINE_SOURCE: Record<string, string> = { 'contracts.contracts': 'con_contract', 'org.orders': 'ord_order', 'home.warranty': 'war_coverage', 'home.lease': 'lease_item' };
 
 export class Calendar {
   constructor(

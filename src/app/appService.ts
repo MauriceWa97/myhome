@@ -33,6 +33,7 @@ import { Inventory } from '../modules/inventory/inventory';
 import { Warranty } from '../modules/warranty/warranty';
 import { Manuals } from '../modules/manuals/manuals';
 import { Maintenance } from '../modules/maintenance/maintenance';
+import { Lease } from '../modules/lease/lease';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -273,6 +274,7 @@ export class AppService {
   }
   get warranty() { return new Warranty(this.need(), this.store); }
   get manuals() { return new Manuals(this.need(), this.store); }
+  get lease() { return new Lease(this.need(), this.store, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get maintenance() { return new Maintenance(this.need(), this.store, this.tasks, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }
   /** Verschlüsselte Dokumentablage des aktiven Datenraums. */
@@ -289,6 +291,7 @@ export class AppService {
     if (table === 'item' && on('home.maintenance')) await this.maintenance.itemChanged(id);
     if ((table === 'war_guarantee' || table === 'war_statutory') && on('home.warranty')) await this.warranty.syncDeadline(table, id);
     if (table === 'ord_order' && on('org.orders')) await this.orders.syncDeadline(id);
+    if ((table === 'lease_statement' || table === 'lease_defect' || table === 'lease_letter') && on('home.lease')) await this.lease.syncDeadline(table, id);
   }
 
   /** Endgültig löschen (Papierkorb); entfernt bei Dokumenten auch die verschlüsselte Datei. */

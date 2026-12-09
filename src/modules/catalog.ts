@@ -21,6 +21,8 @@ import { WARRANTY_NOTICE_RULES } from './warranty/notices';
 import { MANUAL_MIGRATIONS } from './manuals/schema';
 import { MAINTENANCE_MIGRATIONS } from './maintenance/schema';
 import { MAINTENANCE_NOTICE_RULES } from './maintenance/notices';
+import { LEASE_MIGRATIONS } from './lease/schema';
+import { LEASE_NOTICE_RULES } from './lease/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -148,7 +150,19 @@ const DEFS: Def[] = [
     },
     noticeRules: MAINTENANCE_NOTICE_RULES,
   }],
-  [26, 'home.lease', 'Mietwohnung', 'zuhause', 5, 'Mietvertrag, Nebenkosten, Mängel, Schriftverkehr.'],
+  [26, 'home.lease', 'Mietwohnung', 'zuhause', 5, 'Mietvertrag, Nebenkosten, Mängel, Schriftverkehr.', {
+    requires: ['home.inventory'],
+    migrations: LEASE_MIGRATIONS,
+    tables: {
+      lease_contract: { module: 'home.lease', label: 'Mietvertrag', titleField: 'landlord', bodyFields: ['manager', 'notes'] },
+      lease_rent: { module: 'home.lease', label: 'Mietbetrag', titleField: 'valid_from', bodyFields: ['note'] },
+      lease_statement: { module: 'home.lease', label: 'Nebenkostenabrechnung', titleField: 'period_to', bodyFields: ['notes'] },
+      lease_defect: { module: 'home.lease', label: 'Mangel', titleField: 'title', bodyFields: ['description', 'notes'] },
+      lease_letter: { module: 'home.lease', label: 'Schreiben', titleField: 'subject', bodyFields: ['summary'] },
+    },
+    tiles: [tile('home.lease.miete', 'Miete', 'klein')],
+    noticeRules: LEASE_NOTICE_RULES,
+  }],
   [27, 'core.documents', 'Dokumente', 'organisation', 3, 'PDF, Fotos, Scanner, Volltextsuche.', { core: true }],
   [28, 'home.emergency', 'Notfallzentrale', 'zuhause', 5, 'Notfallkontakte und wichtige Infos, offline.'],
   [29, 'core.assistant', 'Assistent', 'uebersicht', 9, 'Regelbasierte Hinweise mit Begründung.', { core: true, tiles: [tile('core.hinweise', 'Hinweise', 'breit')] }],

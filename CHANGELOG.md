@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.24.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.4
+
+### Hinzugefügt
+- Mietwohnung (Bereich Zuhause): Mietvertrag mit Vermieter, Hausverwaltung, Mietbeginn, Kaution (Prüfung auf drei Kaltmieten) und Unterlagen; Mietverlauf mit Kalt-, Neben- und Heizkosten.
+- Mietänderung mit Hinweisen zu Kappungsgrenze und 15-Monats-Regel; Kündigungsrechner für Mieter mit Herleitung.
+- Miete als monatliche Zahlung ins Haushaltsbuch, mit Abgleich nach Mietänderungen.
+- Nebenkostenabrechnungen: Saldo, Abrechnungs- und Einwendungsfrist, Hinweis bei verspäteter Nachforderung, Ausgleich im Haushaltsbuch, Belege.
+- Mängel mit Raum, Meldedatum, Frist zur Beseitigung, Stand, Minderungsnotiz und Fotos; Schriftverkehr mit Antwortfristen und Bezug zum Mangel.
+- Hinweise: Mangel melden, Frist abgelaufen, Einwendungsfrist, verspätete Abrechnung, Antwort fällig; Kachel „Miete“.
+
+### Geändert
+- Datenbank-Migration `home.lease` v1.
+
 ## [0.23.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.3
 
 ### Hinzugefügt
