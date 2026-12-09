@@ -66,7 +66,7 @@ Letzte Aktualisierung: 09.12.2026
 ## Phase 10 – Erweiterte iPhone-Integration (freigegeben 09.12.2026, Variante PWA)
 | AP | Inhalt | Stand |
 |---|---|---|
-| 10.1 | Schnellerfassung per Link (Ausgabe, Aufgabe, Vorrat verbraucht, Zählerstand): Link öffnet MyHome mit vorausgefülltem Formular, gespeichert wird erst nach Entsperren und Bestätigung | offen |
+| 10.1 | Schnellerfassung per Link (Ausgabe, Aufgabe, Vorrat verbraucht, Zählerstand): Link öffnet MyHome mit vorausgefülltem Formular, gespeichert wird erst nach Entsperren und Bestätigung | fertig in 0.43.0 (`src/core/quickLink.ts`, Einstellungen → Kurzbefehle & Links, ADR-042); [UNVERIFIZIERT] ob iOS Links aus Kurzbefehlen in der installierten App öffnet (Link-Test auf dem iPhone) |
 | 10.2 | Kurzbefehle-Vorlagen und Anleitung (Siri, NFC-Tag, Standort „Zuhause“) | offen |
 | 10.3 | App-Kennzeichen (Badge) mit Zahl offener wichtiger Hinweise, nur lokal | offen |
 | 10.4 | Web-Push (E-12): Entscheidungsvorlage, nichts gebaut | offen |
@@ -119,6 +119,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.43.0: 297 Einheits-/Integrationstests (zusätzlich Link-Format: Typen, Fälligkeit, Betrag/Menge, Längen- und Steuerzeichenschutz, Rundlauf Bauen/Lesen) und 39 End-to-End-Abläufe (zusätzlich Schnellerfassung per Link).
 - Ab 0.42.0: 294 Einheits-/Integrationstests (zusätzlich Haushalt/Wohnung/Energie: Wert des Weggeworfenen aus Preis je Menge, Resteverwertung nur mit Vorräte-Modul, Unterversicherung ab 90 % bzw. über der Summe, Fenster offen bei heizendem Thermostat, schwache Batterie, Wochenrückblick mit Vorwochenvergleich und ohne Module) und 38 End-to-End-Abläufe (Assistent um Reiter „Woche“ erweitert).
 - Ab 0.41.0: 289 Einheits-/Integrationstests (zusätzlich Finanzregeln: Median, auffällige Einzelausgabe nur mit ≥ 5 Vergleichswerten, Kategorie-Anstieg gegen drei Vormonate, Abo-Erkennung ohne Supermarkt-Fehlalarm, Budget-Hochrechnung, Preiserhöhung mit Sonderkündigungs-Hinweis, Doppelversicherung) und 38 End-to-End-Abläufe.
 - Ab 0.40.0: 283 Einheits-/Integrationstests (zusätzlich Assistent: Kernmigration v3 → v4, Schwellen mit Grenzen, Datenpunkte und nächster Schritt, Regel abschalten, Später/Ausblenden/Wiederherstellen) und 38 End-to-End-Abläufe (zusätzlich Assistent). Behoben: Einkaufsliste scheiterte unter Last, weil der vorbelegte Kassenbon-Betrag in die laufende Eingabe sprang.

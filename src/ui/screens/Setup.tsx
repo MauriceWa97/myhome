@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { useAsync } from '../components/common';
 
 /** Ersteinrichtung: Passphrase → Wiederherstellungsschlüssel → optional Face ID. */
-export function Setup({ onDone }: { onDone: () => void }) {
+export function Setup({ onDone, fromLink = false }: { onDone: () => void; fromLink?: boolean }) {
   const app = useAppService();
   const [step, setStep] = useState<'intro' | 'pass' | 'recovery' | 'faceid'>('intro');
   const [p1, setP1] = useState('');
@@ -64,6 +64,12 @@ export function Setup({ onDone }: { onDone: () => void }) {
       {step === 'intro' && (
         <>
           <h1>Willkommen bei MyHome</h1>
+          {fromLink && (
+            <div className="tile breit" role="alert" data-testid="link-in-safari" style={{ minHeight: 0 }}>
+              <b>Link in Safari geöffnet?</b>
+              <span className="small">Du hast MyHome über einen Link oder Kurzbefehl geöffnet, aber hier ist noch nichts eingerichtet. Wenn du MyHome schon auf dem Home-Bildschirm nutzt, hat iOS den Link in Safari statt in der App geöffnet. Safari und die App haben getrennte Daten. Richte hier nichts ein, sondern öffne MyHome über das Symbol auf dem Home-Bildschirm.</span>
+            </div>
+          )}
           <p className="muted center">Deine Daten bleiben verschlüsselt auf diesem iPhone. Zum Schutz legst du jetzt eine Passphrase fest und erhältst einen Wiederherstellungsschlüssel.</p>
           <button className="btn" onClick={() => setStep('pass')}>Einrichten</button>
         </>

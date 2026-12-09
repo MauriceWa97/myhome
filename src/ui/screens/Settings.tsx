@@ -11,6 +11,7 @@ import { formatBytes, isStandalone, storageEstimate } from '../../platform/stora
 import { platformAuthenticatorAvailable } from '../../platform/passkey';
 import { APP_VERSION, BUILD_TIME } from '../../app/version';
 import { Diagnostics } from './Diagnostics';
+import { ShortcutsPage } from './Shortcuts';
 import type { BackupRecord } from '../../app/appService';
 
 export function Settings({ page }: { page?: string }) {
@@ -22,6 +23,7 @@ export function Settings({ page }: { page?: string }) {
   if (page === 'papierkorb') return <TrashPage />;
   if (page === 'protokoll') return <LogPage />;
   if (page === 'diagnose') return <Diagnostics />;
+  if (page === 'kurzbefehle') return <ShortcutsPage />;
   if (page === 'info') return <InfoPage />;
   const go = (p: string) => () => push({ kind: 'settings', page: p });
   return (
@@ -33,6 +35,7 @@ export function Settings({ page }: { page?: string }) {
         <Row icon="backup" color="#0a84ff" title="Backup & Wiederherstellung" onClick={go('backup')} />
         <Row icon="flask" color="#ff375f" title="Datenraum & Simulation" onClick={go('datenraum')} />
         <Row icon="trash" color="#8e8e93" title="Papierkorb" onClick={go('papierkorb')} />
+        <Row icon="link" color="#64d2ff" title="Kurzbefehle & Links" sub="Schnellerfassung über Siri, NFC, Kurzbefehle" onClick={go('kurzbefehle')} />
       </Section>
       <Section>
         <Row icon="list" color="#8e8e93" title="Fehlerprotokoll" onClick={go('protokoll')} />

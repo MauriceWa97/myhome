@@ -47,15 +47,15 @@ function StatusSwitch({ value, onChange }: { value: TxStatus; onChange: (s: TxSt
 }
 
 /** Neue Buchung oder Bearbeitung einer bestehenden (keine Umbuchung). */
-export function TransactionSheet({ tx, defaultAccountId, onClose }: { tx?: Transaction; defaultAccountId?: string; onClose: () => void }) {
+export function TransactionSheet({ tx, defaultAccountId, prefill, onClose }: { tx?: Transaction; defaultAccountId?: string; prefill?: { amount?: string | null; counterparty?: string | null; purpose?: string | null }; onClose: () => void }) {
   const { app, refresh, toast } = useApp();
   const accounts = useAsync(() => app.ledger.accounts(), []);
   const [kind, setKind] = useState<'ausgabe' | 'einnahme'>(tx && tx.amount.minor > 0n ? 'einnahme' : 'ausgabe');
-  const [amount, setAmount] = useState(tx ? moneyInput(tx.amount) : '');
+  const [amount, setAmount] = useState(tx ? moneyInput(tx.amount) : prefill?.amount ?? '');
   const [date, setDate] = useState(tx?.booking_date ?? localToday());
   const [accountId, setAccountId] = useState(tx?.account_id ?? defaultAccountId ?? '');
-  const [counterparty, setCounterparty] = useState(tx?.counterparty ?? '');
-  const [purpose, setPurpose] = useState(tx?.purpose ?? '');
+  const [counterparty, setCounterparty] = useState(tx?.counterparty ?? prefill?.counterparty ?? '');
+  const [purpose, setPurpose] = useState(tx?.purpose ?? prefill?.purpose ?? '');
   const [status, setStatus] = useState<TxStatus>(tx?.status ?? 'tatsaechlich');
   const [tax, setTax] = useState(!!tx?.is_tax_relevant);
   const [notes, setNotes] = useState(tx?.notes ?? '');

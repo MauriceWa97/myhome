@@ -2101,3 +2101,42 @@ test('Assistent: Warum? mit Datenpunkten, Später, Regel abschalten, Schwelle ä
   await page.screenshot({ path: 'e2e-out/57-assistent-woche.png', fullPage: false });
   expect(errors).toEqual([]);
 });
+
+test('Schnellerfassung per Link: Hinweis vor der Einrichtung, Vorausfüllen, Bestätigen, ungültiger Link, Link-Baukasten', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/#/neu?typ=test');
+  await expect(page.getByTestId('link-in-safari')).toBeVisible();
+  await expect(page).not.toHaveURL(/#\/neu/);
+  await setup(page, 'Link Test Passphrase Eins');
+  await expect(page.getByTestId('link-test')).toBeVisible();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+
+  await page.evaluate(() => { location.hash = '#/neu?typ=einkauf&artikel=Hafermilch&menge=2'; });
+  await expect(page.getByRole('dialog', { name: 'Einkauf aus Link' })).toBeVisible();
+  await expect(page.getByLabel('Artikel')).toHaveValue('Hafermilch');
+  await expect(page.getByLabel('Menge (optional)')).toHaveValue('2');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Auf die Einkaufsliste gesetzt')).toBeVisible();
+
+  await page.evaluate(() => { location.hash = '#/neu?typ=aufgabe&titel=Pfand%20wegbringen&faellig=morgen'; });
+  await expect(page.getByLabel('Aufgabe', { exact: true })).toHaveValue('Pfand wegbringen');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Aufgabe gespeichert')).toBeVisible();
+
+  await page.evaluate(() => { location.hash = '#/neu?typ=ausgabe&betrag=abc'; });
+  await expect(page.getByRole('dialog', { name: 'Link nicht lesbar' })).toContainText('Betrag ungültig');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Einstellungen' }).first().click();
+  await page.getByRole('button', { name: /Kurzbefehle & Links/ }).click();
+  await page.getByLabel('Betrag').fill('3,50');
+  await page.getByLabel('Empfänger').fill('Bäckerei');
+  await expect(page.getByTestId('gebauter-link')).toContainText('#/neu?typ=ausgabe&betrag=3%2C50&text=B%C3%A4ckerei');
+  await page.screenshot({ path: 'e2e-out/58-kurzbefehle.png', fullPage: false });
+  await page.getByLabel('Art').selectOption('einkauf');
+  await page.getByLabel('Artikel').fill('Brot');
+  await page.getByRole('link', { name: 'Hier ausprobieren' }).nth(1).click();
+  await expect(page.getByRole('dialog', { name: 'Einkauf aus Link' }).getByLabel('Artikel')).toHaveValue('Brot');
+  expect(errors).toEqual([]);
+});

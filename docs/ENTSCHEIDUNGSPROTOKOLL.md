@@ -166,6 +166,12 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Smart-Home-Regeln lesen nur den zuletzt gemeldeten Zustand und schalten nichts (keine Automatik aus Hinweisen).
 - Wochenrückblick (`src/core/weeklyReview.ts`) bekommt nur schmale Lese-Schnittstellen der aktiven Module, rechnet zur Laufzeit und speichert nichts; Zeitraum sind die letzten 7 Tage einschließlich heute, Vergleich mit den 7 Tagen davor.
 
+### ADR-042 Schnellerfassung per Link – UMGESETZT in 0.43.0
+- Format im Adress-Anker (`#/neu?typ=…`), damit GitHub Pages und der Service Worker immer `index.html` ausliefern und nichts davon in Server-Protokollen landet (der Anker wird nicht übertragen).
+- Ein Link schreibt nie selbst: er wird beim Start gelesen, sofort aus der Adresse entfernt (`history.replaceState`) und erst nach dem Entsperren als vorausgefülltes Formular gezeigt. Damit kann ein fremder Link weder ohne Entsperren noch ohne Bestätigung Daten anlegen.
+- Strenge Prüfung (`src/core/quickLink.ts`): feste Typen, Betrag 0,01 bis 100.000 €, Mengen als Dezimaltext, Fälligkeit heute/morgen/Datum, Texte ohne Steuer- und Richtungszeichen, max. 120 Zeichen, Link max. 1.000 Zeichen.
+- [UNVERIFIZIERT] iOS öffnet Links aus Kurzbefehlen nach bisherigen Berichten in Safari, nicht in der Home-Bildschirm-App; Safari hat einen getrennten Speicher. Deshalb Link-Test in den Einstellungen und ein Hinweis auf der Einrichtungsseite, statt dort versehentlich einen zweiten Datenbestand anzulegen.
+
 ### Abnahme Phase 9 und Freigabe Phase 10 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 9 (bis Version 0.42.0) abgenommen und Phase 10 (Erweiterte iPhone-Integration) freigegeben. E-16 ist entschieden: vorerst keine KI-Schnittstelle, der Assistent bleibt regelbasiert und sendet nichts. Phase 10 wird als PWA umgesetzt (E-14); Web-Push (E-12) nur als Vorlage.
 

@@ -36,6 +36,9 @@ import { AssistantScreen } from './screens/assistant/AssistantScreen';
 import { DeviceValueBridge } from '../modules/devices/bridge';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
+import { QuickLinkSheet } from './screens/QuickLink';
+import { parseQuickLink, type QuickIntent } from '../core/quickLink';
+import { localToday } from './components/common';
 import { SearchSheet } from './screens/Search';
 import { Icon } from './components/Icon';
 import { AREA_LABEL, type Area } from '../core/modules/types';
@@ -49,6 +52,19 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
   const [app, setApp] = useState<AppService | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'laden' });
   const [hidden, setHidden] = useState(false);
+  // Schnellerfassung per Link (10.1): Anker lesen, sofort aus der Adresse entfernen, erst nach dem Entsperren anzeigen.
+  const [link, setLink] = useState<{ intent: QuickIntent | null; error: string | null } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      if (!location.hash.startsWith('#/neu')) return;
+      try { setLink({ intent: parseQuickLink(location.hash, localToday()), error: null }); }
+      catch (e) { setLink({ intent: null, error: (e as Error).message }); }
+      history.replaceState(null, '', location.pathname + location.search);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
 
   useEffect(() => {
     AppService.start().then(
@@ -100,15 +116,16 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
   return (
     <ServiceCtx.Provider value={app}>
       <div className={hidden ? 'hidden-content' : undefined} style={{ height: '100%' }}>
-        {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} />}
+        {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} fromLink={!!link} />}
         {phase.kind === 'gesperrt' && <Lock onUnlocked={onUnlocked} />}
-        {phase.kind === 'offen' && <Shell app={app} updater={updater} onLock={() => { void app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
+        {phase.kind === 'gesperrt' && link && <p className="center small muted" role="status" style={{ position: 'fixed', bottom: 24, left: 16, right: 16 }}>Nach dem Entsperren öffnet sich die Schnellerfassung aus dem Link.</p>}
+        {phase.kind === 'offen' && <Shell app={app} updater={updater} link={link} onLinkDone={() => setLink(null)} onLock={() => { void app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
       </div>
     </ServiceCtx.Provider>
   );
 }
 
-function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; updater: { needRefresh: boolean; apply(): Promise<void> } }) {
+function Shell({ app, onLock, updater, link, onLinkDone }: { app: AppService; onLock: () => void; updater: { needRefresh: boolean; apply(): Promise<void> }; link: { intent: QuickIntent | null; error: string | null } | null; onLinkDone: () => void }) {
   const [tab, setTabState] = useState<Area>('uebersicht');
   const [stack, setStack] = useState<Route[]>([]);
   const [tick, setTick] = useState(0);
@@ -174,9 +191,23 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
           ))}
         </nav>
         {quick && <QuickAdd onClose={() => setQuick(false)} />}
+        {link?.intent && <QuickLinkSheet intent={link.intent} onClose={onLinkDone} />}
+        {link?.error && <LinkError message={link.error} onClose={onLinkDone} />}
         {searchOpen && <SearchSheet onClose={() => setSearch(false)} />}
         {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
       </div>
     </AppCtx.Provider>
+  );
+}
+
+function LinkError({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <div className="sheet-backdrop">
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Link nicht lesbar">
+        <h2>Link nicht lesbar</h2>
+        <p>{message}. Es wurde nichts gespeichert. Das Format steht unter Einstellungen → Kurzbefehle.</p>
+        <button className="btn" onClick={onClose}>OK</button>
+      </div>
+    </div>
   );
 }

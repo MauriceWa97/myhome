@@ -2,6 +2,14 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.43.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.1
+
+### Hinzugefügt
+- **Schnellerfassung per Link:** `…/myhome/#/neu?typ=…` füllt ein Formular vor (Ausgabe, Aufgabe, Einkauf, Vorrat verbraucht, Zählerstand, Link-Test). Gespeichert wird nie automatisch, sondern erst nach dem Entsperren und mit „Speichern“. Ungültige Links zeigen „Link nicht lesbar“ und speichern nichts.
+- **Einstellungen → Kurzbefehle & Links:** Test-Link und Link-Baukasten zum Kopieren für die App „Kurzbefehle“ (Siri, NFC, Standort).
+- Hinweis auf der Einrichtungsseite, wenn ein Link in Safari statt in der installierten App geöffnet wurde (iOS trennt die Daten von Safari und Home-Bildschirm-App).
+- Schnellerfassung (+) hat zusätzlich „Einkauf“ und „Zähler“.
+
 ## [0.42.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.3
 
 ### Hinzugefügt
