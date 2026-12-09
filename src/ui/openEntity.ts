@@ -4,11 +4,12 @@ import { openOrderNext } from './screens/orders/OrdersScreen';
 import { openDocumentNext } from './screens/documents/DocumentsScreen';
 import { openWishNext } from './screens/wishlist/WishlistScreen';
 import { openTaskNext } from './screens/Tasks';
+import { openItemNext } from './screens/inventory/InventoryScreen';
 
-const OPEN_NEXT: Record<string, (id: string) => void> = { con_contract: openContractNext, ord_order: openOrderNext, document: openDocumentNext, wish_item: openWishNext, task: openTaskNext };
+const OPEN_NEXT: Record<string, (id: string) => void> = { con_contract: openContractNext, ord_order: openOrderNext, document: openDocumentNext, wish_item: openWishNext, task: openTaskNext, item: openItemNext };
 
 /** Öffnet einen Eintrag eines anderen Moduls (sofern das Modul eine Direkt-Ansicht kennt, sonst dessen Liste). */
 export function openEntity(push: (r: Route) => void, type: string, id: string, module: string) {
   OPEN_NEXT[type]?.(id);
-  push({ kind: 'module', id: type === 'document' ? 'core.documents' : type === 'task' ? 'org.tasks' : module });
+  push({ kind: 'module', id: type === 'document' ? 'core.documents' : type === 'task' ? 'org.tasks' : type === 'item' ? 'home.inventory' : module });
 }

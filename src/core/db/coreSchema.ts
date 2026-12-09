@@ -94,5 +94,18 @@ CREATE VIRTUAL TABLE search_index USING fts5(entity_type UNINDEXED, entity_id UN
   tokenize = 'unicode61 remove_diacritics 2');
 `,
     },
+    {
+      version: 2,
+      name: 'Inventar: Händler, Menge, Notiz, Verbleib, Übergabedatum',
+      sql: `
+ALTER TABLE item ADD COLUMN seller TEXT;
+ALTER TABLE item ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE item ADD COLUMN received_on TEXT;
+ALTER TABLE item ADD COLUMN disposed_on TEXT;
+ALTER TABLE item ADD COLUMN disposal_note TEXT;
+ALTER TABLE item ADD COLUMN notes TEXT;
+CREATE INDEX item_room ON item(room_id);
+`,
+    },
   ],
 };

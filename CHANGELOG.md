@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.21.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.1
+
+### Hinzugefügt
+- Inventar (Bereich Zuhause): Wohnung, Räume (mit Fläche und Etage) und Gegenstände mit Kategorie, Hersteller, Modell, Seriennummer, Kaufpreis, Menge, Kaufdatum, Händler, Notizen; Kaufbeleg und Fotos aus der verschlüsselten Ablage; Aufgaben zum Gegenstand.
+- Suche nach Name, Hersteller, Modell und Seriennummer; Ansicht je Raum; „Anderer Raum“; „Verkauft oder entsorgt“ mit Datum und Notiz (bleibt als Historie), „Wieder vorhanden“.
+- Inventarwert (Summe der Kaufpreise) gesamt und je Raum, Kachel „Inventar“ auf der Übersicht.
+- Bestellungen: „Ins Inventar übernehmen“ nach der Lieferung; Kaufdatum, Preis, Händler und Lieferdatum werden übernommen, die Rechnung wird verknüpft.
+
+### Geändert
+- Kern-Datenbankmigration v2 (Gegenstände: Händler, Menge, Übergabedatum, Verbleib, Notiz).
+
 ## [0.20.0] – 2026-12-09 · Phase 4, Arbeitspaket 4.5
 
 ### Hinzugefügt

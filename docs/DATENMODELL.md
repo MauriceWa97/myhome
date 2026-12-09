@@ -17,7 +17,7 @@ Stand: 08.12.2026 · Status: **[EMPFEHLUNG – vorläufig, wird je Phase verfein
 |---|---|---|
 | `residence` | name, address, move_in, move_out, is_current | Wohnung / Umzüge |
 | `room` | residence_id, name, area_m2, floor, photo_doc_id | Räume |
-| `item` | name, category, room_id, manufacturer, model, serial_no, purchase_date, price_minor, status (aktiv/verkauft/entsorgt) | Gegenstand (Inventar, Geräte) |
+| `item` | name, category, room_id, manufacturer, model, serial_no, purchase_date, price_minor, status (aktiv/verkauft/entsorgt/geplant); ab Kernmigration v2 zusätzlich seller, quantity (≥ 1), received_on (Übergabe, Grundlage der Gewährleistung), disposed_on, disposal_note, notes | Gegenstand (Inventar, Geräte) |
 | `document` | title, mime, size, sha256, storage_key, encrypted_key_ref, ocr_text, category, issued_at | Datei einmal gespeichert, mehrfach referenziert (Deduplizierung über sha256) |
 | `contact` | name, role (Vermieter, Hausverwaltung, Handwerker, Versicherung …), phone, email, address, notes | Ansprechpartner |
 | `organization` | name, type (Händler, Anbieter, Versicherer, Bank) | Firmen |
@@ -68,6 +68,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 - **Umgesetzt (0.19.0, Migration `org.calendar` v1):** `cal_event` (title, start_date, end_date (einschließlich, mehrtägig), start_time/end_time `HH:MM` (ohne = ganztägig), location, repeat JSON `{every, unit, day?}`, repeat_until, reminder_minutes (nur für die Kalenderdatei), notes). Abgeleitete Einträge werden nicht gespeichert.
 
 ### Wohnung (10, 11, 12, 13, 25, 26, 28)
+- **Umgesetzt (0.21.0, Kernmigration v2):** Das Inventar (Modul 11) nutzt nur die Kern-Entitäten `residence`, `room`, `item`; keine eigenen Tabellen. Übernahme aus einer Bestellung als `link` ord_order → item (relation `inventar`); die Belege der Bestellung werden zusätzlich als item → document (`beleg`) verknüpft, nicht kopiert. Wert = Summe Kaufpreis × Menge der vorhandenen Gegenstände (ohne Wertverlust).
 - `move_project` (Umzug: Checklisten, Kosten), `handover_protocol` (Zählerstände, Mängel, Fotos)
 - `warranty` (item_id, kind: **herstellergarantie**, provider, start, end, conditions) und `statutory_warranty` (item_id, **gesetzliche Gewährleistung**, seller, start = Übergabe, end, Hinweis auf Beweislastumkehr – getrennte Tabellen)
 - `repair` / `complaint`

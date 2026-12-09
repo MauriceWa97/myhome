@@ -68,6 +68,9 @@ Modul 08 speichert nur eigene Termine (`cal_event`). Fristen (Kern-`deadline`), 
 ### ADR-019 Abfallkalender: Rhythmus, Ausnahmen und Import als Datei – UMGESETZT in 0.20.0
 Abfallarten mit festem Wochenrhythmus; Feiertagsverschiebungen als Ausfall plus Einzeltermin, damit der Rhythmus erhalten bleibt. Der Kalender der Kommune wird als .ics-Datei ausgewählt und nur lokal gelesen (kein Abruf von URLs, kein Abo-Link). Erneuter Import ersetzt künftige importierte Termine; Vergangenes bleibt. Fällt ein importierter Termin auf einen Rhythmus-Tag derselben Art, erscheint er einmal. Erinnerung als Hinweis am Vortag und in der Kalenderdatei am Vorabend 19 Uhr. Die Abfuhr erscheint im Kalender (Modul 08) über die Modul-API.
 
+### ADR-020 Inventar auf Kern-Entitäten, Übernahme aus Bestellungen – UMGESETZT in 0.21.0
+Gegenstände, Räume und Wohnungen sind Kern-Entitäten, weil Garantie, Wartung, Anleitungen, Mietwohnung und Smart Home sie gemeinsam nutzen. Das Inventar-Modul legt deshalb keine eigenen Tabellen an; die Kernmigration v2 ergänzt `item` um Händler, Menge, Übergabedatum, Verbleib und Notiz. Verkaufte oder entsorgte Gegenstände bleiben als Historie erhalten (kein Löschen nötig). „Ins Inventar übernehmen“ ist nur für gelieferte Bestellungen möglich und übernimmt Kaufdatum, Preis, Händler und Lieferdatum über die Bestell-API; die Rechnung wird verknüpft statt kopiert. Ein Wunsch wird über „Gekauft → Bestellung“ zum Gegenstand, daher kein eigener Weg von der Wunschliste. Der Inventarwert ist bewusst die Summe der Kaufpreise ohne Abschreibung [ANNAHME: reicht als Orientierung für die Hausratversicherung].
+
 ### Abnahme Phase 4 und Freigabe Phase 5 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 4 (bis Version 0.20.0) abgenommen und Phase 5 (Wohnungsverwaltung) freigegeben. Damit gilt E-14 wie empfohlen: Erinnerungen weiter über die Kalenderdatei, Neubewertung nach Praxiserfahrung.
 

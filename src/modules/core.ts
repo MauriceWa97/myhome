@@ -19,7 +19,7 @@ export const coreModule: ModuleManifest = {
   migrations: CORE_MIGRATIONS,
   tables: {
     task: { module: 'core', label: 'Aufgabe', titleField: 'title', bodyFields: ['notes', 'category'] },
-    item: { module: 'core', label: 'Gegenstand', titleField: 'name', bodyFields: ['manufacturer', 'model', 'category'] },
+    item: { module: 'core', label: 'Gegenstand', titleField: 'name', bodyFields: ['manufacturer', 'model', 'category', 'serial_no', 'seller', 'notes'] },
     document: { module: 'core', label: 'Dokument', titleField: 'title', bodyFields: ['ocr_text', 'category'] },
     contact: { module: 'core', label: 'Kontakt', titleField: 'name', bodyFields: ['role', 'notes'] },
     organization: { module: 'core', label: 'Organisation', titleField: 'name', bodyFields: ['type', 'notes'] },

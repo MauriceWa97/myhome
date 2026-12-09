@@ -5,6 +5,7 @@ import { search, type SearchHit } from '../../core/search';
 import { registeredTables } from '../../core/repo/entityStore';
 import { openDocumentNext } from './documents/DocumentsScreen';
 import { openTaskNext } from './Tasks';
+import { openItemNext } from './inventory/InventoryScreen';
 
 export function SearchSheet({ onClose }: { onClose: () => void }) {
   const { app, push } = useApp();
@@ -27,7 +28,7 @@ export function SearchSheet({ onClose }: { onClose: () => void }) {
         {q && hits.length === 0 && <div className="row muted">Keine Treffer.</div>}
         {hits.map((h) => (
           <Row key={h.entity_type + h.entity_id} title={h.title} sub={`${labels[h.entity_type] ?? h.entity_type} · ${h.snippet}`}
-            onClick={() => { onClose(); if (h.entity_type === 'document') openDocumentNext(h.entity_id); if (h.entity_type === 'task') openTaskNext(h.entity_id); const m = h.entity_type === 'task' ? 'org.tasks' : h.entity_type === 'document' ? 'core.documents' : modules[h.entity_type]; if (m && m !== 'core') push({ kind: 'module', id: m }); }} />
+            onClick={() => { onClose(); if (h.entity_type === 'document') openDocumentNext(h.entity_id); if (h.entity_type === 'task') openTaskNext(h.entity_id); if (h.entity_type === 'item') openItemNext(h.entity_id); const m = h.entity_type === 'task' ? 'org.tasks' : h.entity_type === 'item' ? 'home.inventory' : h.entity_type === 'document' ? 'core.documents' : modules[h.entity_type]; if (m && m !== 'core') push({ kind: 'module', id: m }); }} />
         ))}
       </div>
     </Sheet>

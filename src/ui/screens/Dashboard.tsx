@@ -109,6 +109,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <ContractsTile title={title} />;
     case 'org.waste.naechste':
       return <WasteTile title={title} />;
+    case 'home.inventory.wert':
+      return <InventoryTile title={title} />;
     case 'org.calendar.agenda':
       return <AgendaTile title={title} />;
     case 'org.orders.offen':
@@ -194,6 +196,19 @@ function ContractsTile({ title }: { title: string }) {
         </div>
       ))}
       {total.data && (list.data?.length ?? 0) > 0 && <div className="small muted">Fixkosten {formatMoney(total.data)} pro Monat</div>}
+    </button>
+  );
+}
+
+function InventoryTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const sum = useAsync(() => app.inventory.summary(), [tick]);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'home.inventory' })}>
+      <h3><Icon name="box" size={14} /> {title}</h3>
+      {sum.data && sum.data.count === 0 && <div className="muted small">Noch nichts erfasst.</div>}
+      {sum.data && sum.data.count > 0 && <div className="num" data-testid="inventar-kachel">{formatMoney(sum.data.total)}</div>}
+      {sum.data && sum.data.count > 0 && <div className="small muted">{sum.data.count} {sum.data.count === 1 ? 'Gegenstand' : 'Gegenstände'}</div>}
     </button>
   );
 }

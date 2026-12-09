@@ -1168,7 +1168,7 @@ test('Abfallkalender: Rhythmus, Import der Kommune, Verschieben, Kalender', asyn
   await (await chooser).setFiles(file);
   await expect(page.getByText('3 künftige Termine', { exact: false })).toBeVisible();
   await expect(page.getByLabel(/„Papiertonne“/)).toHaveValue('neu:Papier|blau');
-  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
   await expect(page.getByText('Papier', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Gelbe Tonne', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: 'e2e-out/37-abfall.png', fullPage: true });
@@ -1185,5 +1185,57 @@ test('Abfallkalender: Rhythmus, Import der Kommune, Verschieben, Kalender', asyn
   await page.getByRole('button', { name: /^Kalender/ }).click();
   await page.getByRole('tab', { name: 'Liste' }).click();
   await expect(page.getByText('Abfuhr', { exact: false }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Inventar: Wohnung, Räume, Übernahme aus Bestellung, Verkauf', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Inventar Test Passphrase');
+  // Bestellung geliefert -> ins Inventar
+  await page.getByRole('button', { name: 'Organisation' }).click();
+  await page.getByRole('button', { name: /Bestellungen & Retouren/ }).click();
+  await page.getByRole('button', { name: 'Bestellung erfassen' }).click();
+  await page.getByLabel('Was wurde bestellt?').fill('Waschmaschine WM 1');
+  await page.getByLabel('Händler', { exact: true }).fill('Beispiel Elektro');
+  await page.getByLabel('Betrag in €').fill('549,00');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ins Inventar übernehmen')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Geliefert', exact: true }).click();
+  await page.getByRole('button', { name: /Ins Inventar übernehmen/ }).click();
+  await page.getByLabel('Kategorie').selectOption('Haushaltsgerät');
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+  await page.getByRole('button', { name: 'Im Inventar ansehen' }).click();
+  await expect(page.getByTestId('gegenstand-preis')).toHaveText('549,00 €');
+  await expect(page.getByText('Beispiel Elektro')).toBeVisible();
+  await page.getByRole('button', { name: 'Inventar', exact: true }).click();
+
+  // Raum anlegen, Gegenstand umziehen, weiterer Gegenstand
+  await expect(page.getByTestId('inventar-summe')).toHaveText('549,00 €');
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await page.getByLabel('Name des Raums').fill('Bad');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: /Waschmaschine WM 1/ }).click();
+  await page.getByRole('button', { name: 'Anderer Raum' }).click();
+  await page.getByLabel('Neuer Raum').selectOption({ label: 'Bad' });
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+  await page.getByRole('button', { name: 'Inventar', exact: true }).click();
+  await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Stuhl');
+  await page.getByLabel('Kaufpreis je Stück in €').fill('35');
+  await page.getByLabel('Menge').fill('2');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('gegenstand-preis')).toHaveText('70,00 €');
+  await page.getByRole('button', { name: 'Verkauft oder entsorgt' }).click();
+  await page.getByRole('button', { name: 'Entsorgt', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Inventar', exact: true }).click();
+  await expect(page.getByTestId('inventar-summe')).toHaveText('549,00 €');
+  await page.getByRole('button', { name: /^Bad/ }).click();
+  await expect(page.getByRole('button', { name: /Waschmaschine WM 1/ })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/38-inventar.png', fullPage: true });
+  await page.getByRole('button', { name: 'Verkauft & entsorgt' }).click();
+  await expect(page.getByRole('button', { name: /Stuhl/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

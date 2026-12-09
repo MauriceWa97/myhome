@@ -98,7 +98,7 @@ const DEFS: Def[] = [
   }],
   [9, 'org.tasks', 'Aufgaben', 'organisation', 4, 'Einmalige und wiederkehrende Aufgaben.', { tiles: [tile('org.tasks.heute', 'Aufgaben', 'breit')], noticeRules: TASK_NOTICE_RULES }],
   [10, 'home.movein', 'Einzugsplanung', 'zuhause', 5, 'Umzugschecklisten, Übergabe, Zählerstände.'],
-  [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.'],
+  [11, 'home.inventory', 'Wohnungsinventar', 'zuhause', 5, 'Möbel, Geräte, Räume, Werte.', { tiles: [tile('home.inventory.wert', 'Inventar', 'klein')] }],
   [12, 'home.warranty', 'Garantie & Gewährleistung', 'zuhause', 5, 'Garantien und Gewährleistung getrennt.'],
   [13, 'home.manuals', 'Bedienungsanleitungen', 'zuhause', 5, 'Handbücher und Pflegehinweise.'],
   [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.'],
