@@ -53,6 +53,9 @@ Eine Police (`ins_policy`) verweist 1:1 auf einen Vertrag aus Modul 04; Laufzeit
 ### ADR-014 Texterkennung mit Tesseract.js (E-13) – BESTÄTIGT 09.12.2026, UMGESETZT in 0.15.0
 tesseract.js 7.0.0 (Apache-2.0) mit tesseract.js-core 6.1.2 und deutschen Sprachdaten `@tesseract.js-data/deu` (best_int). Alle Dateien werden beim Build nach `ocr/` kopiert und vom eigenen Hosting geladen (Pfade fest gesetzt, keine CDN-Voreinstellung), erst beim Tippen auf „Text erkennen“. Kein Zwischenspeicher in IndexedDB (`cacheMethod: none`); Offline-Verfügbarkeit über den Laufzeit-Cache des Service Workers. Ergebnis nur als editierbarer Suchtext, nie automatisch für Beträge oder Fristen. Vorlage und Messung: `docs/OCR-ENTSCHEIDUNGSVORLAGE.md`.
 
+### Abnahme Phase 3 und Freigabe Phase 4 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 3 (bis Version 0.15.0) abgenommen und Phase 4 (Persönliche Organisation) freigegeben. Praxisprüfungen auf dem iPhone (Kamera, PDF-Vorschau, Kalender-Import, Tempo der Texterkennung) bleiben als Rückmeldung erwünscht.
+
 ### Abnahme Phase 2 und Freigabe Phase 3 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 2 (Version 0.10.0) abgenommen und Phase 3 (Verträge, Versicherungen, Dokumente) freigegeben. Offene Praxisprüfungen auf dem iPhone (echter Bank-CSV-Export, PDF über Druckansicht, Diagnose ab 0.2.0) bleiben als Rückmeldung erwünscht.
 

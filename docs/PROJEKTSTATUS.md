@@ -7,8 +7,9 @@ Letzte Aktualisierung: 09.12.2026
 | 0 Planung und Architektur | abgeschlossen |
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
 | 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
-| 3 Verträge, Versicherungen, Dokumente | **in Arbeit** (freigegeben 09.12.2026) |
-| 4–10 | nicht begonnen |
+| 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
+| 4 Persönliche Organisation | **in Arbeit** (freigegeben 09.12.2026) |
+| 5–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -48,6 +49,15 @@ Letzte Aktualisierung: 09.12.2026
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
+
+## Phase 4 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 4.1 | Bestellungen & Retouren: Lieferstatus, Rückgabe-/Widerrufsfrist mit Herleitung, Retoure, offene Erstattung (Abgleich mit Haushaltsbuch), Belege | in Arbeit |
+| 4.2 | Wunschliste & Anschaffungsplanung: Priorität, Zielpreis, manuelle Preisbeobachtung, Budget, Übergang in Sparziel/Bestellung | offen |
+| 4.3 | Aufgaben ausbauen: wiederkehrend, Checklisten, Historie, Verknüpfungen | offen |
+| 4.4 | Kalender: Tag/Woche/Monat, eigene Termine, abgeleitete Einträge (Fristen, Zahlungen, Lieferungen), Kalender-Export | offen |
+| 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | offen |
 
 ## Tests
 - Ab 0.15.0: 157 Einheits-/Integrationstests und 16 End-to-End-Abläufe (zusätzlich Texterkennung: lokal geladen, Belegtext erkannt und durchsuchbar, keine Anfragen an fremde Server).
