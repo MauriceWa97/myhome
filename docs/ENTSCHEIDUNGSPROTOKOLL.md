@@ -145,6 +145,9 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Neue Geräteart `zaehler` (HA: `sensor` mit device_class energy/gas/water und state_class total/total_increasing). Migration `smarthome.devices` v2: `meter_id`, `record_climate`.
 - E-10 als Entscheidungsvorlage vorbereitet; Entscheidung erst mit realer Hardware.
 
+### Abnahme Phase 8 und Freigabe Phase 9 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 8 (bis Version 0.39.0) abgenommen und Phase 9 (Intelligenter Assistent) freigegeben. Die echte Home-Assistant-Verbindung (F-HW-1 bis F-HW-3), E-10 und die CSP-Öffnung bleiben offen bis zur Hardware. Eine KI-Schnittstelle (externer Dienst, private Daten) wird nur nach eigener Freigabe gebaut.
+
 ### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
 

@@ -46,3 +46,8 @@ Jede Phase hat Abnahmekriterien (ENTWICKLUNGSPLAN.md). Eine Phase gilt als abgen
 - Testabdeckung Domänenlogik ≥ 90 %, gesamt ≥ 70 %.
 - App-Start (warm) < 1 s, Dashboard interaktiv < 2 s auf aktuellem iPhone [Zielwert, zu messen].
 - Barrierefreiheit: Kontrast WCAG AA, Dynamische Schrift, VoiceOver-Beschriftungen.
+
+## 6. Umgang mit instabilen End-to-End-Abläufen
+- Seit 0.39.0 wiederholt Playwright einen gescheiterten Ablauf einmal (`retries: 1`). Gelingt er beim zweiten Versuch, meldet Playwright ihn als „flaky“; das wird im Projektstatus vermerkt.
+- Beobachtet unter Last (zwei parallele Worker): vereinzelt „Altbestand“, „Einkaufsliste“, „Dokumente“; jeweils einzeln stabil. [OFFEN] Ursache noch nicht gefunden; Kandidat sind Wartezeiten beim Start des Datenbank-Workers.
+- Ein Ablauf, der auch im zweiten Versuch scheitert, gilt als Fehler.

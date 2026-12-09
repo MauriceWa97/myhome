@@ -6,6 +6,9 @@ const channel = process.env.PW_CHANNEL;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // Ein Wiederholungsversuch: Unter Last scheitert vereinzelt ein Ablauf, der einzeln stabil ist.
+  // Playwright meldet solche Fälle als „flaky“; sie werden im Status vermerkt, nicht verschwiegen.
+  retries: 1,
   use: { baseURL: 'http://localhost:4173', locale: 'de-DE', timezoneId: 'Europe/Berlin' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true },
   projects: channel

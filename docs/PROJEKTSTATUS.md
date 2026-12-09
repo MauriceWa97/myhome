@@ -12,8 +12,9 @@ Letzte Aktualisierung: 09.12.2026
 | 5 Wohnungsverwaltung | **abgenommen am 09.12.2026** |
 | 6 Haushaltsmanagement | **abgenommen am 09.12.2026** |
 | 7 Energie und Raumklima | **abgenommen am 09.12.2026** |
-| 8 Smart Home und Automatisierungen | **in Arbeit** (freigegeben 09.12.2026) |
-| 9–10 | nicht begonnen |
+| 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
+| 9 Intelligenter Assistent | **in Arbeit** (freigegeben 09.12.2026) |
+| 10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -61,6 +62,14 @@ Letzte Aktualisierung: 09.12.2026
 | 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | fertig in 0.37.0 (Adapter, nur gegen Gegenstelle getestet; echte Verbindung wartet auf F-HW-1, ADR-036) |
 | 8.3 | Szenen und Automatisierungen: Auslöser, Bedingungen, Aktionen, Konfliktprüfung, Schleifenschutz, Trockenlauf, Historie | fertig in 0.38.0 (Modul `smarthome.automations`, Domain-Events, ADR-037) |
 | 8.4 | Gerätemesswerte in Zähler/Raumklima (Herkunft „gerät“), Fernzugriffskonzept (E-10) | fertig in 0.39.0 (Messwert-Brücke, Zähler-Messgerät, Vorlage `ENTSCHEIDUNGSVORLAGE-FERNZUGRIFF.md`, ADR-038) |
+
+## Phase 9 – Intelligenter Assistent (freigegeben 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 9.1 | Assistent-Grundlage: jede Empfehlung mit „Warum?“ (Datenpunkte, Schwelle, Quelle, nächster Schritt), Hinweis-Zentrale mit Später/Ausblenden, Regeln einzeln abschaltbar, Schwellen einstellbar | in Arbeit |
+| 9.2 | Finanzregeln: Budget-Prognose, auffällige Ausgaben, Einsparpotenziale (Verträge, Abos, Versicherungen) | offen |
+| 9.3 | Haushalt, Wohnung, Energie und modulübergreifende Regeln (Wartung, Lebensmittel, Raumklima, Verbrauch), Wochenrückblick | offen |
+| 9.4 | Optionale KI-Schnittstelle: Entscheidungsvorlage (eigener API-Schlüssel, Zustimmung je Kategorie, Vorschau vor dem Senden); Umsetzung nur nach eigener Freigabe | offen |
 
 ## Phase 7 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
