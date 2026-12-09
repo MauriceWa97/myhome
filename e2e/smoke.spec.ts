@@ -1572,3 +1572,54 @@ test('Vorräte: Barcode per Foto erkennen und Produkt wiederfinden', async ({ pa
   expect(requests.filter((u) => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('Einkaufsliste: Vorschlag aus Mindestbestand, abhaken, abschließen mit Vorrat und Buchung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Einkauf Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+
+  // Produkt mit Mindestbestand
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await page.getByRole('button', { name: 'Produkte', exact: true }).click();
+  await page.getByRole('button', { name: 'Produkt anlegen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Milch');
+  await page.getByLabel('Einheit').selectOption('l');
+  await page.getByLabel('Üblicher Lagerort').selectOption('kuehlschrank');
+  await page.getByLabel('Mindestbestand (l)').fill('2');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Einkaufsliste
+  await page.getByRole('button', { name: /^Einkaufsliste/ }).click();
+  await page.getByRole('button', { name: '+ Milch (2 l)' }).click();
+  await page.getByLabel('Was brauchst du?').fill('Brot');
+  await page.getByRole('button', { name: 'Auf die Liste' }).click();
+  await page.getByLabel('Was brauchst du?').fill('Kaffee');
+  await page.getByRole('button', { name: 'Auf die Liste' }).click();
+  await page.getByText('Milch', { exact: true }).click();
+  await page.getByLabel('Preis in € (für diese Menge)').fill('2,38');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('checkbox', { name: 'Milch abhaken' }).click();
+  await page.getByRole('checkbox', { name: 'Brot abhaken' }).click();
+  await expect(page.getByText('Im Wagen (2) · 2,38 €')).toBeVisible();
+  await page.getByRole('button', { name: 'Einkauf abschließen' }).click();
+  await page.getByLabel('Geschäft').fill('Beispielmarkt');
+  await page.getByLabel('Betrag laut Kassenbon in €').fill('5,87');
+  await page.getByLabel('Im Haushaltsbuch buchen').selectOption({ label: 'Girokonto' });
+  await page.getByRole('button', { name: 'Abschließen', exact: true }).click();
+  await expect(page.getByText('1 in den Vorrat, gebucht, 1 offen übertragen')).toBeVisible();
+  await expect(page.getByText('Kaffee', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/47-einkauf.png', fullPage: true });
+  await page.getByRole('button', { name: 'Erledigte Einkäufe' }).click();
+  await expect(page.getByText('5,87 €')).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await expect(page.getByText('Milch · 2 l')).toBeVisible();
+  expect(errors).toEqual([]);
+});

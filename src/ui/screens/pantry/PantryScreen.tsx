@@ -294,6 +294,7 @@ function ProductSheet({ p, onClose }: { p?: { id: string; name: string; barcode:
         <div className="field"><label htmlFor="xno">Notizen</label><input id="xno" className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         {err && <div className="error" role="alert">{err}</div>}
         <button className="btn">Speichern</button>
+        {p && app.registry.isEnabled('household.shopping') && <button type="button" className="btn secondary" style={{ marginTop: 8 }} onClick={async () => { await app.shopping.addItem(await app.shopping.defaultList(), { name: p.name, productId: p.id }); refresh(); toast('Auf die Einkaufsliste gesetzt'); }}>Auf die Einkaufsliste</button>}
         {p && <button type="button" className="btn secondary" style={{ marginTop: 8 }} onClick={async () => { await app.pantry.deleteProduct(p.id); refresh(); toast('Produkt gelöscht (im Papierkorb)'); onClose(); }}>Produkt löschen</button>}
       </form>
     </Sheet>

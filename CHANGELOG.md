@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.28.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.2
+
+### Hinzugefügt
+- Einkaufsliste (Bereich Haushalt): schnell eintragen mit Menge, gleiche Einträge werden zusammengefasst; Sortierung nach Gängen im Supermarkt; mehrere Listen (z. B. Drogerie).
+- Vorschläge aus den Vorräten: Produkte unter Mindestbestand mit Fehlmenge, einzeln oder alle übernehmen; „Auf die Einkaufsliste“ direkt am Produkt.
+- Abhaken mit Preis, Summe „Im Wagen“; Einkauf abschließen: Betrag laut Kassenbon als Ausgabe (Kategorie Lebensmittel) ins Haushaltsbuch, abgehakte Produkte in die Vorräte mit Preisübernahme, offene Einträge bleiben auf der Liste.
+- Übersicht erledigter Einkäufe; Kachel „Einkauf“.
+
+### Geändert
+- Datenbank-Migration `household.shopping` v1.
+
 ## [0.27.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.1 (Ergänzung)
 
 ### Hinzugefügt

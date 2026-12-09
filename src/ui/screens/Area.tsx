@@ -22,7 +22,7 @@ export function AreaScreen({ area }: { area: Area }) {
               color={`var(--c-${area})`}
               title={m.name}
               sub={m.description}
-              right={m.id === 'org.tasks' || m.id === 'finance.ledger' || m.id === 'finance.planning' || m.id === 'contracts.contracts' || m.id === 'core.documents' || m.id === 'contracts.insurance' || m.id === 'org.orders' || m.id === 'org.wishlist' || m.id === 'org.calendar' || m.id === 'org.waste' || m.id === 'home.inventory' || m.id === 'home.warranty' || m.id === 'home.manuals' || m.id === 'home.maintenance' || m.id === 'home.lease' || m.id === 'home.movein' || m.id === 'home.emergency' || m.id === 'household.pantry' ? <span className="badge ok">im Aufbau</span> : <span className="badge">Phase {m.phase}</span>}
+              right={m.id === 'org.tasks' || m.id === 'finance.ledger' || m.id === 'finance.planning' || m.id === 'contracts.contracts' || m.id === 'core.documents' || m.id === 'contracts.insurance' || m.id === 'org.orders' || m.id === 'org.wishlist' || m.id === 'org.calendar' || m.id === 'org.waste' || m.id === 'home.inventory' || m.id === 'home.warranty' || m.id === 'home.manuals' || m.id === 'home.maintenance' || m.id === 'home.lease' || m.id === 'home.movein' || m.id === 'home.emergency' || m.id === 'household.pantry' || m.id === 'household.shopping' ? <span className="badge ok">im Aufbau</span> : <span className="badge">Phase {m.phase}</span>}
               onClick={() => push({ kind: 'module', id: m.id })}
             />
           ))}

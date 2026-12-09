@@ -27,6 +27,7 @@ import { MOVEIN_MIGRATIONS } from './movein/schema';
 import { EMERGENCY_MIGRATIONS } from './emergency/schema';
 import { PANTRY_MIGRATIONS } from './pantry/schema';
 import { PANTRY_NOTICE_RULES } from './pantry/notices';
+import { SHOPPING_MIGRATIONS } from './shopping/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -147,7 +148,14 @@ const DEFS: Def[] = [
     tiles: [tile('household.pantry.ablauf', 'Vorräte', 'klein')],
     noticeRules: PANTRY_NOTICE_RULES,
   }],
-  [17, 'household.shopping', 'Einkaufsliste', 'haushalt', 6, 'Manuelle und vorgeschlagene Einkaufslisten.'],
+  [17, 'household.shopping', 'Einkaufsliste', 'haushalt', 6, 'Manuelle und vorgeschlagene Einkaufslisten.', {
+    migrations: SHOPPING_MIGRATIONS,
+    tables: {
+      shop_list: { module: 'household.shopping', label: 'Einkaufsliste', titleField: 'name', bodyFields: ['shop', 'notes'] },
+      shop_item: { module: 'household.shopping', label: 'Einkauf', titleField: 'name', bodyFields: ['note'] },
+    },
+    tiles: [tile('household.shopping.liste', 'Einkauf', 'klein')],
+  }],
   [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.'],
   [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.', {
     migrations: WASTE_MIGRATIONS,

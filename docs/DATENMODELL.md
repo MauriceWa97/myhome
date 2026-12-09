@@ -90,6 +90,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 - `shopping_list`, `shopping_list_item` (→ transaction nach Einkauf)
 - `recipe`, `recipe_ingredient` (product_id, quantity, unit), `meal_plan_entry`
 - **Umgesetzt (0.26.0, Migration `household.pantry` v1):** `pan_product` (name, barcode EAN/GTIN eindeutig, category, unit, location, min_qty, opened_days, price_minor + price_qty + price_on, notes), `pan_stock` (product_id, location `kuehlschrank|gefrierschrank|vorrat|sonstiges`, quantity Dezimaltext, **best_before** (MHD), **use_by** (Verbrauchsdatum), opened_on, frozen_on, added_on, note), `pan_usage` (product_id, date, quantity, kind `verbraucht|weggeworfen`, reason).
+- **Umgesetzt (0.28.0, Migration `household.shopping` v1):** `shop_list` (name, shop, status `offen|erledigt`, done_on, total_minor, tx_id → Haushaltsbuch, notes), `shop_item` (list_id, product_id → Vorräte-Produkt optional, name, quantity Dezimaltext, unit, category, checked, price_minor, source `manuell|mindestbestand|rezept`, note, sort).
 
 ### Energie und Smart Home (20–24)
 - `meter` (Strom/Wasser/Gas/Wärme, residence_id, meter_no), `meter_reading` (Datum, Wert, **source: manuell | gerät | simuliert**)

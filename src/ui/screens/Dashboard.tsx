@@ -111,6 +111,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <WasteTile title={title} />;
     case 'home.lease.miete':
       return <RentTile title={title} />;
+    case 'household.shopping.liste':
+      return <ShoppingTile title={title} />;
     case 'household.pantry.ablauf':
       return <PantryTile title={title} />;
     case 'home.emergency.notfall':
@@ -215,6 +217,20 @@ function RentTile({ title }: { title: string }) {
       {c.data === null && <div className="muted small">Kein Mietvertrag eingetragen.</div>}
       {c.data?.rent && <div className="num">{formatMoney(c.data.rent.total)}</div>}
       {c.data?.rent && <div className="small muted">warm pro Monat</div>}
+    </button>
+  );
+}
+
+function ShoppingTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const lists = useAsync(() => app.shopping.lists('offen'), [tick]);
+  const open = (lists.data ?? []).reduce((s, l) => s + l.open, 0);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'household.shopping' })}>
+      <h3><Icon name="list" size={14} /> {title}</h3>
+      {lists.data && open === 0 && <div className="muted small">Liste ist leer.</div>}
+      {open > 0 && <div className="num" data-testid="einkauf-kachel">{open}</div>}
+      {open > 0 && <div className="small muted">{open === 1 ? 'Eintrag offen' : 'Einträge offen'}</div>}
     </button>
   );
 }
