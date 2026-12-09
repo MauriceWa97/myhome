@@ -11,8 +11,9 @@ Letzte Aktualisierung: 09.12.2026
 | 4 Persönliche Organisation | **abgenommen am 09.12.2026** |
 | 5 Wohnungsverwaltung | **abgenommen am 09.12.2026** |
 | 6 Haushaltsmanagement | **abgenommen am 09.12.2026** |
-| 7 Energie und Raumklima | **in Arbeit** (freigegeben 09.12.2026) |
-| 8–10 | nicht begonnen |
+| 7 Energie und Raumklima | **abgenommen am 09.12.2026** |
+| 8 Smart Home und Automatisierungen | **in Arbeit** (freigegeben 09.12.2026) |
+| 9–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -52,6 +53,14 @@ Letzte Aktualisierung: 09.12.2026
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
+
+## Phase 8 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 8.1 | Gerätemodell mit Fähigkeiten und Sicherheitsklassen, Raumzuordnung, simulierte Geräte (nur Simulationsraum) mit Live-Zeitraffer, Steuerung mit Bestätigung, Zustandsverlauf | in Arbeit |
+| 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | offen |
+| 8.3 | Szenen und Automatisierungen: Auslöser, Bedingungen, Aktionen, Konfliktprüfung, Schleifenschutz, Trockenlauf, Historie | offen |
+| 8.4 | Gerätemesswerte in Zähler/Raumklima (Herkunft „gerät“), Fernzugriffskonzept (E-10) | offen |
 
 ## Phase 7 (Stand 09.12.2026)
 | AP | Inhalt | Stand |

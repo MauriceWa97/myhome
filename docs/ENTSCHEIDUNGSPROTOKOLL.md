@@ -117,6 +117,9 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 ### ADR-034 Simulator schreibt über die Fach-APIs – UMGESETZT in 0.35.0
 - Entscheidung: `src/sim/simulator.ts` verweigert den Start außerhalb des Simulationsraums. Szenarien sind Code-Objekte mit festem Seed (PRNG mulberry32, Normalverteilung per Box-Muller) und laufen über Inventar-, Zähler-, Tarif- und Raumklima-API mit Herkunft „simuliert“, damit dieselben Plausibilitätsprüfungen greifen wie bei echten Eingaben. Fehlerfälle werden absichtlich eingespeist und im Bericht als „abgefangen/nicht abgefangen“ ausgewiesen. „Leeren“ löscht endgültig, aber nur Zeilen mit `is_simulated = 1` der Simulator-Tabellen im Simulationsraum. Gleitkomma nur zur Erzeugung von Testwerten; gespeichert wird Dezimaltext. [OFFEN] Live-Zeitraffer und simulierte Geräte (Licht, Thermostat, Saugroboter, Programmlauf) folgen mit dem Geräte-Modell in Phase 8; eingefrorene Sensoren werden noch nicht erkannt.
 
+### Abnahme Phase 7 und Freigabe Phase 8 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 7 (bis Version 0.35.0) abgenommen und Phase 8 (Smart Home und Automatisierungen) freigegeben. Reale Geräte und eine echte Home-Assistant-Verbindung bleiben an die Freigaben F-HW-1 bis F-HW-3 gebunden; die dafür nötige Öffnung der CSP für die eigene HA-Adresse wird gesondert vorgelegt.
+
 ### Abnahme Phase 6 und Freigabe Phase 7 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 6 (bis Version 0.31.0) abgenommen und Phase 7 (Energie und Raumklima) freigegeben. Wetterdaten oder andere externe Dienste brauchen eine eigene Freigabe; Außenwerte werden bis dahin manuell erfasst.
 
