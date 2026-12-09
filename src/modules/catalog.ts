@@ -25,6 +25,8 @@ import { LEASE_MIGRATIONS } from './lease/schema';
 import { LEASE_NOTICE_RULES } from './lease/notices';
 import { MOVEIN_MIGRATIONS } from './movein/schema';
 import { EMERGENCY_MIGRATIONS } from './emergency/schema';
+import { PANTRY_MIGRATIONS } from './pantry/schema';
+import { PANTRY_NOTICE_RULES } from './pantry/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -135,7 +137,16 @@ const DEFS: Def[] = [
   }],
   [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.'],
   [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.'],
-  [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.'],
+  [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.', {
+    migrations: PANTRY_MIGRATIONS,
+    tables: {
+      pan_product: { module: 'household.pantry', label: 'Lebensmittel', titleField: 'name', bodyFields: ['barcode', 'category', 'notes'] },
+      pan_stock: { module: 'household.pantry', label: 'Vorrat', titleField: 'quantity', bodyFields: ['note'] },
+      pan_usage: { module: 'household.pantry', label: 'Verbrauch', titleField: 'date', bodyFields: ['reason'] },
+    },
+    tiles: [tile('household.pantry.ablauf', 'Vorräte', 'klein')],
+    noticeRules: PANTRY_NOTICE_RULES,
+  }],
   [17, 'household.shopping', 'Einkaufsliste', 'haushalt', 6, 'Manuelle und vorgeschlagene Einkaufslisten.'],
   [18, 'household.recipes', 'Kochbuch', 'haushalt', 6, 'Rezepte, Wochenplanung, Vorratsabgleich.'],
   [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.', {

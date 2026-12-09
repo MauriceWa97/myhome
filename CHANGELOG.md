@@ -2,6 +2,18 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.26.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.1
+
+### Hinzugefügt
+- Vorräte (Bereich Haushalt): Lebensmittel mit Menge, Einheit und Lagerort (Kühlschrank, Gefrierschrank, Vorratsschrank). MHD und Verbrauchsdatum sind getrennte Felder mit eigener Bewertung: MHD abgelaufen heißt „prüfen“, Verbrauchsdatum überschritten heißt „nicht mehr essen“.
+- Geöffnet markieren mit Haltbarkeit nach dem Öffnen, Einfrieren durch Umlagern, Teilverbrauch, Aufgebraucht und Weggeworfen; Übersicht über Verbrauch und Weggeworfenes der letzten 30 Tage.
+- Produkte mit Barcode (vorerst eingetippt), Kategorie, Mindestbestand und Preis; Anzeige der Fehlmenge.
+- Hinweise: Verbrauchsdatum überschritten/heute, bald verbrauchen, unter Mindestbestand; Kachel „Vorräte“.
+
+### Geändert
+- Neuer Kern-Baustein für Mengen (Dezimaltext, ganzzahlig gerechnet).
+- Datenbank-Migration `household.pantry` v1.
+
 ## [0.25.0] – 2026-12-09 · Phase 5, Arbeitspaket 5.5
 
 ### Hinzugefügt

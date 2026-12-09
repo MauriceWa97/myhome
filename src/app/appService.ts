@@ -36,6 +36,7 @@ import { Maintenance } from '../modules/maintenance/maintenance';
 import { Lease } from '../modules/lease/lease';
 import { Movein } from '../modules/movein/movein';
 import { Emergency } from '../modules/emergency/emergency';
+import { Pantry } from '../modules/pantry/pantry';
 import { Waste } from '../modules/waste/waste';
 import { localDate } from '../modules/core';
 
@@ -278,6 +279,7 @@ export class AppService {
   get manuals() { return new Manuals(this.need(), this.store); }
   get lease() { return new Lease(this.need(), this.store, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get movein() { return new Movein(this.need(), this.store, this.tasks); }
+  get pantry() { return new Pantry(this.need(), this.store); }
   get emergency() { return new Emergency(this.need(), this.store); }
   get maintenance() { return new Maintenance(this.need(), this.store, this.tasks, this.registry.isEnabled('finance.ledger') ? this.ledger : null); }
   get wishlist() { return new Wishlist(this.need(), this.store, this.planning, this.registry.isEnabled('org.orders') ? this.orders : null); }

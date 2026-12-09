@@ -111,6 +111,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <WasteTile title={title} />;
     case 'home.lease.miete':
       return <RentTile title={title} />;
+    case 'household.pantry.ablauf':
+      return <PantryTile title={title} />;
     case 'home.emergency.notfall':
       return <EmergencyTile title={title} />;
     case 'home.inventory.wert':
@@ -213,6 +215,21 @@ function RentTile({ title }: { title: string }) {
       {c.data === null && <div className="muted small">Kein Mietvertrag eingetragen.</div>}
       {c.data?.rent && <div className="num">{formatMoney(c.data.rent.total)}</div>}
       {c.data?.rent && <div className="small muted">warm pro Monat</div>}
+    </button>
+  );
+}
+
+function PantryTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const list = useAsync(() => app.pantry.expiring(localToday(), 2), [tick]);
+  const bad = (list.data ?? []).filter((s) => s.state === 'nicht-essen').length;
+  const n = list.data?.length ?? 0;
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'household.pantry' })}>
+      <h3><Icon name="box" size={14} /> {title}</h3>
+      {list.data && n === 0 && <div className="muted small">Nichts läuft bald ab.</div>}
+      {n > 0 && <div className="num" data-testid="vorrat-kachel">{n}</div>}
+      {n > 0 && <div className="small muted">{bad ? `${bad} nicht mehr essen` : 'bald verbrauchen'}</div>}
     </button>
   );
 }

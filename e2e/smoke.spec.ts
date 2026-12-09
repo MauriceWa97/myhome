@@ -1483,3 +1483,64 @@ test('Einzug: Umzug mit Checkliste, Übergabeprotokoll; Notfallzentrale mit Notf
   await page.emulateMedia({ media: 'screen' });
   expect(errors).toEqual([]);
 });
+
+test('Vorräte: MHD und Verbrauchsdatum, Öffnen, Teilverbrauch, Mindestbestand', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const iso = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  await page.goto('/');
+  await setup(page, 'Vorrat Test Passphrase');
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+
+  // Hackfleisch mit überschrittenem Verbrauchsdatum
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByLabel('Lebensmittel', { exact: true }).fill('Hackfleisch');
+  await page.getByLabel('Menge').fill('500');
+  await page.getByLabel('Einheit').selectOption('g');
+  await page.getByLabel('Lagerort', { exact: true }).selectOption('kuehlschrank');
+  await page.getByLabel('Verbrauchsdatum – zu verbrauchen bis').fill(iso(-1));
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(page.getByText('Hackfleisch · 500 g')).toBeVisible();
+  await expect(page.getByText('nicht essen', { exact: true })).toBeVisible();
+
+  // Milch mit MHD in der Zukunft
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByLabel('Lebensmittel', { exact: true }).fill('Milch');
+  await page.getByLabel('Menge').fill('2');
+  await page.getByLabel('Einheit').selectOption('l');
+  await page.getByLabel('Lagerort', { exact: true }).selectOption('kuehlschrank');
+  await page.getByLabel('MHD – mindestens haltbar bis').fill(iso(20));
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(page.getByText('Milch · 2 l')).toBeVisible();
+
+  // Produkt Milch: Mindestbestand und Haltbarkeit nach Öffnen
+  await page.getByRole('button', { name: 'Produkte', exact: true }).click();
+  await page.getByText('Milch', { exact: true }).click();
+  await page.getByLabel('Mindestbestand (l)').fill('2');
+  await page.getByLabel('Nach dem Öffnen haltbar (Tage)').fill('1');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  // Öffnen und Teilverbrauch → unter Mindestbestand
+  await page.getByRole('button', { name: 'Vorrat', exact: true }).click();
+  await page.getByText('Milch · 2 l').click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Geöffnet' }).click();
+  await expect(sheet.getByText(/Nach dem Öffnen haltbar bis/)).toBeVisible();
+  await sheet.getByLabel('Teilmenge (l)').fill('0,5');
+  await sheet.getByRole('button', { name: 'Verbrauchen' }).click();
+  await expect(page.getByText('Noch 1,5 l übrig')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Produkte', exact: true }).click();
+  await expect(page.getByText('fehlt 0,5')).toBeVisible();
+
+  // Hackfleisch entsorgen, Verbrauch zeigt es
+  await page.getByRole('button', { name: 'Vorrat', exact: true }).click();
+  await page.getByText('Hackfleisch · 500 g').click();
+  await expect(page.getByRole('dialog').getByText('Verbrauchsdatum überschritten – nicht mehr essen')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/46-vorrat.png', fullPage: true });
+  await page.getByRole('dialog').getByRole('button', { name: 'Weggeworfen' }).click();
+  await page.getByRole('button', { name: 'Verbrauch', exact: true }).click();
+  await expect(page.getByText('500 g weggeworfen')).toBeVisible();
+  expect(errors).toEqual([]);
+});
