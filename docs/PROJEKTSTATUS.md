@@ -10,8 +10,9 @@ Letzte Aktualisierung: 09.12.2026
 | 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
 | 4 Persönliche Organisation | **abgenommen am 09.12.2026** |
 | 5 Wohnungsverwaltung | **abgenommen am 09.12.2026** |
-| 6 Haushaltsmanagement | **in Arbeit** (freigegeben 09.12.2026) |
-| 7–10 | nicht begonnen |
+| 6 Haushaltsmanagement | **abgenommen am 09.12.2026** |
+| 7 Energie und Raumklima | **in Arbeit** (freigegeben 09.12.2026) |
+| 8–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -51,6 +52,14 @@ Letzte Aktualisierung: 09.12.2026
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
+
+## Phase 7 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 7.1 | Zähler und Zählerstände (Strom, Wasser, Gas/Wärme) als Kern-Dienst: Herkunft je Wert, Zählerwechsel, Plausibilität, Verbrauch je Tag/Monat | in Arbeit |
+| 7.2 | Tarife, Kosten, Abschlag, Jahresprognose (als Prognose gekennzeichnet), Auffälligkeiten | offen |
+| 7.3 | Heizung & Raumklima: Temperatur/Feuchte je Raum, Lüftungsempfehlung und Schimmelrisiko, Heizpläne (ohne Gerätesteuerung) | offen |
+| 7.4 | Simulator im Simulationsraum: Szenarien mit festem Seed, Fehlerfälle, Zeitraffer; Prüfung, dass der Produktivraum nie Simulationsdaten enthält | offen |
 
 ## Phase 6 (Stand 09.12.2026)
 | AP | Inhalt | Stand |

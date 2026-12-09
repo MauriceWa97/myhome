@@ -103,6 +103,9 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Entscheidung: Waschmittel und Weichspüler bleiben Vorräte-Produkte (Kategorie „Waschmittel“, ADR-029). Ein Programm speichert Produkt-IDs und Dosierung als Dezimaltext; `start()` bucht über `Pantry.consumeProduct` ab und legt die tatsächlich gebuchten Mengen als JSON im Waschgang ab (`used`), damit Auswertungen nicht von späteren Dosierungsänderungen abhängen. Fehlmengen blockieren den Start nicht. Löschen eines Waschgangs bucht nicht zurück (bewusst einfach, Korrektur in den Vorräten). Endzeit nur geschätzt aus der Programmdauer; keine Benachrichtigung (keine Push-Infrastruktur, siehe E-14) und keine Gerätesteuerung (Smart Home erst Phase 9). Ohne Modul „Vorräte“ funktionieren Programme und Waschgänge ohne Dosierung.
 - Folgen: keine neuen Abhängigkeiten; Statusanzeige auf Kachel und in der Liste.
 
+### Abnahme Phase 6 und Freigabe Phase 7 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 6 (bis Version 0.31.0) abgenommen und Phase 7 (Energie und Raumklima) freigegeben. Wetterdaten oder andere externe Dienste brauchen eine eigene Freigabe; Außenwerte werden bis dahin manuell erfasst.
+
 ### Abnahme Phase 5 und Freigabe Phase 6 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 5 (bis Version 0.25.0) abgenommen und Phase 6 (Haushaltsmanagement) freigegeben. E-09 bleibt wie umgesetzt (Notfallzentrale nur nach Entsperren, Notfallblatt zum Drucken). Barcode-Erkennung per Kamera und Produktdaten aus Open Food Facts brauchen in Phase 6 eine eigene Freigabe (Bibliothek bzw. externer Dienst).
 
