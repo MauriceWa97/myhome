@@ -314,14 +314,20 @@ export class AppService {
   }
   get automations() { return new Automations(this.need(), this.store, this.devices); }
   /** Erneute Identitätsprüfung für Aktionen der Sicherheitsklasse „hoch“: Face ID, sonst Passphrase. */
+  /** Bestätigung für Aktionen der Sicherheitsklasse „hoch“; Fehlversuche landen im Fehlerprotokoll (ohne Eingabe). */
   async confirmIdentity(passphrase?: string): Promise<void> {
-    if (passphrase) {
-      const entry = this.keys.find((k) => k.kind === 'passphrase');
-      if (!entry) throw new Error('Keine Passphrase eingerichtet');
-      try { (await unwrapSecret(entry, { kind: 'passphrase', passphrase })).fill(0); } catch { throw new Error('Passphrase falsch'); }
-      return;
+    try {
+      if (passphrase) {
+        const entry = this.keys.find((k) => k.kind === 'passphrase');
+        if (!entry) throw new Error('Keine Passphrase eingerichtet');
+        try { (await unwrapSecret(entry, { kind: 'passphrase', passphrase })).fill(0); } catch { throw new Error('Passphrase falsch'); }
+        return;
+      }
+      await this.verifyFaceId();
+    } catch (e) {
+      logger.warn('sicherheit', 'bestaetigung-fehlgeschlagen', passphrase ? 'passphrase' : 'face-id');
+      throw e;
     }
-    await this.verifyFaceId();
   }
   get hasFaceId() { return this.keys.some((k) => k.kind === 'passkey'); }
   get climate() { return new Climate(this.need(), this.store); }

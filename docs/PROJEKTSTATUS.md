@@ -70,7 +70,7 @@ Letzte Aktualisierung: 09.12.2026
 | 10.2 | Kurzbefehle-Vorlagen und Anleitung (Siri, NFC-Tag, Standort „Zuhause“) | offen |
 | 10.3 | App-Kennzeichen (Badge) mit Zahl offener wichtiger Hinweise, nur lokal | fertig in 0.44.0 (`src/platform/badge.ts`, Einstellung `badge.mode`, ADR-043); [UNVERIFIZIERT] Anzeige auf dem iPhone |
 | 10.4 | Web-Push (E-12): Entscheidungsvorlage, nichts gebaut | Vorlage fertig: `docs/ENTSCHEIDUNGSVORLAGE-WEBPUSH.md` (Empfehlung: vorerst keine Push-Mitteilungen) |
-| 10.5 | Gesamtprüfung: Regression, Leistung, Sicherheitsreview, Abschlussbericht | offen |
+| 10.5 | Gesamtprüfung: Regression, Leistung, Sicherheitsreview, Abschlussbericht | Prüfung fertig in 0.45.0 (`docs/GESAMTPRUEFUNG-PHASE10.md`); Abschlussbericht nach 10.2 |
 
 ## Phase 9 – Intelligenter Assistent (freigegeben 09.12.2026)
 | AP | Inhalt | Stand |
@@ -119,6 +119,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.45.0: unverändert 298 Einheits-/Integrationstests und 39 End-to-End-Abläufe, vollständiger Lauf grün (Gesamtprüfung 10.5).
 - Ab 0.44.0: 298 Einheits-/Integrationstests (zusätzlich Kennzeichen-Zählung) und 39 End-to-End-Abläufe (Kennzeichen-Einstellung im Link-Ablauf).
 - Ab 0.43.0: 297 Einheits-/Integrationstests (zusätzlich Link-Format: Typen, Fälligkeit, Betrag/Menge, Längen- und Steuerzeichenschutz, Rundlauf Bauen/Lesen) und 39 End-to-End-Abläufe (zusätzlich Schnellerfassung per Link).
 - Ab 0.42.0: 294 Einheits-/Integrationstests (zusätzlich Haushalt/Wohnung/Energie: Wert des Weggeworfenen aus Preis je Menge, Resteverwertung nur mit Vorräte-Modul, Unterversicherung ab 90 % bzw. über der Summe, Fenster offen bei heizendem Thermostat, schwache Batterie, Wochenrückblick mit Vorwochenvergleich und ohne Module) und 38 End-to-End-Abläufe (Assistent um Reiter „Woche“ erweitert).

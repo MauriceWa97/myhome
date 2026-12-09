@@ -2,6 +2,15 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.45.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.5
+
+### Geändert
+- Fehlgeschlagene Bestätigungen (Face ID oder Passphrase) für Smart-Home-Aktionen der Sicherheitsklasse „hoch“ werden im Fehlerprotokoll vermerkt, ohne die Eingabe.
+
+### Dokumentation
+- Gesamtprüfung `docs/GESAMTPRUEFUNG-PHASE10.md`: Regression, Leistung, Sicherheitsreview, offene Punkte.
+- Entscheidungsvorlage Web-Push `docs/ENTSCHEIDUNGSVORLAGE-WEBPUSH.md` (E-12).
+
 ## [0.44.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.3
 
 ### Hinzugefügt
