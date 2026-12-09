@@ -55,7 +55,7 @@ Letzte Aktualisierung: 09.12.2026
 ## Phase 6 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
 |---|---|---|
-| 6.1 | Vorräte: Lagerorte, MHD getrennt von Verbrauchsdatum, Mindestbestände, Barcode manuell (Kamera-Scan und Produktdaten nur nach Freigabe) | **fertig (0.26.0)** |
+| 6.1 | Vorräte: Lagerorte, MHD getrennt von Verbrauchsdatum, Mindestbestände, Barcode manuell (Kamera-Scan und Produktdaten nur nach Freigabe) | **fertig (0.26.0)**; Kamera-Scan freigegeben (E-15) und fertig (0.27.0) |
 | 6.2 | Einkaufsliste: manuell und Vorschläge aus Mindestbeständen, Preise, Übernahme als Buchung und in die Vorräte | offen |
 | 6.3 | Kochbuch: Rezepte mit Portionen, Wochenplan, Vorratsabgleich, Kosten pro Mahlzeit, Resteverwertung | offen |
 | 6.4 | Reinigung: Pläne und Routinen über Kern-Aufgaben | offen |
@@ -83,6 +83,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.27.0: 222 Einheits-/Integrationstests (zusätzlich GS1-Prüfziffer) und 28 End-to-End-Abläufe (zusätzlich Barcode per Foto erkennen, Produkt wiederfinden, keine Anfragen außer an die eigene Adresse).
 - Ab 0.26.0: 221 Einheits-/Integrationstests (zusätzlich Mengen als Dezimaltext, Bewertung MHD vs. Verbrauchsdatum inkl. geöffnet und eingefroren, Mindestbestand, Teilverbrauch, Verbrauch nach Ablaufreihenfolge, Weggeworfenes, drei Hinweise) und 27 End-to-End-Abläufe (zusätzlich Vorräte).
 - Ab 0.25.0: 217 Einheits-/Integrationstests (zusätzlich Einzug: Zählerstand als Dezimaltext, Checkliste relativ zum Umzugstag mit Verschieben offener Punkte, Löschen behält Erledigtes, Übergabe mit Zählern/Schäden und Verbrauch zwischen Ein- und Auszug; Notfallzentrale: Vorschläge einmalig, Telefonnummernprüfung, Reihenfolge) und 26 End-to-End-Abläufe (zusätzlich Umzug, Übergabeprotokoll, Notfallblatt).
 - Ab 0.24.0: 213 Einheits-/Integrationstests (zusätzlich Mietwohnung: Kündigungsrechner mit drittem Werktag und Jahreswechsel, Nebenkosten-Fristen und verspätete Abrechnung, Mietverlauf mit Kappungsgrenze und 15-Monats-Regel, Kaution über drei Kaltmieten, Miete im Haushaltsbuch mit Abgleich, Ausgleich der Abrechnung, Mängel und Schriftverkehr mit Kern-Fristen und Hinweisen) und 25 End-to-End-Abläufe (zusätzlich Mietwohnung).

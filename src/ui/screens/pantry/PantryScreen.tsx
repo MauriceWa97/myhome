@@ -9,6 +9,7 @@ import {
   type Location, type ProductView, type StockState, type StockView,
 } from '../../../modules/pantry/pantry';
 import { moneyInput } from '../finance/forms';
+import { BarcodeScanner } from '../../components/BarcodeScanner';
 
 type View = 'vorrat' | 'produkte' | 'verbrauch';
 const BADGE: Record<StockState, string> = { ok: 'ok', bald: 'warn', 'mhd-abgelaufen': 'warn', verbrauchen: 'warn', 'nicht-essen': 'crit' };
@@ -68,7 +69,7 @@ function Stocks() {
         {list.data && list.data.length === 0 && <Row title={<span className="muted">{loc ? `Nichts im ${LOCATION_LABEL[loc]}` : 'Noch keine Vorräte erfasst'}</span>} chevron={false} />}
       </Section>
       <button className="btn" onClick={() => setAdd(true)}><Icon name="plus" size={18} /> Lebensmittel hinzufügen</button>
-      <p className="footnote"><strong>MHD</strong> (mindestens haltbar bis): danach prüfen, oft noch gut. <strong>Verbrauchsdatum</strong> (zu verbrauchen bis, z. B. Hackfleisch): danach nicht mehr essen. Barcodes kannst du vorerst eintippen; einen Kamera-Scanner lege ich dir gesondert zur Freigabe vor.</p>
+      <p className="footnote"><strong>MHD</strong> (mindestens haltbar bis): danach prüfen, oft noch gut. <strong>Verbrauchsdatum</strong> (zu verbrauchen bis, z. B. Hackfleisch): danach nicht mehr essen. Barcodes scannst du mit der Kamera oder tippst sie ein; die Erkennung läuft auf dem iPhone, Produktdaten werden nicht abgefragt.</p>
       {add && <AddSheet defaultLocation={loc ?? undefined} onClose={() => setAdd(false)} />}
       {s && <StockSheet s={s} onClose={() => setOpen(null)} />}
     </>
@@ -89,6 +90,12 @@ function AddSheet({ defaultLocation, onClose }: { defaultLocation?: Location; on
   const [useBy, setUseBy] = useState('');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
+  const [scan, setScan] = useState(false);
+  function takeCode(v: string) {
+    setBarcode(v);
+    const p = (products.data ?? []).find((x) => x.barcode && x.barcode === v.replace(/\s/g, ''));
+    if (p) setName(p.name);
+  }
   const match = (products.data ?? []).find((p) => p.name.toLowerCase() === name.trim().toLowerCase() || (!!barcode.trim() && p.barcode === barcode.replace(/\s/g, '')));
   const suggestions = name.trim().length >= 1 && !match ? (products.data ?? []).filter((p) => p.name.toLowerCase().includes(name.trim().toLowerCase())).slice(0, 5) : [];
   async function save() {
@@ -109,11 +116,11 @@ function AddSheet({ defaultLocation, onClose }: { defaultLocation?: Location; on
           </div>
         )}
         {match && <p className="small muted">Bekanntes Produkt: {match.name}, Einheit {match.unit}, Bestand {fmtQty(match.total)} {match.unit}.</p>}
-        <div className="field"><label htmlFor="pb">Barcode (optional)</label><input id="pb" className="input" inputMode="numeric" placeholder="EAN, 8 oder 13 Ziffern" value={barcode} onChange={(e) => {
-          setBarcode(e.target.value);
-          const p = (products.data ?? []).find((x) => x.barcode && x.barcode === e.target.value.replace(/\s/g, ''));
-          if (p) setName(p.name);
-        }} /></div>
+        <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="pb">Barcode (optional)</label><input id="pb" className="input" inputMode="numeric" placeholder="EAN, 8 oder 13 Ziffern" value={barcode} onChange={(e) => takeCode(e.target.value)} /></div>
+          <button type="button" className="btn secondary" style={{ width: 'auto' }} onClick={() => setScan(true)}>Scannen</button>
+        </div>
+        {scan && <BarcodeScanner onResult={(c) => { setScan(false); takeCode(c); }} onClose={() => setScan(false)} />}
         <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
           <div className="field" style={{ flex: 1 }}><label htmlFor="pq">Menge</label><input id="pq" className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></div>
           {!match && <div className="field" style={{ flex: 1 }}><label htmlFor="pu">Einheit</label>
@@ -254,6 +261,7 @@ function ProductSheet({ p, onClose }: { p?: { id: string; name: string; barcode:
   const [price, setPrice] = useState(p?.price_minor != null ? moneyInput(money(BigInt(p.price_minor))) : '');
   const [priceQty, setPriceQty] = useState(p?.price_qty ? fmtQty(p.price_qty) : '');
   const [notes, setNotes] = useState(p?.notes ?? '');
+  const [scan, setScan] = useState(false);
   const [err, setErr] = useState('');
   async function save() {
     try {
@@ -267,7 +275,11 @@ function ProductSheet({ p, onClose }: { p?: { id: string; name: string; barcode:
     <Sheet label={p ? 'Produkt bearbeiten' : 'Produkt anlegen'} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="field"><label htmlFor="xn">Bezeichnung</label><input id="xn" className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field"><label htmlFor="xb">Barcode</label><input id="xb" className="input" inputMode="numeric" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></div>
+        <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="xb">Barcode</label><input id="xb" className="input" inputMode="numeric" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></div>
+          <button type="button" className="btn secondary" style={{ width: 'auto' }} onClick={() => setScan(true)}>Scannen</button>
+        </div>
+        {scan && <BarcodeScanner onResult={(c) => { setScan(false); setBarcode(c); }} onClose={() => setScan(false)} />}
         <div className="row" style={{ gap: 8 }}>
           <div className="field" style={{ flex: 1 }}><label htmlFor="xu">Einheit</label><select id="xu" className="input" value={unit} onChange={(e) => setUnit(e.target.value)}>{[...new Set([...UNITS, unit])].map((u) => <option key={u}>{u}</option>)}</select></div>
           <div className="field" style={{ flex: 1 }}><label htmlFor="xl">Üblicher Lagerort</label><select id="xl" className="input" value={loc} onChange={(e) => setLoc(e.target.value as Location)}>{(Object.keys(LOCATION_LABEL) as Location[]).map((l) => <option key={l} value={l}>{LOCATION_LABEL[l]}</option>)}</select></div>

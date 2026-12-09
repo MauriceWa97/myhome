@@ -2,6 +2,14 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.27.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.1 (Ergänzung)
+
+### Hinzugefügt
+- Barcode-Scanner für Vorräte: Rückkamera mit Rahmen oder Foto, erkennt EAN-13, EAN-8 und UPC; ein bekannter Barcode füllt das Produkt aus. Die Erkennung läuft auf dem iPhone (zxing-wasm, selbst gehostet), es werden keine Produktdaten abgefragt.
+
+### Geändert
+- Neue Abhängigkeit `zxing-wasm` 3.1.8 (MIT), Lizenztext unter `licenses/`.
+
 ## [0.26.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.1
 
 ### Hinzugefügt

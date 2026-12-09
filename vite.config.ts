@@ -25,6 +25,8 @@ function ocrAssets(): Plugin {
     'ocr/lang/deu.traineddata.gz': join(deu, '4.0.0_best_int/deu.traineddata.gz'),
     'ocr/LICENSE-tesseract.js.txt': join(tjs, 'LICENSE.md'),
     'ocr/LICENSE-tesseract.js-core.txt': join(core, 'LICENSE'),
+    // Barcode-Erkennung (E-15): zxing-wasm wird gebündelt; Lizenztext mit ausliefern.
+    'licenses/LICENSE-zxing-wasm.txt': join(process.cwd(), 'node_modules/zxing-wasm/LICENSE'),
   };
   return {
     name: 'myhome-ocr-assets',

@@ -1544,3 +1544,31 @@ test('Vorräte: MHD und Verbrauchsdatum, Öffnen, Teilverbrauch, Mindestbestand'
   await expect(page.getByText('500 g weggeworfen')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Vorräte: Barcode per Foto erkennen und Produkt wiederfinden', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto('/');
+  await setup(page, 'Barcode Test Passphrase');
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+  await page.getByRole('button', { name: /^Vorräte/ }).click();
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByLabel('Lebensmittel', { exact: true }).fill('Haferflocken');
+  await page.getByRole('button', { name: 'Scannen' }).click();
+  await page.getByRole('dialog', { name: 'Barcode scannen' }).locator('input[type=file]').setInputFiles('e2e/fixtures/ean13-4000000123453.png');
+  await expect(page.getByLabel('Barcode (optional)')).toHaveValue('4000000123453', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(page.getByText('Haferflocken · 1 Stück')).toBeVisible();
+  // zweites Mal: Barcode findet das Produkt
+  await page.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+  await page.getByRole('button', { name: 'Scannen' }).click();
+  await page.getByRole('dialog', { name: 'Barcode scannen' }).locator('input[type=file]').setInputFiles('e2e/fixtures/ean13-4000000123453.png');
+  await expect(page.getByLabel('Lebensmittel', { exact: true })).toHaveValue('Haferflocken', { timeout: 15000 });
+  await expect(page.getByText(/Bekanntes Produkt: Haferflocken/)).toBeVisible();
+  // nur eigene Adresse angefragt (kein CDN, keine Produktdatenbank)
+  const origin = new URL(page.url()).origin;
+  expect(requests.filter((u) => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

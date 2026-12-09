@@ -101,3 +101,13 @@ describe('Vorräte', () => {
     expect((await openNotices(db, new Set(registry.enabledIds()))).filter((x) => x.rule_id === 'pantry.mindestbestand')[0]!.title).toBe('Milch unter Mindestbestand');
   });
 });
+
+describe('Barcode', () => {
+  it('prüft GS1-Prüfziffern', async () => {
+    const { validGtin } = await import('../src/platform/barcode');
+    expect(validGtin('4000000123453')).toBe(true);
+    expect(validGtin('4000000123454')).toBe(false);
+    expect(validGtin('96385074')).toBe(true);
+    expect(validGtin('12345')).toBe(false);
+  });
+});
