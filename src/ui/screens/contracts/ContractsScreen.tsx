@@ -8,6 +8,7 @@ import { periodLabel, type NoticeUnit, type Renewal } from '../../../modules/con
 import { INTERVAL_LABEL, type Interval } from '../../../modules/finance/recurrence';
 import { moneyInput } from '../finance/forms';
 import { Attachments } from '../documents/parts';
+import { CalendarExportSheet } from '../CalendarExport';
 
 const SENDER_KEY = 'contracts.sender';
 type Sender = { name: string; address: string };
@@ -35,6 +36,7 @@ export function ContractsScreen() {
   const total = useAsync(() => app.contracts.monthlyTotal(today), [tick]);
   const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
   const [edit, setEdit] = useState<{ c?: Contract } | null>(null);
+  const [ics, setIcs] = useState(false);
   const all = list.data ?? [];
   const open = openId ? all.find((c) => c.id === openId) : undefined;
   if (openId && open) return <ContractView c={open} onBack={() => setOpenId(null)} onDeleted={() => setOpenId(null)} />;
@@ -63,7 +65,9 @@ export function ContractsScreen() {
       {cancelled.length > 0 && <Section title="Gekündigt">{cancelled.map(row)}</Section>}
       {ended.length > 0 && <Section title="Beendet">{ended.map(row)}</Section>}
       <p className="footnote">Monatsbeträge sind auf den Monat umgerechnet (z. B. Jahresbeitrag ÷ 12). Fristen sind aus deinen Angaben berechnet; maßgeblich ist der Vertrag.</p>
+      {all.some((c) => c.deadline) && <button className="btn secondary" onClick={() => setIcs(true)}>Fristen in den Kalender</button>}
       {edit && <ContractSheet c={edit.c} onClose={() => setEdit(null)} onCreated={(id) => setOpenId(id)} />}
+      {ics && <CalendarExportSheet onClose={() => setIcs(false)} />}
     </>
   );
 }

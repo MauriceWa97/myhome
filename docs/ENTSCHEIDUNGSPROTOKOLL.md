@@ -69,3 +69,4 @@ Eine Police (`ins_policy`) verweist 1:1 auf einen Vertrag aus Modul 04; Laufzeit
 | E-10 | Fernzugriff Smart Home | Tailscale | Phase 8 |
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
 | E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |
+| E-13 | Texterkennung (OCR) für Dokumente | Tesseract.js selbst gehostet, nur auf Abruf (`docs/OCR-ENTSCHEIDUNGSVORLAGE.md`) | Abschluss Phase 3 |

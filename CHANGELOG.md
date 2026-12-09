@@ -2,6 +2,13 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.14.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.4
+
+### Hinzugefügt
+- Fristen als Kalenderdatei (.ics) für den iPhone-Kalender: ganztägige Einträge mit Erinnerungen um 9 Uhr (Vorlauf je Vertrag, 7 Tage und 1 Tag vorher); erneuter Export aktualisiert die Einträge.
+- Standardmäßig neutral („MyHome: Frist“); Namen und Herleitung nur auf Wunsch, mit Hinweis auf Kalender-Abgleich über iCloud.
+- Entscheidungsvorlage zur Texterkennung (OCR).
+
 ## [0.13.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.3
 
 ### Hinzugefügt

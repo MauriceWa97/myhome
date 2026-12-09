@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -828,6 +828,18 @@ test('Dokumente: verschlüsselt ablegen, Foto verkleinern, Dublette, Suche, Unte
   await page.getByRole('button', { name: 'Verknüpfung lösen' }).click();
   await expect(page.getByText('Unterlagen (1)')).toHaveCount(0);
   await page.screenshot({ path: 'e2e-out/26-vertrag-unterlagen.png', fullPage: true });
+
+  // Fristen als Kalenderdatei (neutral)
+  await page.getByRole('button', { name: 'Verträge' }).click();
+  await page.getByRole('button', { name: 'Fristen in den Kalender' }).click();
+  await expect(page.getByText('1 offene Frist', { exact: false })).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Kalenderdatei erstellen' }).click();
+  const file = await (await dl).path();
+  const ics = readFileSync(file, 'utf8');
+  expect(ics).toContain('BEGIN:VEVENT');
+  expect(ics).toContain('SUMMARY:MyHome: Frist');
+  expect(ics).not.toContain('Kaffee');
   expect(errors).toEqual([]);
 });
 
