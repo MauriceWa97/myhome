@@ -11,6 +11,7 @@ import { LedgerScreen } from './screens/finance/LedgerScreen';
 import { PlanningScreen } from './screens/finance/PlanningScreen';
 import { ContractsScreen } from './screens/contracts/ContractsScreen';
 import { DocumentsScreen } from './screens/documents/DocumentsScreen';
+import { InsuranceScreen } from './screens/insurance/InsuranceScreen';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -110,7 +111,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
 
   let content;
   if (top?.kind === 'settings') content = <Settings page={top.page} />;
-  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : <ModulePlaceholder id={top.id} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : <ModulePlaceholder id={top.id} />;
   else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
 
   return (

@@ -23,13 +23,17 @@ function deadlineBadge(c: Contract) {
   return <span className={cls} style={{ marginLeft: 6 }}>{c.daysLeft === 0 ? 'heute' : `${c.daysLeft} T.`}</span>;
 }
 
+let pendingOpen: string | null = null;
+/** Öffnet beim nächsten Anzeigen direkt diesen Vertrag (z. B. aus einer Versicherung). */
+export function openContractNext(id: string) { pendingOpen = id; }
+
 /** Verträge & Abos: Liste, Fixkosten, Fristen. */
 export function ContractsScreen() {
   const { app, tick, pop } = useApp();
   const today = localToday();
   const list = useAsync(() => app.contracts.list(today), [tick]);
   const total = useAsync(() => app.contracts.monthlyTotal(today), [tick]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
   const [edit, setEdit] = useState<{ c?: Contract } | null>(null);
   const all = list.data ?? [];
   const open = openId ? all.find((c) => c.id === openId) : undefined;

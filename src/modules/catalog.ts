@@ -6,6 +6,8 @@ import { PLANNING_MIGRATIONS } from './planning/schema';
 import { PLANNING_NOTICE_RULES } from './planning/notices';
 import { CONTRACT_MIGRATIONS } from './contracts/schema';
 import { CONTRACT_NOTICE_RULES } from './contracts/notices';
+import { INSURANCE_MIGRATIONS } from './insurance/schema';
+import { INSURANCE_NOTICE_RULES } from './insurance/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -52,7 +54,15 @@ const DEFS: Def[] = [
     tiles: [tile('contracts.fristen', 'Verträge & Fristen', 'breit')],
     noticeRules: CONTRACT_NOTICE_RULES,
   }],
-  [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', { requires: ['contracts.contracts'] }],
+  [5, 'contracts.insurance', 'Versicherungen', 'finanzen', 3, 'Policen, Leistungen, Schadensfälle.', {
+    requires: ['contracts.contracts'],
+    migrations: INSURANCE_MIGRATIONS,
+    tables: {
+      ins_policy: { module: 'contracts.insurance', label: 'Police', titleField: 'policy_no', bodyFields: ['coverage', 'notes'] },
+      ins_claim: { module: 'contracts.insurance', label: 'Schadensfall', titleField: 'title', bodyFields: ['description', 'claim_no', 'notes'] },
+    },
+    noticeRules: INSURANCE_NOTICE_RULES,
+  }],
   [6, 'org.orders', 'Bestellungen & Retouren', 'organisation', 4, 'Lieferstatus, Rückgabefristen, Erstattungen.'],
   [7, 'org.wishlist', 'Wunschliste', 'organisation', 4, 'Geplante Anschaffungen, Prioritäten, Budgets.'],
   [8, 'org.calendar', 'Kalender', 'organisation', 4, 'Termine, Fristen, Zahlungen, Wartungen.'],

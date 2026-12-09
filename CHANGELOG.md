@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.13.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.3
+
+### Hinzugefügt
+- Versicherungen: Art, Versicherer, Versicherungsnummer, Beitrag, Versicherungssumme, Selbstbeteiligung, wichtige Leistungen, Schaden-Hotline (direkt anrufbar), Meldeweg; Police und Bedingungen als Dokumente.
+- Jede Police ist ein Vertrag: Kündigungsfrist, Beitragsplanung im Haushaltsbuch und Kündigung laufen über „Verträge & Abos“.
+- Schadensfälle: erfassen, Stand mit Datum (gemeldet, Rückmeldung, abgelehnt, zurückgezogen, Widerspruch), Fotos und Belege, Meldetext zum Kopieren.
+- Erstattung eintragen, optional als Einnahme im Haushaltsbuch buchen.
+- Hinweise: Schaden noch nicht gemeldet (nach 3 Tagen), 30 Tage ohne Rückmeldung, befristetes Kündigungsrecht nach reguliertem oder abgelehntem Schaden (§ 92 bzw. § 111 VVG).
+- Beiträge pro Jahr und offene Schadensfälle in der Übersicht.
+
+### Geändert
+- Datenbank-Migration `contracts.insurance` v1.
+
 ## [0.12.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.2
 
 ### Hinzugefügt

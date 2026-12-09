@@ -830,3 +830,63 @@ test('Dokumente: verschlüsselt ablegen, Foto verkleinern, Dublette, Suche, Unte
   await page.screenshot({ path: 'e2e-out/26-vertrag-unterlagen.png', fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('Versicherungen: Police mit Frist, Schaden melden, Erstattung buchen, Sonderkündigung', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Versicherung Test Passphrase');
+  await page.locator('.tile').getByText('Noch kein Konto').click();
+  await page.getByRole('button', { name: '+ Konto' }).click();
+  await page.getByLabel('Name').fill('Girokonto');
+  await page.getByLabel('Anfangssaldo in €').fill('1.000');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Versicherungen' }).click();
+
+  await page.getByRole('button', { name: 'Versicherung anlegen' }).click();
+  await page.getByLabel('Art').selectOption({ label: 'Hausrat' });
+  await page.getByLabel('Versicherer').fill('Beispiel Versicherung AG');
+  await page.getByLabel('Versicherungsnummer').fill('HR-123');
+  await page.getByLabel('Beitrag in €').fill('96');
+  await page.getByLabel('Versicherungsbeginn').fill('2026-01-01');
+  await page.getByLabel('Beitrag im Haushaltsbuch einplanen').selectOption({ label: 'von Girokonto' });
+  await page.getByLabel('Versicherungssumme in €').fill('50.000');
+  await page.getByLabel('Selbstbeteiligung in €').fill('150');
+  await page.getByLabel('Schaden-Hotline').fill('0800 123456');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Kündigen bis 30.09.2027')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Schaden-Hotline 0800 123456' })).toHaveAttribute('href', 'tel:0800123456');
+
+  // Schaden erfassen (nicht gemeldet, älter als 3 Tage)
+  await page.getByRole('button', { name: 'Schaden erfassen' }).click();
+  await page.getByLabel('Was ist passiert?').fill('Wasserschaden Küche');
+  await page.getByLabel('Schadensdatum').fill('2026-11-01');
+  await page.getByLabel('Schadenshöhe in €').fill('1.200');
+  await page.getByLabel('Hergang (für die Meldung)').fill('Spülmaschinenschlauch geplatzt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('schadenstatus')).toHaveText('noch nicht gemeldet');
+  await expect(page.getByText('Bitte unverzüglich melden', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Gemeldet', exact: true }).click();
+  await expect(page.getByTestId('schadenstatus')).toHaveText('gemeldet');
+
+  // Erstattung mit Buchung
+  await page.getByRole('button', { name: 'Erstattung erhalten' }).click();
+  await page.getByLabel('Betrag in €').fill('1.050');
+  await page.getByLabel('Im Haushaltsbuch buchen').selectOption({ label: 'Eingang auf Girokonto' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('schadenstatus')).toHaveText('reguliert');
+  await expect(page.getByText('im Haushaltsbuch gebucht', { exact: false })).toBeVisible();
+  await expect(page.getByText(/Kündigung nach dem Schadensfall möglich bis/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/27-schadensfall.png', fullPage: true });
+
+  // Zurück zur Übersicht; Vertrag erscheint unter Verträge
+  await page.getByRole('button', { name: 'Hausrat' }).first().click();
+  await page.getByRole('button', { name: /^Kündigen bis 30\.09\.2027/ }).click();
+  await expect(page.getByTestId('frist')).toContainText('30.09.2027');
+  await page.getByRole('button', { name: 'Verträge' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('heading', { name: 'Versicherungen' })).toBeVisible();
+  await expect(page.getByText('96,00 €', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/28-versicherungen.png' });
+  expect(errors).toEqual([]);
+});

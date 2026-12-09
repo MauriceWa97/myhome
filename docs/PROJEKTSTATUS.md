@@ -46,10 +46,11 @@ Letzte Aktualisierung: 09.12.2026
 |---|---|---|
 | 3.1 | Verträge & Abos: Kündigungsfrist mit Herleitung und manueller Korrektur, Kostenhistorie, Kopplung ans Haushaltsbuch, Kündigungsschreiben, Hinweise | fertig (0.11.0) |
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
-| 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | offen |
+| 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | offen |
 
 ## Tests
+- Ab 0.13.0: 153 Einheits-/Integrationstests (zusätzlich Policen mit Vertrag, Schadensfall-Ablauf, Erstattung mit Buchung, Sonderkündigung nach §§ 92/111 VVG, Löschen, Hinweise) und 15 End-to-End-Abläufe (zusätzlich Versicherungen).
 - Ab 0.12.0: 148 Einheits-/Integrationstests (zusätzlich Dokumentablage: nur verschlüsselt gespeichert, Manipulation/falscher Schlüssel, Dubletten, Verknüpfungen, Papierkorb und endgültiges Löschen, Backup-Dateien, Umschlüsseln, Suche, Simulationsraum) und 14 End-to-End-Abläufe (zusätzlich Dokumente; Wiederherstellung prüft jetzt auch ein Dokument).
 - Ab 0.11.0: 140 Einheits-/Integrationstests (zusätzlich Kündigungsfristen mit 10 Referenzfällen inkl. Monatsende, Schaltjahr, Wochen/Tage, Monatsende-Regel, § 309 Nr. 9 BGB; Verträge mit Serie, Korrektur, Preisänderung, Kündigung, täglicher Lauf, Hinweise) und 13 End-to-End-Abläufe (zusätzlich Verträge).
 - Ab 0.10.0: 119 Einheits-/Integrationstests (zusätzlich Annuität, Anschaffung, Wohnkosten, Ratenpläne inkl. Einplanung und Löschen, Forderungen mit Teilzahlung, Ausgangswerte, Jahresbericht) und 12 End-to-End-Abläufe.
