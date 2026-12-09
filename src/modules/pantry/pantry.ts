@@ -211,4 +211,21 @@ export class Pantry {
     }
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
+  /**
+   * Weggeworfenes im Zeitraum mit geschätztem Wert (letzter bekannter Preis × Menge, auf Cent abgerundet).
+   * Produkte ohne Preis haben valueMinor = null.
+   */
+  async wasted(from: string, to: string): Promise<{ list: { productId: string; name: string; unit: string; wasted: string; valueMinor: bigint | null }[]; totalMinor: bigint; unpriced: number }> {
+    const usage = (await this.usage(from, to)).filter((u) => toMilli(u.wasted) > 0n);
+    const prices = new Map((await this.products()).map((p) => [p.id, p]));
+    let totalMinor = 0n, unpriced = 0;
+    const list = usage.map((u) => {
+      const p = prices.get(u.productId);
+      const den = p?.price_qty ? toMilli(p.price_qty) : 0n;
+      const valueMinor = p?.price_minor != null && den > 0n ? (BigInt(p.price_minor) * toMilli(u.wasted)) / den : null;
+      if (valueMinor === null) unpriced++; else totalMinor += valueMinor;
+      return { productId: u.productId, name: u.name, unit: u.unit, wasted: u.wasted, valueMinor };
+    });
+    return { list: list.sort((a, b) => Number((b.valueMinor ?? -1n) - (a.valueMinor ?? -1n)) || a.name.localeCompare(b.name, 'de')), totalMinor, unpriced };
+  }
 }

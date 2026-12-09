@@ -20,6 +20,8 @@ export const MAINTENANCE_NOTICE_RULES: NoticeRule[] = [
         title: `Wartung fällig: ${p.title}${p.itemName && !p.title.includes(p.itemName) ? ` (${p.itemName})` : ''}`,
         explanation: `Fällig seit ${de(p.next_due)} (${p.rhythm}). Regel: aktiver Wartungsplan mit Fälligkeit vor heute.`,
         sourceId: p.id,
+        facts: [{ label: 'Fällig seit', value: de(p.next_due) }, { label: 'Rhythmus', value: p.rhythm }, ...(p.itemName ? [{ label: 'Gerät', value: p.itemName }] : [])],
+        nextStep: 'Wartung erledigen und abhaken; der nächste Termin wird dann automatisch geplant.',
       }));
     },
   },
@@ -38,6 +40,8 @@ export const MAINTENANCE_NOTICE_RULES: NoticeRule[] = [
             ? 'Frag nach dem Stand. Bei der Gewährleistung kannst du dem Verkäufer schriftlich eine angemessene Frist zur Reparatur oder Ersatzlieferung setzen; erst danach kommen Rücktritt oder Minderung in Betracht. Das ist eine Orientierung, keine Rechtsberatung.'
             : 'Frag beim Garantiegeber nach dem Stand; was gilt, steht in den Garantiebedingungen.'}`,
           sourceId: l.id,
+          facts: [{ label: 'Gemeldet am', value: de(l.date) }, { label: 'Offen seit', value: `${l.openDays} Tagen` }, { label: 'Abdeckung', value: COVERAGE_LABEL[l.coverage] }],
+          nextStep: 'Beim Anbieter nach dem Stand fragen und die Antwort im Protokoll eintragen.',
         }));
     },
   },

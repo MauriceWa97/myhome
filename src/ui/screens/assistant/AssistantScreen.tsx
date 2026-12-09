@@ -3,7 +3,7 @@ import { useApp } from '../../AppContext';
 import { Row, Section, TopBar, fmtDateTime, useAsync } from '../../components/common';
 import { dismissNotice, openNotices, pastNotices, restoreNotice, snoozeNotice, type NoticeRow } from '../../../core/notices';
 
-type View = 'offen' | 'regeln' | 'frueher';
+type View = 'offen' | 'woche' | 'regeln' | 'frueher';
 const SEV: Record<NoticeRow['severity'], string> = { kritisch: 'crit', warnung: 'warn', info: '' };
 const SEV_LABEL: Record<NoticeRow['severity'], string> = { kritisch: 'kritisch', warnung: 'Warnung', info: 'Info' };
 
@@ -62,11 +62,12 @@ export function AssistantScreen() {
     <>
       <TopBar title="Assistent" onBack={pop} />
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Ansicht">
-        {([['offen', 'Hinweise'], ['regeln', 'Regeln'], ['frueher', 'Früher']] as [View, string][]).map(([k, l]) => (
+        {([['offen', 'Hinweise'], ['woche', 'Woche'], ['regeln', 'Regeln'], ['frueher', 'Früher']] as [View, string][]).map(([k, l]) => (
           <button key={k} type="button" className={`chip ${view === k ? 'on' : ''}`} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>
         ))}
       </div>
       {view === 'offen' && <OpenList />}
+      {view === 'woche' && <Week />}
       {view === 'regeln' && <Rules />}
       {view === 'frueher' && <Past />}
       <p className="footnote">Alle Hinweise entstehen aus festen Regeln auf deinem iPhone. Es werden keine Daten an einen Dienst oder eine KI gesendet.</p>
@@ -85,6 +86,39 @@ function OpenList() {
         <Section key={t} title={t}><div style={{ padding: '4px 16px' }}>{l.map((n) => <NoticeCard key={n.id} n={n} />)}</div></Section>
       ))}
     </>
+  );
+}
+
+const dmy = (d: string) => d.split('-').reverse().join('.');
+
+/** Wochenrückblick: letzte 7 Tage aus allen aktiven Modulen. */
+function Week() {
+  const { app, tick } = useApp();
+  const open = useOpenTarget();
+  const r = useAsync(() => app.weeklyReview(), [tick]);
+  if (!r.data) return null;
+  return (
+    <div data-testid="wochenrueckblick">
+      <p className="small muted">{dmy(r.data.from)} bis {dmy(r.data.to)}</p>
+      {r.data.sections.map((s) => (
+        <Section key={s.id} title={s.title}>
+          <div style={{ padding: '4px 16px 8px' }}>
+            {s.lines.length === 0 && <p className="small muted">{s.empty ?? 'Nichts Neues.'}</p>}
+            {s.lines.length > 0 && (
+              <dl style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px 12px', margin: 0 }}>
+                {s.lines.map((l, i) => [
+                  <dt key={`${i}-t`}>{l.label}{l.hint && <span className="small muted" style={{ display: 'block' }}>{l.hint}</span>}</dt>,
+                  <dd key={`${i}-d`} style={{ margin: 0, textAlign: 'right' }}>{l.value}</dd>,
+                ])}
+              </dl>
+            )}
+            {s.module !== 'core.assistant' && app.registry.isEnabled(s.module) && (
+              <button type="button" className="chip" style={{ marginTop: 8 }} onClick={() => open(s.module)}>{app.registry.all().find((m) => m.id === s.module)?.name ?? 'Öffnen'}</button>
+            )}
+          </div>
+        </Section>
+      ))}
+    </div>
   );
 }
 

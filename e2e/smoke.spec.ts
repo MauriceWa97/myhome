@@ -2088,7 +2088,16 @@ test('Assistent: Warum? mit Datenpunkten, Später, Regel abschalten, Schwelle ä
   await page.getByRole('button', { name: 'Regel core.backup-alt aktiv' }).click();
   await expect(page.getByRole('button', { name: 'Regel core.backup-alt aktiv' })).toHaveAttribute('aria-pressed', 'false');
   await page.screenshot({ path: 'e2e-out/56-assistent-regeln.png', fullPage: false });
+  await expect(page.getByText('Schlägt Rezepte vor, die Vorräte verwenden, die in den nächsten Tagen ablaufen (Resteverwertung).')).toBeVisible();
+  await expect(page.getByLabel('Ab Anteil der Versicherungssumme')).toHaveValue('90');
   await page.getByRole('button', { name: 'Hinweise', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Noch kein Backup erstellt' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Woche', exact: true }).click();
+  const week = page.getByTestId('wochenrueckblick');
+  await expect(week.getByText('Ausgaben')).toBeVisible();
+  await expect(week.getByText('Fristen in 14 Tagen')).toBeVisible();
+  await expect(week.getByText('Noch offen')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/57-assistent-woche.png', fullPage: false });
   expect(errors).toEqual([]);
 });

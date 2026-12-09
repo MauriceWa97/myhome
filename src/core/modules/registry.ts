@@ -90,6 +90,6 @@ export class ModuleRegistry {
   }
 
   activeNoticeRules(): (NoticeRule & { moduleId: string })[] {
-    return this.all().filter((m) => this.isEnabled(m.id)).flatMap((m) => (m.noticeRules ?? []).map((r) => ({ ...r, moduleId: m.id })));
+    return this.all().filter((m) => this.isEnabled(m.id)).flatMap((m) => (m.noticeRules ?? []).filter((r) => (r.needs ?? []).every((n) => this.isEnabled(n))).map((r) => ({ ...r, moduleId: m.id })));
   }
 }

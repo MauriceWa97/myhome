@@ -68,7 +68,7 @@ Letzte Aktualisierung: 09.12.2026
 |---|---|---|
 | 9.1 | Assistent-Grundlage: jede Empfehlung mit „Warum?“ (Datenpunkte, Schwelle, Quelle, nächster Schritt), Hinweis-Zentrale mit Später/Ausblenden, Regeln einzeln abschaltbar, Schwellen einstellbar | fertig in 0.40.0 (Kernmigration v4, `src/core/assistant.ts`, ADR-039) |
 | 9.2 | Finanzregeln: Budget-Prognose, auffällige Ausgaben, Einsparpotenziale (Verträge, Abos, Versicherungen) | fertig in 0.41.0 (6 neue Regeln, `src/modules/finance/insights.ts`, ADR-040) |
-| 9.3 | Haushalt, Wohnung, Energie und modulübergreifende Regeln (Wartung, Lebensmittel, Raumklima, Verbrauch), Wochenrückblick | offen |
+| 9.3 | Haushalt, Wohnung, Energie und modulübergreifende Regeln (Wartung, Lebensmittel, Raumklima, Verbrauch), Wochenrückblick | fertig in 0.42.0 (5 neue Regeln, Datenpunkte für 8 bestehende, `src/core/weeklyReview.ts`, ADR-041) |
 | 9.4 | Optionale KI-Schnittstelle: Entscheidungsvorlage (eigener API-Schlüssel, Zustimmung je Kategorie, Vorschau vor dem Senden); Umsetzung nur nach eigener Freigabe | offen |
 
 ## Phase 7 (Stand 09.12.2026)
@@ -110,6 +110,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.42.0: 294 Einheits-/Integrationstests (zusätzlich Haushalt/Wohnung/Energie: Wert des Weggeworfenen aus Preis je Menge, Resteverwertung nur mit Vorräte-Modul, Unterversicherung ab 90 % bzw. über der Summe, Fenster offen bei heizendem Thermostat, schwache Batterie, Wochenrückblick mit Vorwochenvergleich und ohne Module) und 38 End-to-End-Abläufe (Assistent um Reiter „Woche“ erweitert).
 - Ab 0.41.0: 289 Einheits-/Integrationstests (zusätzlich Finanzregeln: Median, auffällige Einzelausgabe nur mit ≥ 5 Vergleichswerten, Kategorie-Anstieg gegen drei Vormonate, Abo-Erkennung ohne Supermarkt-Fehlalarm, Budget-Hochrechnung, Preiserhöhung mit Sonderkündigungs-Hinweis, Doppelversicherung) und 38 End-to-End-Abläufe.
 - Ab 0.40.0: 283 Einheits-/Integrationstests (zusätzlich Assistent: Kernmigration v3 → v4, Schwellen mit Grenzen, Datenpunkte und nächster Schritt, Regel abschalten, Später/Ausblenden/Wiederherstellen) und 38 End-to-End-Abläufe (zusätzlich Assistent). Behoben: Einkaufsliste scheiterte unter Last, weil der vorbelegte Kassenbon-Betrag in die laufende Eingabe sprang.
 - Ab 0.39.0: 279 Einheits-/Integrationstests (zusätzlich Gerätewerte: Migration Geräte v1 → v2, Einheiten, HA-Energiezähler, Zählerstand einmal pro Tag mit Herkunft und Plausibilität, Raumklima höchstens alle 30 Minuten, Befehle erzeugen keine Messwerte, Produktivraum ohne simulierte Werte) und 37 End-to-End-Abläufe.

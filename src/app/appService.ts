@@ -19,6 +19,7 @@ import { evaluatePrf, registerPasskey } from '../platform/passkey';
 import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices } from '../core/notices';
+import { weeklyReview } from '../core/weeklyReview';
 import { Assistant } from '../core/assistant';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
@@ -299,6 +300,17 @@ export class AppService {
   get simulator() { return new Simulator(this.need(), this.store); }
   get devices() { return new Devices(this.need(), this.store, this.events); }
   get assistant() { return new Assistant(this.settings, this.registry); }
+  /** Wochenrückblick (letzte 7 Tage) aus den aktiven Modulen. */
+  weeklyReview(now = new Date()) {
+    const on = (id: string) => this.registry.isEnabled(id);
+    return weeklyReview({
+      db: this.need(), activeModules: new Set(this.registry.enabledIds()),
+      ledger: on('finance.ledger') ? this.ledger : null,
+      tasks: on('org.tasks') ? this.tasks : null,
+      pantry: on('household.pantry') ? this.pantry : null,
+      meters: ['energy.power', 'energy.climate', 'energy.water'].some(on) ? this.meters : null,
+    }, localDate(now));
+  }
   get automations() { return new Automations(this.need(), this.store, this.devices); }
   /** Erneute Identitätsprüfung für Aktionen der Sicherheitsklasse „hoch“: Face ID, sonst Passphrase. */
   async confirmIdentity(passphrase?: string): Promise<void> {

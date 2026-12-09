@@ -2,6 +2,21 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.42.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.3
+
+### Hinzugefügt
+- **Wochenrückblick** im Assistenten (Reiter „Woche“): Ausgaben gegenüber der Vorwoche mit den größten Kategorien, erledigte, überfällige und anstehende Aufgaben, Fristen der nächsten 14 Tage, Weggeworfenes und bald Ablaufendes, Verbrauch je Zähler gegenüber der Vorwoche, neue und erledigte Hinweise. Nur aus aktiven Modulen, nichts wird gespeichert.
+- Neue Assistent-Regeln mit „Warum?“, Datenpunkten und nächstem Schritt:
+  - **Resteverwertung** (Kochbuch + Vorräte): Rezepte, die bald ablaufende Vorräte verwenden (Vorlauf einstellbar).
+  - **Weggeworfen** (Vorräte): Monatsrückblick mit geschätztem Wert aus den eingetragenen Preisen (Schwellen einstellbar).
+  - **Hausrat unterversichert?** (Versicherungen + Inventar): Kaufpreise im Inventar gegen die Versicherungssumme, Hinweis auf § 75 VVG und Unterversicherungsverzicht.
+  - **Fenster offen, Heizung läuft** (Smart Home): Fensterkontakt offen und Thermostat im selben Raum heizt.
+  - **Batterie schwach** (Smart Home): Geräte unter einstellbarem Ladestand.
+- Bestehende Regeln für Wartung, Reklamationen, Lebensmittel, Mindestbestand, Raumklima, Zählerablesung, Verbrauchsauffälligkeit und Nachzahlung zeigen jetzt ebenfalls Datenpunkte und einen nächsten Schritt.
+
+### Geändert
+- Regeln können weitere Module voraussetzen; ist eins davon aus, erscheint die Regel nicht (z. B. Resteverwertung ohne Vorräte).
+
 ## [0.41.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.2
 
 ### Hinzugefügt
@@ -13,7 +28,7 @@ Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
   - **Preiserhöhung:** neuer höherer Vertragspreis mit Hinweis auf ein mögliches Sonderkündigungsrecht (Strom/Gas, Telefon/Internet).
   - **Doppelt versichert?:** mehrere aktive Versicherungen derselben Art.
 
- – 2026-12-09 · Phase 9, Arbeitspaket 9.1
+## [0.40.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.1
 
 ### Hinzugefügt
 - Assistent (Übersicht → Hinweise → „Assistent: Hinweise und Regeln“): offene Hinweise nach Wichtigkeit, „Warum?“ mit Begründung, Datenpunkten, nächstem Schritt und Sprung ins passende Modul.

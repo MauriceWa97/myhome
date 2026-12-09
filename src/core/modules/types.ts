@@ -51,6 +51,8 @@ export interface NoticeRule {
   description: string;
   /** Einstellbare Schwellen. */
   params?: NoticeParam[];
+  /** Weitere Module, die aktiv sein müssen (modulübergreifende Regeln lesen deren API). */
+  needs?: string[];
   evaluate(ctx: NoticeContext): Promise<NoticeDraft[]>;
 }
 

@@ -159,6 +159,13 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Rechtliche Hinweise (§ 41 Abs. 5 EnWG, § 57 TKG) nur als „oft/in der Regel“ mit Verweis auf das Anbieterschreiben, keine Rechtsberatung.
 - Doppelversicherung ohne Kfz, Kranken, Tier, Sonstige (dort sind mehrere Verträge üblich).
 
+### ADR-041 Modulübergreifende Regeln und Wochenrückblick – UMGESETZT in 0.42.0
+- `NoticeRule.needs` nennt weitere Module, deren API eine Regel liest; `ModuleRegistry.activeNoticeRules()` lässt die Regel weg, wenn eins fehlt. Die Regel gehört dem Modul, das den Hinweis „besitzt“ (Resteverwertung → Kochbuch, Unterversicherung → Versicherungen).
+- Wert von Weggeworfenem: letzter eingetragener Preis × Menge ÷ Preismenge, ganzzahlig auf Cent abgerundet (`Pantry.wasted`); Produkte ohne Preis werden gezählt, aber nicht bewertet. Rückblick immer für den letzten vollen Monat.
+- Unterversicherung vergleicht Kaufpreise (Inventar) mit der Versicherungssumme aktiver Hausratpolicen; ausdrücklich als Untergrenze gekennzeichnet, weil der Neuwert meist höher ist. Ab 90 % Info, darüber Warnung.
+- Smart-Home-Regeln lesen nur den zuletzt gemeldeten Zustand und schalten nichts (keine Automatik aus Hinweisen).
+- Wochenrückblick (`src/core/weeklyReview.ts`) bekommt nur schmale Lese-Schnittstellen der aktiven Module, rechnet zur Laufzeit und speichert nichts; Zeitraum sind die letzten 7 Tage einschließlich heute, Vergleich mit den 7 Tagen davor.
+
 ### Abnahme Phase 8 und Freigabe Phase 9 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 8 (bis Version 0.39.0) abgenommen und Phase 9 (Intelligenter Assistent) freigegeben. Die echte Home-Assistant-Verbindung (F-HW-1 bis F-HW-3), E-10 und die CSP-Öffnung bleiben offen bis zur Hardware. Eine KI-Schnittstelle (externer Dienst, private Daten) wird nur nach eigener Freigabe gebaut.
 

@@ -26,6 +26,8 @@ export function readingReminder(moduleId: string, days = 31): NoticeRule {
         title: `${m.label}: Zählerstand ablesen`,
         explanation: `Letzte Ablesung am ${m.last!.date.split('-').reverse().join('.')}. Monatliche Ablesungen machen Verbrauch und Prognose genauer. Regel: Hinweis nach ${days} Tagen ohne Ablesung.`,
         sourceId: m.id,
+        facts: [{ label: 'Letzte Ablesung', value: m.last!.date.split('-').reverse().join('.') }],
+        nextStep: 'Zählerstand ablesen und eintragen.',
       }));
     },
   };
@@ -51,6 +53,8 @@ export function costRules(moduleId: string): NoticeRule[] {
               title: `${meter.label}: Verbrauch im ${MONTH_NAMES[+a.month.slice(5, 7) - 1]} deutlich höher`,
               explanation: `${a.quantity.replace('.', ',')} ${meter.unit} statt ${a.compare.replace('.', ',')} ${meter.unit} (${a.against === 'vorjahr' ? 'Vorjahresmonat' : 'Schnitt der Monate davor'}), +${a.percent} %. Werte zwischen Ablesungen sind verteilt, also geschätzt. Neues Gerät, Besuch oder ein Defekt?`,
               sourceId: meter.id,
+              facts: [{ label: MONTH_NAMES[+a.month.slice(5, 7) - 1]!, value: `${a.quantity.replace('.', ',')} ${meter.unit}` }, { label: a.against === 'vorjahr' ? 'Vorjahresmonat' : 'Schnitt davor', value: `${a.compare.replace('.', ',')} ${meter.unit}` }, { label: 'Mehr', value: `+${a.percent} %` }],
+              nextStep: 'Zählerstand neu ablesen und prüfen, ob ein Gerät dauerhaft läuft.',
             });
           }
         }
@@ -72,6 +76,8 @@ export function costRules(moduleId: string): NoticeRule[] {
             title: `${meter.label}: voraussichtlich ${formatMoney(f.balance)} Nachzahlung`,
             explanation: `Prognose für ${f.from.split('-').reverse().join('.')} bis ${f.to.split('-').reverse().join('.')}: ${formatMoney(f.projectedCost)} Kosten bei ${formatMoney(f.advances!)} Abschlägen. ${f.basis} Ein höherer Abschlag oder ein Tarifvergleich kann helfen.`,
             sourceId: meter.id,
+            facts: [{ label: 'Prognose Kosten', value: formatMoney(f.projectedCost) }, { label: 'Abschläge', value: formatMoney(f.advances!) }, { label: 'Differenz', value: formatMoney(f.balance) }],
+            nextStep: 'Abschlag beim Versorger anpassen oder Tarife vergleichen.',
           });
         }
         return out;

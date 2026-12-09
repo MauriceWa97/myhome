@@ -4,7 +4,8 @@ import { localDate } from '../core';
 import { Ledger } from '../finance/ledger';
 import { Contracts } from '../contracts/contracts';
 import { Insurance, POLICY_KIND_LABEL } from './insurance';
-import { formatMoney } from '../../core/money';
+import { formatMoney, money } from '../../core/money';
+import { Inventory } from '../inventory/inventory';
 
 /** Hinweisregeln Versicherungen. Schreiben nichts. */
 const reader = (db: Parameters<NoticeRule['evaluate']>[0]['db']) => {
@@ -75,6 +76,36 @@ export const INSURANCE_NOTICE_RULES: NoticeRule[] = [
         facts: l.map((p) => ({ label: p.contract.name, value: `${formatMoney(p.yearly)} pro Jahr` })),
         nextStep: 'Leistungen vergleichen und die überflüssige Versicherung zum nächsten Termin kündigen.',
       }));
+    },
+  },
+  {
+    id: 'home.unterversichert',
+    description: 'Vergleicht den Wert des Wohnungsinventars mit der Versicherungssumme der Hausratversicherung (mögliche Unterversicherung).',
+    needs: ['home.inventory'],
+    params: [{ key: 'prozent', label: 'Ab Anteil der Versicherungssumme', default: 90, min: 50, max: 150, unit: '%' }],
+    async evaluate({ db, now, params }) {
+      const today = localDate(now);
+      const hausrat = (await reader(db).policies(today)).filter((p) => p.kind === 'hausrat' && p.contract.status === 'aktiv' && p.insuredSum && p.insuredSum.minor > 0n);
+      if (!hausrat.length) return [];
+      const inv = await new Inventory(db, null as unknown as EntityStore, null).summary();
+      const sum = hausrat.reduce((s, p) => s + p.insuredSum!.minor, 0n);
+      const pct = params?.prozent ?? 90;
+      if (inv.total.minor * 100n < sum * BigInt(pct)) return [];
+      const share = Number((inv.total.minor * 100n) / sum);
+      return [{
+        dedupeKey: `${hausrat.map((p) => p.id).sort().join(',')}:${sum}`,
+        severity: inv.total.minor > sum ? 'warnung' as const : 'info' as const,
+        title: inv.total.minor > sum ? 'Hausrat womöglich unterversichert' : `Inventar erreicht ${share} % der Hausrat-Summe`,
+        explanation: `Die Kaufpreise im Inventar ergeben ${formatMoney(inv.total)}, die Hausratversicherung deckt ${formatMoney(money(sum))}. Ersetzt wird in der Regel der Wiederbeschaffungspreis (Neuwert), der oft höher ist als der Kaufpreis${inv.unpriced ? `; ${inv.unpriced} Gegenstände ohne Preis fehlen noch` : ''}. Ist die Versicherungssumme zu niedrig, kann der Versicherer die Entschädigung anteilig kürzen (§ 75 VVG), außer es ist ein Unterversicherungsverzicht vereinbart. Orientierung, keine Beratung.`,
+        sourceId: hausrat[0]!.id,
+        facts: [
+          { label: 'Inventar (Kaufpreise)', value: formatMoney(inv.total) },
+          { label: 'Versicherungssumme', value: formatMoney(money(sum)) },
+          { label: 'Anteil', value: `${share} %` },
+          ...(inv.unpriced ? [{ label: 'Ohne Preis', value: `${inv.unpriced} Gegenstände` }] : []),
+        ],
+        nextStep: 'Versicherungssumme prüfen und bei Bedarf anheben oder einen Unterversicherungsverzicht vereinbaren.',
+      }];
     },
   },
 ];

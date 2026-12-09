@@ -27,6 +27,8 @@ import { MOVEIN_MIGRATIONS } from './movein/schema';
 import { EMERGENCY_MIGRATIONS } from './emergency/schema';
 import { PANTRY_MIGRATIONS } from './pantry/schema';
 import { PANTRY_NOTICE_RULES } from './pantry/notices';
+import { RECIPE_NOTICE_RULES } from './recipes/notices';
+import { DEVICE_NOTICE_RULES } from './devices/notices';
 import { SHOPPING_MIGRATIONS } from './shopping/schema';
 import { RECIPE_MIGRATIONS } from './recipes/schema';
 import { CLEANING_MIGRATIONS } from './cleaning/schema';
@@ -186,6 +188,7 @@ const DEFS: Def[] = [
       rec_plan: { module: 'household.recipes', label: 'Essensplan', titleField: 'title', bodyFields: ['note'] },
     },
     tiles: [tile('household.recipes.heute', 'Essen', 'klein')],
+    noticeRules: RECIPE_NOTICE_RULES,
   }],
   [19, 'org.waste', 'Abfallkalender', 'organisation', 4, 'Abfuhrtermine und Erinnerungen.', {
     migrations: WASTE_MIGRATIONS,
@@ -220,6 +223,7 @@ const DEFS: Def[] = [
       sh_event: { module: 'smarthome.devices', label: 'Geräteprotokoll', titleField: 'command', bodyFields: ['message'] },
     },
     tiles: [tile('smarthome.devices.status', 'Smart Home', 'klein')],
+    noticeRules: DEVICE_NOTICE_RULES,
   }],
   [24, 'smarthome.automations', 'Automatisierungen', 'zuhause', 8, 'Wenn-Dann-Regeln, Szenen, Historie.', {
     requires: ['smarthome.devices'],

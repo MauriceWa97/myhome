@@ -17,6 +17,12 @@ export const CLIMATE_NOTICE_RULES: NoticeRule[] = [
           title: a.mould === 'hoch' ? `${r.roomName}: Schimmelrisiko hoch` : `${r.roomName}: Luftfeuchte ${r.latest!.humidity} %`,
           explanation: `${a.mouldReason ?? ''} ${a.ventilateReason}${a.minutes ? ` Empfehlung: ${a.minutes} Minuten Stoßlüften.` : ''}`.trim(),
           sourceId: r.latest!.id,
+          facts: [
+            { label: 'Luftfeuchte', value: `${r.latest!.humidity} %` },
+            ...(r.latest!.temperature != null ? [{ label: 'Temperatur', value: `${String(r.latest!.temperature).replace('.', ',')} °C` }] : []),
+            { label: 'Gemessen', value: new Date(r.latest!.measured_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) },
+          ],
+          nextStep: a.minutes ? `Jetzt ${a.minutes} Minuten stoßlüften und danach erneut messen.` : 'Stoßlüften und danach erneut messen.',
         };
       });
     },
