@@ -68,6 +68,9 @@ Modul 08 speichert nur eigene Termine (`cal_event`). Fristen (Kern-`deadline`), 
 ### ADR-019 Abfallkalender: Rhythmus, Ausnahmen und Import als Datei – UMGESETZT in 0.20.0
 Abfallarten mit festem Wochenrhythmus; Feiertagsverschiebungen als Ausfall plus Einzeltermin, damit der Rhythmus erhalten bleibt. Der Kalender der Kommune wird als .ics-Datei ausgewählt und nur lokal gelesen (kein Abruf von URLs, kein Abo-Link). Erneuter Import ersetzt künftige importierte Termine; Vergangenes bleibt. Fällt ein importierter Termin auf einen Rhythmus-Tag derselben Art, erscheint er einmal. Erinnerung als Hinweis am Vortag und in der Kalenderdatei am Vorabend 19 Uhr. Die Abfuhr erscheint im Kalender (Modul 08) über die Modul-API.
 
+### Abnahme Phase 4 und Freigabe Phase 5 (09.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 4 (bis Version 0.20.0) abgenommen und Phase 5 (Wohnungsverwaltung) freigegeben. Damit gilt E-14 wie empfohlen: Erinnerungen weiter über die Kalenderdatei, Neubewertung nach Praxiserfahrung.
+
 ### Abnahme Phase 3 und Freigabe Phase 4 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 3 (bis Version 0.15.0) abgenommen und Phase 4 (Persönliche Organisation) freigegeben. Praxisprüfungen auf dem iPhone (Kamera, PDF-Vorschau, Kalender-Import, Tempo der Texterkennung) bleiben als Rückmeldung erwünscht.
 
@@ -91,4 +94,4 @@ Abfallarten mit festem Wochenrhythmus; Feiertagsverschiebungen als Ausfall plus 
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
 | E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |
 | ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |
-| E-14 | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | PWA + Kalenderdatei beibehalten, später neu bewerten (`docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md`) | vor Phase 5 |
+| ~~E-14~~ | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | **entschieden 09.12.2026: PWA + Kalenderdatei beibehalten**, Neubewertung nach Praxis | erledigt |

@@ -8,8 +8,9 @@ Letzte Aktualisierung: 09.12.2026
 | 1 Grundgerüst und Sicherheit | **abgenommen am 08.12.2026** |
 | 2 Haushaltsbuch und Finanzplanung | **abgenommen am 09.12.2026** |
 | 3 Verträge, Versicherungen, Dokumente | **abgenommen am 09.12.2026** |
-| 4 Persönliche Organisation | **fertig, Abnahme ausstehend** (freigegeben 09.12.2026) |
-| 5–10 | nicht begonnen |
+| 4 Persönliche Organisation | **abgenommen am 09.12.2026** |
+| 5 Wohnungsverwaltung | **in Arbeit** (freigegeben 09.12.2026) |
+| 6–10 | nicht begonnen |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -49,6 +50,17 @@ Letzte Aktualisierung: 09.12.2026
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
 | 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
+
+## Phase 5 (Stand 09.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 5.1 | Inventar: Räume, Gegenstände mit Kaufdatum/-preis, Beleg, Fotos; Übernahme aus Bestellungen/Wunschliste | in Arbeit |
+| 5.2 | Garantie & Gewährleistung getrennt (Fristen mit Herleitung), Bedienungsanleitungen | offen |
+| 5.3 | Wartung & Reparaturen: Intervalle, Historie, Kosten (Aufgaben/Haushaltsbuch über APIs) | offen |
+| 5.4 | Mietwohnung: Mietvertrag, Nebenkosten, Mängel mit Fristen, Schriftverkehr | offen |
+| 5.5 | Einzugsplanung (Checklisten, Übergabeprotokoll, Zählerstände, Schäden, Fotos) und Notfallzentrale (offline) | offen |
+
+Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 
 ## Phase 4 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
