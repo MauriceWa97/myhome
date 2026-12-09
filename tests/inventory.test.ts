@@ -28,7 +28,7 @@ describe('Kernschema Version 2 (Inventar)', () => {
     const store = new EntityStore(db, 'produktiv');
     const id = await store.create('item', { name: 'Altes Regal', price_minor: 4999, purchase_date: '2025-03-01' });
     await migrate(db, sets);
-    expect((await schemaVersions(db)).core).toBe(2);
+    expect((await schemaVersions(db)).core).toBe(3);
     const [row] = await db.query<{ name: string; price_minor: number; quantity: number; seller: string | null; notes: string | null }>('SELECT * FROM item WHERE id = ?', [id]);
     expect(row).toMatchObject({ name: 'Altes Regal', price_minor: 4999, quantity: 1, seller: null, notes: null });
   });

@@ -1770,3 +1770,55 @@ test('Wäsche: Programm mit Waschmittel aus dem Vorrat, Waschgang bis weggeräum
   await expect(page.getByText('1 Waschgang', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Strom: Zähler anlegen, Stände erfassen, Sprung bestätigen, Monatsverbrauch', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const iso = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  await page.goto('/');
+  await setup(page, 'Strom Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /^Strom & Energie/ }).click();
+  await page.getByRole('button', { name: 'Zähler anlegen' }).click();
+  await page.getByLabel('Zählernummer').fill('1EBZ0100');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Noch kein Zählerstand')).toBeVisible();
+
+  for (const [d, v] of [[-90, '700'], [-60, '1000'], [-30, '1300,5']] as const) {
+    await page.getByRole('button', { name: 'Strom: Zählerstand erfassen' }).click();
+    const s = page.getByRole('dialog');
+    await s.getByLabel('Zählerstand (kWh)').fill(v);
+    await s.getByLabel('Datum').fill(iso(d));
+    await s.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByText('Zählerstand gespeichert')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await expect(page.getByText('1300,5 kWh')).toBeVisible();
+
+  // Tippfehler: Sprung wird gemeldet, Bestätigung nötig
+  await page.getByRole('button', { name: 'Strom: Zählerstand erfassen' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Zählerstand (kWh)').fill('9000');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet.getByText(/mehr als dreimal so hoch/)).toBeVisible();
+  await sheet.getByLabel('Zählerstand (kWh)').fill('1610');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('1610 kWh')).toBeVisible();
+
+  // Kleinerer Stand ist ein Fehler
+  await page.getByRole('button', { name: 'Strom: Zählerstand erfassen' }).click();
+  await sheet.getByLabel('Zählerstand (kWh)').fill('1500');
+  await sheet.getByLabel('Datum').fill(iso(1));
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('nicht kleiner');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByText('1610 kWh').click();
+  const d = page.getByRole('dialog');
+  await expect(d.getByText('Verbrauch je Monat')).toBeVisible();
+  await expect(d.getByText('manuell abgelesen').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'e2e-out/51-strom.png', fullPage: true });
+  expect(errors).toEqual([]);
+});

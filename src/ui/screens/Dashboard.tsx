@@ -1,4 +1,6 @@
 import { runState } from './laundry/LaundryScreen';
+import { ENERGY_KINDS } from '../../modules/energy/notices';
+import { fmtUse } from './energy/EnergyScreen';
 import { MEAL_LABEL } from '../../modules/recipes/recipes';
 import { formatMoney, money, sum } from '../../core/money';
 import { openTaskNext } from './Tasks';
@@ -117,6 +119,10 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <CleaningTile title={title} />;
     case 'household.laundry.laeuft':
       return <LaundryTile title={title} />;
+    case 'energy.power.verbrauch':
+      return <MeterTile title={title} moduleId="energy.power" />;
+    case 'energy.water.verbrauch':
+      return <MeterTile title={title} moduleId="energy.water" />;
     case 'household.recipes.heute':
       return <MealTile title={title} />;
     case 'household.shopping.liste':
@@ -253,6 +259,20 @@ function LaundryTile({ title }: { title: string }) {
       {open.data && !first && <div className="muted small">Keine Wäsche in Arbeit.</div>}
       {first && <div className="small" data-testid="waesche-kachel">{first.title}: {runState(first)}</div>}
       {open.data && open.data.length > 1 && <div className="small muted">und {open.data.length - 1} weitere</div>}
+    </button>
+  );
+}
+
+function MeterTile({ title, moduleId }: { title: string; moduleId: string }) {
+  const { app, tick, push } = useApp();
+  const list = useAsync(() => app.meters.meters({ kinds: ENERGY_KINDS[moduleId] }), [tick, moduleId]);
+  const m = (list.data ?? []).find((x) => x.last);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: moduleId })}>
+      <h3><Icon name="zuhause" size={14} /> {title}</h3>
+      {list.data && !m && <div className="muted small">Noch kein Zählerstand.</div>}
+      {m && m.perDay && <div className="num" data-testid={`${moduleId}-kachel`}>{fmtUse(m.perDay, m.unit)} {m.unit}</div>}
+      {m && <div className="small muted">{m.perDay ? 'Ø am Tag · ' : ''}abgelesen {fmtDate(m.last!.date)}</div>}
     </button>
   );
 }

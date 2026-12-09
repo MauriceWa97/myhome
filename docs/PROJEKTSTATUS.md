@@ -56,7 +56,7 @@ Letzte Aktualisierung: 09.12.2026
 ## Phase 7 (Stand 09.12.2026)
 | AP | Inhalt | Stand |
 |---|---|---|
-| 7.1 | Zähler und Zählerstände (Strom, Wasser, Gas/Wärme) als Kern-Dienst: Herkunft je Wert, Zählerwechsel, Plausibilität, Verbrauch je Tag/Monat | in Arbeit |
+| 7.1 | Zähler und Zählerstände (Strom, Wasser, Gas/Wärme) als Kern-Dienst: Herkunft je Wert, Zählerwechsel, Plausibilität, Verbrauch je Tag/Monat | **fertig (0.32.0)** |
 | 7.2 | Tarife, Kosten, Abschlag, Jahresprognose (als Prognose gekennzeichnet), Auffälligkeiten | offen |
 | 7.3 | Heizung & Raumklima: Temperatur/Feuchte je Raum, Lüftungsempfehlung und Schimmelrisiko, Heizpläne (ohne Gerätesteuerung) | offen |
 | 7.4 | Simulator im Simulationsraum: Szenarien mit festem Seed, Fehlerfälle, Zeitraffer; Prüfung, dass der Produktivraum nie Simulationsdaten enthält | offen |
@@ -92,6 +92,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.32.0: 244 Einheits-/Integrationstests (zusätzlich Kernschema v3 mit Migrationstest, Zähler: Verbrauch verteilt und Monatswerte, Ø je Tag, Plausibilität (Rückgang, doppelt, Einbauzeit, Sprung, Zukunft, Stillstand), Zählerwechsel mit durchgehendem Verbrauch, Herkunft „simuliert“ nur im Simulationsraum, Hinweis „ablesen“) und 33 End-to-End-Abläufe (zusätzlich Strom).
 - Ab 0.31.0: 238 Einheits-/Integrationstests (zusätzlich Wäsche: Programm mit Waschmittel und Weichspüler, Abbuchung beim Start mit Fehlmenge, Reichweite in Waschgängen, Status läuft → trocknet → erledigt, ohne Abbuchen, Auswertung, Standardprogramme, ohne Vorräte-Modul) und 32 End-to-End-Abläufe (zusätzlich Wäsche).
 - Ab 0.30.0: 234 Einheits-/Integrationstests (zusätzlich Reinigung: Routine mit Kern-Aufgabe, Erledigen und nächster Termin, Übernahme aus „Aufgaben“, fester Rhythmus, Pausieren/Fortsetzen, Vorschläge je Raum, Putzmittel aus den Vorräten) und 31 End-to-End-Abläufe (zusätzlich Putzen).
 - Ab 0.29.0: 231 Einheits-/Integrationstests (zusätzlich Kochbuch: Mengen skalieren, Verknüpfung nur bei gleicher Einheit, Vorratsabgleich, Kosten pro Portion mit fehlenden Preisen, Kochen bucht Vorrat ab, Wochenbedarf mit einmaligem Vorratsabzug, Resteverwertung) und 30 End-to-End-Abläufe (zusätzlich Kochbuch).

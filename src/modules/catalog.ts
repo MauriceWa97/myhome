@@ -31,6 +31,7 @@ import { SHOPPING_MIGRATIONS } from './shopping/schema';
 import { RECIPE_MIGRATIONS } from './recipes/schema';
 import { CLEANING_MIGRATIONS } from './cleaning/schema';
 import { LAUNDRY_MIGRATIONS } from './laundry/schema';
+import { readingReminder } from './energy/notices';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -191,9 +192,17 @@ const DEFS: Def[] = [
     tiles: [tile('org.waste.naechste', 'Abfuhr', 'klein')],
     noticeRules: WASTE_NOTICE_RULES,
   }],
-  [20, 'energy.power', 'Strom & Energie', 'zuhause', 7, 'Zählerstände, Tarife, Kosten, Prognosen.'],
-  [21, 'energy.climate', 'Heizung & Raumklima', 'zuhause', 7, 'Temperatur, Feuchte, Heizpläne.'],
-  [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.'],
+  [20, 'energy.power', 'Strom & Energie', 'zuhause', 7, 'Zählerstände, Tarife, Kosten, Prognosen.', {
+    tiles: [tile('energy.power.verbrauch', 'Strom', 'klein')],
+    noticeRules: [readingReminder('energy.power')],
+  }],
+  [21, 'energy.climate', 'Heizung & Raumklima', 'zuhause', 7, 'Temperatur, Feuchte, Heizpläne.', {
+    noticeRules: [readingReminder('energy.climate')],
+  }],
+  [22, 'energy.water', 'Wasser', 'zuhause', 7, 'Zählerstände, Verbrauch, Kosten.', {
+    tiles: [tile('energy.water.verbrauch', 'Wasser', 'klein')],
+    noticeRules: [readingReminder('energy.water')],
+  }],
   [23, 'smarthome.devices', 'Smart Home', 'zuhause', 8, 'Geräte über Home Assistant und Simulator.'],
   [24, 'smarthome.automations', 'Automatisierungen', 'zuhause', 8, 'Wenn-Dann-Regeln, Szenen, Historie.', { requires: ['smarthome.devices'] }],
   [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.', {

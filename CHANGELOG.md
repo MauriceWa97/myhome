@@ -2,6 +2,16 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.32.0] – 2026-12-09 · Phase 7, Arbeitspaket 7.1
+
+### Hinzugefügt
+- Zähler und Zählerstände (Bereich Zuhause): „Strom & Energie“ (Strom), „Wasser“ (Kalt-/Warmwasser) und „Heizung & Raumklima“ (Gas mit Umrechnung m³ → kWh, Wärme, Heizkostenverteiler).
+- Jeder Zählerstand trägt seine Herkunft (manuell, Gerät, simuliert – Letzteres nur im Simulationsraum). Prüfung beim Erfassen: kleiner als vorher, doppelter Tag, außerhalb der Einbauzeit (Fehler); Sprung über das Dreifache, Datum in der Zukunft, Stillstand (Warnung mit „Trotzdem speichern“).
+- Verbrauch je Monat (zwischen Ablesungen gleichmäßig verteilt und so gekennzeichnet), Ø je Tag, Zählerwechsel mit durchgehendem Verbrauch, Korrigieren und Löschen von Ständen; Hinweis „Zählerstand ablesen“ nach 31 Tagen; Kacheln „Strom“ und „Wasser“.
+
+### Geändert
+- Kern-Migration v3: Tabellen `meter`, `meter_reading`, `tariff` (Tarife folgen in 7.2).
+
 ## [0.31.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.5
 
 ### Hinzugefügt

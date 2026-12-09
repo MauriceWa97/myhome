@@ -29,6 +29,9 @@ export const coreModule: ModuleManifest = {
     deadline: { module: 'core', label: 'Frist', titleField: 'kind', bodyFields: ['basis'] },
     tag: { module: 'core', label: 'Schlagwort', titleField: 'name' },
     rule: { module: 'core', label: 'Regel', titleField: 'kind' },
+    meter: { module: 'core', label: 'Zähler', titleField: 'label', bodyFields: ['meter_no', 'notes'] },
+    meter_reading: { module: 'core', label: 'Zählerstand', titleField: 'value', bodyFields: ['note'] },
+    tariff: { module: 'core', label: 'Tarif', titleField: 'provider', bodyFields: ['notes'] },
   },
   noticeRules: [
     {

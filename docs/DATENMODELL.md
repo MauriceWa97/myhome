@@ -98,6 +98,7 @@ Migration `finance.planning` v3 (0.10.0): `plan_installment` (Rate, Anzahl, abwe
 ### Energie und Smart Home (20–24)
 - `meter` (Strom/Wasser/Gas/Wärme, residence_id, meter_no), `meter_reading` (Datum, Wert, **source: manuell | gerät | simuliert**)
 - `tariff` (Arbeitspreis, Grundpreis, gültig ab/bis)
+- **Umgesetzt (0.32.0, Kern-Migration v3):** `meter` (residence_id, room_id, kind `strom|wasser_kalt|wasser_warm|gas|waerme|heizkosten`, label, meter_no, unit, installed_on, removed_on, predecessor_id → Vorgänger bei Zählerwechsel, conversion = kWh je m³ bei Gas, notes), `meter_reading` (meter_id, date, value als Dezimaltext, source `manuell|gerät|simuliert`, reading_kind `ablesung|einbau|ausbau|abrechnung`, note), `tariff` (kind, residence_id, provider, valid_from/valid_to, unit_price als Dezimaltext €/Einheit, base_minor_year, advance_minor je Monat, contract_id, notes; genutzt ab 7.2). Verbräuche werden nicht gespeichert.
 - `device` (residence_id, room_id, item_id?, adapter, external_id, capabilities JSON, is_simulated)
 - `sensor_sample` (device_id, metric, value, at, **source**) – verdichtet (Stundenmittel) nach 30 Tagen
 - `scene`, `automation` (Trigger, Bedingungen, Aktionen, Sicherheitsklasse), `automation_run` (Ausführungshistorie, Ergebnis, Fehler)

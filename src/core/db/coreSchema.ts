@@ -107,5 +107,42 @@ ALTER TABLE item ADD COLUMN notes TEXT;
 CREATE INDEX item_room ON item(room_id);
 `,
     },
+    {
+      version: 3,
+      name: 'Energie: Zähler, Zählerstände mit Herkunft, Tarife',
+      sql: `
+CREATE TABLE meter (${STD},
+  residence_id TEXT REFERENCES residence(id),
+  room_id TEXT REFERENCES room(id),
+  kind TEXT NOT NULL CHECK (kind IN ('strom', 'wasser_kalt', 'wasser_warm', 'gas', 'waerme', 'heizkosten')),
+  label TEXT NOT NULL,
+  meter_no TEXT,
+  unit TEXT NOT NULL,
+  installed_on TEXT,
+  removed_on TEXT,
+  predecessor_id TEXT REFERENCES meter(id),
+  conversion TEXT,
+  notes TEXT);
+CREATE TABLE meter_reading (${STD},
+  meter_id TEXT NOT NULL REFERENCES meter(id),
+  date TEXT NOT NULL,
+  value TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('manuell', 'gerät', 'simuliert')),
+  reading_kind TEXT NOT NULL DEFAULT 'ablesung' CHECK (reading_kind IN ('ablesung', 'einbau', 'ausbau', 'abrechnung')),
+  note TEXT);
+CREATE INDEX meter_reading_meter ON meter_reading(meter_id, date);
+CREATE TABLE tariff (${STD},
+  kind TEXT NOT NULL CHECK (kind IN ('strom', 'wasser_kalt', 'wasser_warm', 'gas', 'waerme', 'heizkosten')),
+  residence_id TEXT REFERENCES residence(id),
+  provider TEXT,
+  valid_from TEXT NOT NULL,
+  valid_to TEXT,
+  unit_price TEXT NOT NULL,
+  base_minor_year INTEGER NOT NULL DEFAULT 0,
+  advance_minor INTEGER,
+  contract_id TEXT,
+  notes TEXT);
+`,
+    },
   ],
 };
