@@ -13,7 +13,7 @@ Letzte Aktualisierung: 09.12.2026
 | 6 Haushaltsmanagement | **abgenommen am 09.12.2026** |
 | 7 Energie und Raumklima | **abgenommen am 09.12.2026** |
 | 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
-| 9 Intelligenter Assistent | **in Arbeit** (freigegeben 09.12.2026) |
+| 9 Intelligenter Assistent | **fertig, Abnahme ausstehend** (0.42.0; E-16 offen) |
 | 10 | nicht begonnen |
 
 ## Entscheidungen
@@ -69,7 +69,7 @@ Letzte Aktualisierung: 09.12.2026
 | 9.1 | Assistent-Grundlage: jede Empfehlung mit „Warum?“ (Datenpunkte, Schwelle, Quelle, nächster Schritt), Hinweis-Zentrale mit Später/Ausblenden, Regeln einzeln abschaltbar, Schwellen einstellbar | fertig in 0.40.0 (Kernmigration v4, `src/core/assistant.ts`, ADR-039) |
 | 9.2 | Finanzregeln: Budget-Prognose, auffällige Ausgaben, Einsparpotenziale (Verträge, Abos, Versicherungen) | fertig in 0.41.0 (6 neue Regeln, `src/modules/finance/insights.ts`, ADR-040) |
 | 9.3 | Haushalt, Wohnung, Energie und modulübergreifende Regeln (Wartung, Lebensmittel, Raumklima, Verbrauch), Wochenrückblick | fertig in 0.42.0 (5 neue Regeln, Datenpunkte für 8 bestehende, `src/core/weeklyReview.ts`, ADR-041) |
-| 9.4 | Optionale KI-Schnittstelle: Entscheidungsvorlage (eigener API-Schlüssel, Zustimmung je Kategorie, Vorschau vor dem Senden); Umsetzung nur nach eigener Freigabe | offen |
+| 9.4 | Optionale KI-Schnittstelle: Entscheidungsvorlage (eigener API-Schlüssel, Zustimmung je Kategorie, Vorschau vor dem Senden); Umsetzung nur nach eigener Freigabe | Vorlage fertig: `docs/ENTSCHEIDUNGSVORLAGE-KI.md` (E-16, Empfehlung: vorerst keine KI); nichts gebaut |
 
 ## Phase 7 (Stand 09.12.2026)
 | AP | Inhalt | Stand |

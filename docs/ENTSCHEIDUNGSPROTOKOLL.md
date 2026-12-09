@@ -206,3 +206,4 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 | ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |
 | ~~E-14~~ | Erinnerungen: PWA + Kalenderdatei, eigener Push-Dienst oder native App? | **entschieden 09.12.2026: PWA + Kalenderdatei beibehalten**, Neubewertung nach Praxis | erledigt |
 | ~~E-15~~ | Barcodes per Kamera, Produktdaten aus Open Food Facts? | **entschieden 09.12.2026: Scanner mit zxing-wasm (MIT) selbst gehostet, ohne Produktdatenabfrage** (ADR-026) | erledigt |
+| E-16 | Optionale KI-Schnittstelle im Assistenten (keine KI, eigener API-Schlüssel, lokales Modell) | keine KI vorerst (`docs/ENTSCHEIDUNGSVORLAGE-KI.md`) | Phase 9 |
