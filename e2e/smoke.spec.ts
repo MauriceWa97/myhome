@@ -2050,3 +2050,43 @@ test('Automatisierungen: Szene mit Bestätigung, Regel mit Konflikt-Warnung und 
   await expect(page.getByText(/Trockenlauf · von Hand/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Assistent: Warum? mit Datenpunkten, Später, Regel abschalten, Schwelle ändern', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Assistent Test Passphrase');
+  await page.getByRole('button', { name: 'Noch kein Backup erstellt' }).click();
+  await expect(page.getByText('Letztes Backup')).toBeVisible();
+  await expect(page.getByText('noch keins')).toBeVisible();
+  await expect(page.getByText(/Nächster Schritt:/)).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+  await expect(page.getByRole('heading', { name: /Backup/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await page.getByRole('button', { name: 'Noch kein Backup erstellt' }).click();
+  await page.getByTestId('hinweis').filter({ hasText: 'Noch kein Backup erstellt' }).getByRole('button', { name: 'Morgen' }).click();
+  await expect(page.getByRole('button', { name: 'Noch kein Backup erstellt' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Assistent: Hinweise und Regeln|^Alle \d+ Hinweise/ }).click();
+  await page.getByRole('button', { name: 'Früher', exact: true }).click();
+  await expect(page.getByText(/zurückgestellt bis/)).toBeVisible();
+  await page.getByRole('button', { name: 'Wieder anzeigen' }).first().click();
+  await page.getByRole('button', { name: 'Hinweise', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Noch kein Backup erstellt' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Regeln', exact: true }).click();
+  await expect(page.getByText('Warnt, wenn das letzte erfolgreiche Backup älter als die eingestellte Anzahl Tage ist.')).toBeVisible();
+  const field = page.getByLabel('Backup älter als');
+  await field.fill('99');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText(/bitte eine ganze Zahl von 1 bis 60/)).toBeVisible();
+  await field.fill('14');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Schwelle gespeichert')).toBeVisible();
+  await page.getByRole('button', { name: 'Regel core.backup-alt aktiv' }).click();
+  await expect(page.getByRole('button', { name: 'Regel core.backup-alt aktiv' })).toHaveAttribute('aria-pressed', 'false');
+  await page.screenshot({ path: 'e2e-out/56-assistent-regeln.png', fullPage: false });
+  await page.getByRole('button', { name: 'Hinweise', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Noch kein Backup erstellt' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -2,7 +2,21 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
-## [0.39.0] – 2026-12-09 · Phase 8, Arbeitspaket 8.4
+## [0.40.0] – 2026-12-09 · Phase 9, Arbeitspaket 9.1
+
+### Hinzugefügt
+- Assistent (Übersicht → Hinweise → „Assistent: Hinweise und Regeln“): offene Hinweise nach Wichtigkeit, „Warum?“ mit Begründung, Datenpunkten, nächstem Schritt und Sprung ins passende Modul.
+- Hinweise lassen sich auf morgen oder 7 Tage zurückstellen, ausblenden und unter „Früher“ wieder anzeigen.
+- Regelkatalog nach Bereich: jede Regel einzeln an/aus, einstellbare Schwellen (zunächst Backup-Alter, Vorlauf für bald ablaufende Lebensmittel, Vorschau der Liquiditätsprognose).
+- Alle Hinweise entstehen lokal aus festen Regeln; nichts wird an einen Dienst gesendet.
+
+### Geändert
+- Datenbank: Kernmigration v4 (Hinweise mit Datenpunkten, nächstem Schritt, Ziel, Zurückstellen).
+
+### Behoben
+- Einkauf abschließen: Der vorbelegte Betrag konnte in eine bereits begonnene Eingabe springen (z. B. „2,385,87“).
+
+ – 2026-12-09 · Phase 8, Arbeitspaket 8.4
 
 ### Hinzugefügt
 - Gerätewerte werden zu Messwerten: Ein Zähler-Messgerät (neu, z. B. aus Home Assistant ein Energiezähler) trägt einmal pro Tag den Stand in einen gewählten Zähler ein (Wh/L werden umgerechnet). Sensoren und Thermostate mit Raum liefern höchstens alle 30 Minuten einen Raumklima-Wert.

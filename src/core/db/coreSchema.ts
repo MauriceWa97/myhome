@@ -144,5 +144,16 @@ CREATE TABLE tariff (${STD},
   notes TEXT);
 `,
     },
+    {
+      version: 4,
+      name: 'Assistent: Hinweise mit Datenpunkten, nächstem Schritt, Später',
+      sql: `
+ALTER TABLE notice ADD COLUMN facts TEXT;
+ALTER TABLE notice ADD COLUMN next_step TEXT;
+ALTER TABLE notice ADD COLUMN action_module TEXT;
+ALTER TABLE notice ADD COLUMN snoozed_until TEXT;
+CREATE INDEX notice_status ON notice(status);
+`,
+    },
   ],
 };

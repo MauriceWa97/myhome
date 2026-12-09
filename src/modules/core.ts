@@ -36,16 +36,21 @@ export const coreModule: ModuleManifest = {
   noticeRules: [
     {
       id: 'core.backup-alt',
-      description: 'Warnt, wenn das letzte erfolgreiche Backup älter als 7 Tage ist.',
-      async evaluate({ now, facts }) {
+      description: 'Warnt, wenn das letzte erfolgreiche Backup älter als die eingestellte Anzahl Tage ist.',
+      params: [{ key: 'tage', label: 'Backup älter als', default: 7, min: 1, max: 60, unit: 'Tage' }],
+      async evaluate({ now, facts, params }) {
+        const limit = params?.tage ?? 7;
         const last = facts.lastBackupAt as string | null | undefined;
         const age = last ? (now.getTime() - Date.parse(last)) / DAY : Infinity;
-        if (age <= 7) return [];
+        if (age <= limit) return [];
         return [{
           dedupeKey: 'backup',
           severity: age > 30 ? 'kritisch' : 'warnung',
           title: last ? `Letztes Backup vor ${Math.floor(age)} Tagen` : 'Noch kein Backup erstellt',
-          explanation: 'iOS kann die Daten von Web-Apps bei Speicherknappheit löschen. Ein aktuelles, verschlüsseltes Backup schützt vor Datenverlust. Regel: Hinweis, wenn das letzte Backup älter als 7 Tage ist.',
+          explanation: `iOS kann die Daten von Web-Apps bei Speicherknappheit löschen. Ein aktuelles, verschlüsseltes Backup schützt vor Datenverlust. Regel: Hinweis, wenn das letzte Backup älter als ${limit} Tage ist.`,
+          facts: [{ label: 'Letztes Backup', value: last ? new Date(last).toLocaleDateString('de-DE') : 'noch keins' }, { label: 'Schwelle', value: `${limit} Tage` }],
+          nextStep: 'Einstellungen → Backup öffnen und ein verschlüsseltes Backup erstellen.',
+          actionModule: 'settings:backup',
         }];
       },
     },

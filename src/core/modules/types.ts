@@ -27,17 +27,30 @@ export interface NoticeDraft {
   title: string;
   explanation: string; // "Warum?" – nachvollziehbare Begründung
   sourceId?: string;
+  /** Datenpunkte, auf denen der Hinweis beruht (Anzeige unter „Warum?“). */
+  facts?: { label: string; value: string }[];
+  /** Konkreter nächster Schritt. */
+  nextStep?: string;
+  /** Modul, das der Hinweis öffnet (Standard: Modul der Regel). */
+  actionModule?: string;
 }
+
+/** Einstellbare Schwelle einer Regel (ganzzahlig). */
+export interface NoticeParam { key: string; label: string; default: number; min: number; max: number; unit?: string }
 
 export interface NoticeContext {
   db: SqlDatabase;
   now: Date;
   facts: Record<string, unknown>; // z. B. persistentStorage, lastBackupAt
+  /** Schwellen der Regel (Standard oder vom Nutzer eingestellt). */
+  params: Record<string, number>;
 }
 
 export interface NoticeRule {
   id: string;
   description: string;
+  /** Einstellbare Schwellen. */
+  params?: NoticeParam[];
   evaluate(ctx: NoticeContext): Promise<NoticeDraft[]>;
 }
 

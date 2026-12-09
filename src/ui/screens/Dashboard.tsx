@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { useApp } from '../AppContext';
 import { Icon } from '../components/Icon';
 import { TopBar, fmtDate, fmtDateTime, useAsync, localToday } from '../components/common';
-import { openNotices, dismissNotice } from '../../core/notices';
+import { NoticeCard } from './assistant/AssistantScreen';
+import { openNotices } from '../../core/notices';
 import type { TileSize } from '../../core/modules/types';
 import { formatBytes, storageEstimate } from '../../platform/storage';
 import { APP_VERSION } from '../../app/version';
@@ -440,28 +441,17 @@ function OrdersTile({ title }: { title: string }) {
 }
 
 function NoticesTile({ title }: { title: string }) {
-  const { app, tick, refresh } = useApp();
+  const { app, tick, push } = useApp();
   const notices = useAsync(() => openNotices(app.db, new Set(app.registry.enabledIds())), [tick]);
-  const [open, setOpen] = useState<string | null>(null);
   const list = notices.data ?? [];
   return (
     <>
       <h3><Icon name="alert" size={14} /> {title}</h3>
-      {list.length === 0 && <div className="muted">Alles im grünen Bereich.</div>}
-      {list.map((n) => (
-        <div key={n.id} className="notice">
-          <span className={`badge ${n.severity === 'kritisch' ? 'crit' : n.severity === 'warnung' ? 'warn' : ''}`}>{n.severity}</span>
-          <div style={{ flex: 1 }}>
-            <button className="back" style={{ color: 'var(--text)', padding: 0, minHeight: 0, textAlign: 'left' }} onClick={() => setOpen(open === n.id ? null : n.id)}>{n.title}</button>
-            {open === n.id && (
-              <div className="small muted">
-                <b>Warum?</b> {n.explanation}{' '}
-                <button className="back small" style={{ minHeight: 0, padding: 0 }} onClick={async () => { await dismissNotice(app.db, n.id); refresh(); }}>Ausblenden</button>
-              </div>
-            )}
-          </div>
-        </div>
-      ))}
+      {notices.data && list.length === 0 && <div className="muted">Alles im grünen Bereich.</div>}
+      {list.slice(0, 5).map((n) => <NoticeCard key={n.id} n={n} compact />)}
+      <button type="button" className="back small" style={{ minHeight: 0, padding: 0, alignSelf: 'flex-start' }} onClick={() => push({ kind: 'module', id: 'core.assistant' })}>
+        {list.length > 5 ? `Alle ${list.length} Hinweise und Regeln` : 'Assistent: Hinweise und Regeln'}
+      </button>
     </>
   );
 }

@@ -23,10 +23,11 @@ export const PANTRY_NOTICE_RULES: NoticeRule[] = [
   },
   {
     id: 'pantry.bald',
-    description: 'Erinnert an Lebensmittel, deren MHD, Verbrauchsdatum oder Haltbarkeit nach dem Öffnen in den nächsten 2 Tagen endet.',
-    async evaluate({ db, now }) {
+    description: 'Erinnert an Lebensmittel, deren MHD, Verbrauchsdatum oder Haltbarkeit nach dem Öffnen in den nächsten Tagen endet.',
+    params: [{ key: 'tage', label: 'Vorlauf', default: 2, min: 0, max: 14, unit: 'Tage' }],
+    async evaluate({ db, now, params }) {
       const today = localDate(now);
-      const list = (await reader(db).expiring(today, 2)).filter((s) => s.state === 'bald' || (s.state === 'verbrauchen' && s.due !== s.use_by));
+      const list = (await reader(db).expiring(today, params?.tage ?? 2)).filter((s) => s.state === 'bald' || (s.state === 'verbrauchen' && s.due !== s.use_by));
       if (list.length === 0) return [];
       return [{
         dedupeKey: `bald:${today}`, severity: 'info' as const,

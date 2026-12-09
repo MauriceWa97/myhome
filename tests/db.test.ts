@@ -12,7 +12,7 @@ describe('Migrationen', () => {
     expect(first.applied.length).toBeGreaterThan(0);
     const second = await migrate(db, registry.migrationSets());
     expect(second.applied).toEqual([]);
-    expect((await schemaVersions(db)).core).toBe(3);
+    expect((await schemaVersions(db)).core).toBe(4);
   });
   it('ruft vor Migration bestehender Daten die Sicherung auf', async () => {
     const db = await migratedDb();

@@ -145,6 +145,12 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Neue Geräteart `zaehler` (HA: `sensor` mit device_class energy/gas/water und state_class total/total_increasing). Migration `smarthome.devices` v2: `meter_id`, `record_climate`.
 - E-10 als Entscheidungsvorlage vorbereitet; Entscheidung erst mit realer Hardware.
 
+### ADR-039 Assistent auf der bestehenden Hinweis-Engine – UMGESETZT in 0.40.0
+- Kein neues Regelsystem: Der Assistent erweitert die vorhandenen Modul-Hinweisregeln (`NoticeRule`) um Datenpunkte (`facts`), nächsten Schritt, Ziel (`actionModule`, auch `settings:<seite>`) und einstellbare ganzzahlige Schwellen (`params` mit Grenzen).
+- Kernmigration v4: `notice.facts`, `next_step`, `action_module`, `snoozed_until`. Zurückgestellte Hinweise bleiben offen, werden aber bis zum Zeitpunkt nicht angezeigt; eine erneute Auswertung holt sie nicht vorzeitig zurück.
+- Einstellungen (abgeschaltete Regeln, Schwellen) liegen je Datenraum in `setting` unter `assistant.prefs`; ungültige Werte fallen auf den Standard zurück.
+- Bereich einer Regel = Bereich ihres Moduls. Alles läuft lokal; eine KI-Anbindung ist davon getrennt (9.4, eigene Freigabe).
+
 ### Abnahme Phase 8 und Freigabe Phase 9 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 8 (bis Version 0.39.0) abgenommen und Phase 9 (Intelligenter Assistent) freigegeben. Die echte Home-Assistant-Verbindung (F-HW-1 bis F-HW-3), E-10 und die CSP-Öffnung bleiben offen bis zur Hardware. Eine KI-Schnittstelle (externer Dienst, private Daten) wird nur nach eigener Freigabe gebaut.
 

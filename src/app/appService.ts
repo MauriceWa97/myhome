@@ -19,6 +19,7 @@ import { evaluatePrf, registerPasskey } from '../platform/passkey';
 import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices } from '../core/notices';
+import { Assistant } from '../core/assistant';
 import { APP_VERSION } from './version';
 import { Ledger } from '../modules/finance/ledger';
 import { Planning } from '../modules/planning/planning';
@@ -297,6 +298,7 @@ export class AppService {
   /** Nur im Simulationsraum, sonst Fehler. */
   get simulator() { return new Simulator(this.need(), this.store); }
   get devices() { return new Devices(this.need(), this.store, this.events); }
+  get assistant() { return new Assistant(this.settings, this.registry); }
   get automations() { return new Automations(this.need(), this.store, this.devices); }
   /** Erneute Identitätsprüfung für Aktionen der Sicherheitsklasse „hoch“: Face ID, sonst Passphrase. */
   async confirmIdentity(passphrase?: string): Promise<void> {
@@ -474,6 +476,6 @@ export class AppService {
     await evaluateNotices(this.need(), this.registry, {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,
-    });
+    }, new Date(), await this.assistant.prefs());
   }
 }

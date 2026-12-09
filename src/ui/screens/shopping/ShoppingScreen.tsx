@@ -109,7 +109,7 @@ function ListView({ l }: { l: List }) {
         <button type="button" className="chip" onClick={() => setEditList(true)}>Liste bearbeiten</button>
       </div>
       {edit && <ItemSheet it={edit} onClose={() => setEdit(null)} />}
-      {finish && <FinishSheet l={l} onClose={() => setFinish(false)} />}
+      {finish && <FinishSheet l={l} initialTotal={total.data ?? null} onClose={() => setFinish(false)} />}
       {editList && <ListSheet l={l} onClose={() => setEditList(false)} />}
     </>
   );
@@ -145,19 +145,20 @@ function ItemSheet({ it, onClose }: { it: Item; onClose: () => void }) {
   );
 }
 
-function FinishSheet({ l, onClose }: { l: List; onClose: () => void }) {
+function FinishSheet({ l, initialTotal, onClose }: { l: List; initialTotal: Money | null; onClose: () => void }) {
   const { app, tick, refresh, toast } = useApp();
   const ledgerOn = app.registry.isEnabled('finance.ledger');
   const pantryOn = app.registry.isEnabled('household.pantry');
   const accounts = useAsync(() => (ledgerOn ? app.ledger.accounts() : Promise.resolve([])), [tick]);
-  const total = useAsync(() => app.shopping.checkedTotal(l.id), [tick, l.id]);
+  const total = { data: initialTotal };
   const [date, setDate] = useState(localToday());
   const [shop, setShop] = useState(l.shop ?? '');
-  const [sum, setSum] = useState<string | null>(null);
+  // Vorbelegung sofort beim Öffnen, damit sie nicht in eine laufende Eingabe hineinspringt
+  const [sum, setSum] = useState<string>(initialTotal && initialTotal.minor ? moneyInput(initialTotal) : '');
   const [account, setAccount] = useState('');
   const [intoPantry, setIntoPantry] = useState(true);
   const [err, setErr] = useState('');
-  const sumText = sum ?? (total.data && total.data.minor ? moneyInput(total.data) : '');
+  const sumText = sum;
   async function save() {
     try {
       const t = parsePrice(sumText);

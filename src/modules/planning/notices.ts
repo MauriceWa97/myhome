@@ -26,16 +26,20 @@ export const PLANNING_NOTICE_RULES: NoticeRule[] = [
   },
   {
     id: 'finance.liquiditaet',
-    description: 'Warnt, wenn die Prognose das verfügbare Geld in den nächsten 60 Tagen unter 0 sieht.',
-    async evaluate({ db, now }) {
+    description: 'Warnt, wenn die Prognose das verfügbare Geld im eingestellten Zeitraum unter 0 sieht.',
+    params: [{ key: 'tage', label: 'Vorschau', default: 60, min: 14, max: 180, unit: 'Tage' }],
+    async evaluate({ db, now, params }) {
       const today = localDate(now);
-      const l = await reader(db).liquidity(today, 60);
+      const days = params?.tage ?? 60;
+      const l = await reader(db).liquidity(today, days);
       if (l.accounts.length === 0 || l.lowest.balance.minor >= 0n) return [];
       return [{
         dedupeKey: 'unter-null',
         severity: 'warnung' as const,
         title: `Prognose: am ${l.lowest.date.split('-').reverse().join('.')} im Minus`,
-        explanation: `Verfügbar auf ${l.accounts.map((a) => a.name).join(', ')}: heute ${formatMoney(l.start)}, tiefster Stand laut Prognose ${formatMoney(l.lowest.balance)}. Grundlage sind geplante Buchungen und wiederkehrende Termine, keine tatsächlichen Kontostände. Regel: prognostizierter Stand unter 0 € innerhalb von 60 Tagen.`,
+        explanation: `Verfügbar auf ${l.accounts.map((a) => a.name).join(', ')}: heute ${formatMoney(l.start)}, tiefster Stand laut Prognose ${formatMoney(l.lowest.balance)}. Grundlage sind geplante Buchungen und wiederkehrende Termine, keine tatsächlichen Kontostände. Regel: prognostizierter Stand unter 0 € innerhalb von ${days} Tagen.`,
+        facts: [{ label: 'Heute verfügbar', value: formatMoney(l.start) }, { label: 'Tiefster Stand', value: formatMoney(l.lowest.balance) }, { label: 'Am', value: l.lowest.date.split('-').reverse().join('.') }],
+        nextStep: 'Geplante Ausgaben verschieben oder Geld auf das Konto umbuchen.',
       }];
     },
   },

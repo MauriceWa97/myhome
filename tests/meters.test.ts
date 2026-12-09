@@ -21,7 +21,7 @@ describe('Kernschema Version 3 (Zähler)', () => {
     expect((await schemaVersions(db)).core).toBe(2);
     const id = await new EntityStore(db, 'produktiv').create('item', { name: 'Regal' });
     await migrate(db, sets);
-    expect((await schemaVersions(db)).core).toBe(3);
+    expect((await schemaVersions(db)).core).toBe(4);
     expect((await db.query<{ name: string }>('SELECT name FROM item WHERE id = ?', [id]))[0]!.name).toBe('Regal');
     expect(await db.query('SELECT * FROM meter')).toEqual([]);
   });
