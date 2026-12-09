@@ -29,6 +29,7 @@ import { PANTRY_MIGRATIONS } from './pantry/schema';
 import { PANTRY_NOTICE_RULES } from './pantry/notices';
 import { SHOPPING_MIGRATIONS } from './shopping/schema';
 import { RECIPE_MIGRATIONS } from './recipes/schema';
+import { CLEANING_MIGRATIONS } from './cleaning/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
 
@@ -137,7 +138,14 @@ const DEFS: Def[] = [
       man_care: { module: 'home.manuals', label: 'Pflegehinweis', titleField: 'label', bodyFields: ['care'] },
     },
   }],
-  [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.'],
+  [14, 'household.cleaning', 'Reinigung', 'haushalt', 6, 'Reinigungspläne und Routinen.', {
+    migrations: CLEANING_MIGRATIONS,
+    tables: {
+      cln_routine: { module: 'household.cleaning', label: 'Putzroutine', titleField: 'title', bodyFields: ['supplies', 'instructions'] },
+      cln_log: { module: 'household.cleaning', label: 'Geputzt', titleField: 'date', bodyFields: ['note'] },
+    },
+    tiles: [tile('household.cleaning.faellig', 'Putzen', 'klein')],
+  }],
   [15, 'household.laundry', 'Wäsche', 'haushalt', 6, 'Waschprogramme, Vorräte, Waschgänge.'],
   [16, 'household.pantry', 'Vorräte', 'haushalt', 6, 'Kühlschrank, Gefrierschrank, MHD und Verbrauchsdatum.', {
     migrations: PANTRY_MIGRATIONS,

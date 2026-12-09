@@ -1685,3 +1685,43 @@ test('Kochbuch: Rezept mit Vorratsabgleich, Portionen, Kosten, Wochenplan, Koche
   await expect(page.getByText('Noch keine Vorräte erfasst')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Putzen: Vorschlag für das Bad, erledigen, Abhaken in Aufgaben wird übernommen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await setup(page, 'Putzen Test Passphrase');
+  await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
+  await page.getByRole('button', { name: /Wohnungsinventar/ }).click();
+  await page.getByRole('button', { name: 'Wohnung anlegen' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await page.getByLabel('Name des Raums').fill('Bad');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+  await page.getByRole('button', { name: /^Reinigung/ }).click();
+
+  await page.getByRole('button', { name: 'Nach Raum' }).click();
+  await page.getByLabel('Raum', { exact: true }).selectOption({ label: 'Bad' });
+  await page.getByRole('button', { name: '+ Toilette und Waschbecken putzen' }).click();
+  await page.getByRole('button', { name: '+ Staubsaugen' }).click();
+  await expect(page.getByText('jede Woche nach Erledigung · nächstes Mal', { exact: false }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Fällig', exact: true }).click();
+  await page.getByRole('button', { name: 'Toilette und Waschbecken putzen erledigt' }).click();
+  await expect(page.getByText('Erledigt, nächster Termin geplant')).toBeVisible();
+  await expect(page.getByText('Letzte 7 Tage: 15 Minuten geputzt.')).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/49-putzen.png', fullPage: true });
+
+  // in Aufgaben abhaken
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Organisation', exact: true }).click();
+  await page.getByRole('button', { name: /^Aufgaben/ }).click();
+  await page.getByRole('button', { name: '„Staubsaugen (Bad)“ erledigt' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Haushalt', exact: true }).click();
+  await page.getByRole('button', { name: /^Reinigung/ }).click();
+  await expect(page.getByText('Nichts fällig')).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -26,6 +26,7 @@ import { EmergencyScreen } from './screens/emergency/EmergencyScreen';
 import { PantryScreen } from './screens/pantry/PantryScreen';
 import { ShoppingScreen } from './screens/shopping/ShoppingScreen';
 import { RecipesScreen } from './screens/recipes/RecipesScreen';
+import { CleaningScreen } from './screens/cleaning/CleaningScreen';
 import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { SearchSheet } from './screens/Search';
@@ -125,7 +126,7 @@ function Shell({ app, onLock, updater }: { app: AppService; onLock: () => void; 
 
   let content;
   if (top?.kind === 'settings') content = <Settings page={top.page} />;
-  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : top.id === 'home.lease' ? <LeaseScreen /> : top.id === 'home.movein' ? <MoveinScreen /> : top.id === 'home.emergency' ? <EmergencyScreen /> : top.id === 'household.pantry' ? <PantryScreen /> : top.id === 'household.shopping' ? <ShoppingScreen /> : top.id === 'household.recipes' ? <RecipesScreen /> : <ModulePlaceholder id={top.id} />;
+  else if (top?.kind === 'module') content = top.id === 'org.tasks' ? <TasksScreen /> : top.id === 'finance.ledger' ? <LedgerScreen /> : top.id === 'finance.planning' ? <PlanningScreen /> : top.id === 'contracts.contracts' ? <ContractsScreen /> : top.id === 'core.documents' ? <DocumentsScreen /> : top.id === 'contracts.insurance' ? <InsuranceScreen /> : top.id === 'org.orders' ? <OrdersScreen /> : top.id === 'org.wishlist' ? <WishlistScreen /> : top.id === 'org.calendar' ? <CalendarScreen /> : top.id === 'org.waste' ? <WasteScreen /> : top.id === 'home.inventory' ? <InventoryScreen /> : top.id === 'home.warranty' ? <WarrantyScreen /> : top.id === 'home.manuals' ? <ManualsScreen /> : top.id === 'home.maintenance' ? <MaintenanceScreen /> : top.id === 'home.lease' ? <LeaseScreen /> : top.id === 'home.movein' ? <MoveinScreen /> : top.id === 'home.emergency' ? <EmergencyScreen /> : top.id === 'household.pantry' ? <PantryScreen /> : top.id === 'household.shopping' ? <ShoppingScreen /> : top.id === 'household.recipes' ? <RecipesScreen /> : top.id === 'household.cleaning' ? <CleaningScreen /> : <ModulePlaceholder id={top.id} />;
   else content = tab === 'uebersicht' ? <Dashboard /> : <AreaScreen area={tab} />;
 
   return (

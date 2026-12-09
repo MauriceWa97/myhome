@@ -23,7 +23,7 @@ export interface ItemInput { name: string; productId?: string | null; quantity?:
 const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Kategorien in Laufreihenfolge eines typischen Supermarkts. */
-export const AISLE_ORDER = ['Obst & Gemüse', 'Brot & Backwaren', 'Milchprodukte', 'Fleisch & Fisch', 'Tiefkühl', 'Konserven', 'Trockenwaren', 'Gewürze & Öle', 'Süßes & Snacks', 'Getränke', 'Drogerie', 'Sonstiges'];
+export const AISLE_ORDER = ['Obst & Gemüse', 'Brot & Backwaren', 'Milchprodukte', 'Fleisch & Fisch', 'Tiefkühl', 'Konserven', 'Trockenwaren', 'Gewürze & Öle', 'Süßes & Snacks', 'Getränke', 'Drogerie', 'Reinigungsmittel', 'Waschmittel', 'Sonstiges'];
 
 export class Shopping {
   constructor(private readonly db: SqlDatabase, private readonly store: EntityStore, private readonly pantry: Pantry | null, private readonly ledger: Ledger | null) {}

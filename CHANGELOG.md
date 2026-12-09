@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.30.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.4
+
+### Hinzugefügt
+- Reinigung (Bereich Haushalt, „Putzen“): Putzroutinen je Raum oder für die ganze Wohnung mit Rhythmus, Dauer, Putzmitteln und Hinweisen; Vorschläge passend zum Raum (z. B. Bad, Küche, Schlafzimmer).
+- Fällig-Ansicht (heute & überfällig, nächste 7 Tage) mit „Erledigt“; die nächste Fälligkeit ist eine Aufgabe (Kalender, Erinnerung), Abhaken in „Aufgaben“ wird übernommen; Pausieren, Verlauf, Putzzeit der letzten 7 Tage.
+- Putzmittel als Vorräte-Produkte der Kategorie „Reinigungsmittel“ (neu, ebenso „Waschmittel“) mit Mindestbestand für die Einkaufsliste; Kachel „Putzen“.
+
+### Geändert
+- Notfallzentrale: Eintrag und „Anrufen“ sind getrennte Knöpfe (vorher Link innerhalb eines Knopfs, ungünstig für VoiceOver).
+- Datenbank-Migration `household.cleaning` v1.
+
 ## [0.29.0] – 2026-12-09 · Phase 6, Arbeitspaket 6.3
 
 ### Hinzugefügt

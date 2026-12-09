@@ -112,6 +112,8 @@ function TileBody({ id, title }: { id: string; title: string }) {
       return <WasteTile title={title} />;
     case 'home.lease.miete':
       return <RentTile title={title} />;
+    case 'household.cleaning.faellig':
+      return <CleaningTile title={title} />;
     case 'household.recipes.heute':
       return <MealTile title={title} />;
     case 'household.shopping.liste':
@@ -220,6 +222,20 @@ function RentTile({ title }: { title: string }) {
       {c.data === null && <div className="muted small">Kein Mietvertrag eingetragen.</div>}
       {c.data?.rent && <div className="num">{formatMoney(c.data.rent.total)}</div>}
       {c.data?.rent && <div className="small muted">warm pro Monat</div>}
+    </button>
+  );
+}
+
+function CleaningTile({ title }: { title: string }) {
+  const { app, tick, push } = useApp();
+  const list = useAsync(() => app.cleaning.routines(localToday()), [tick]);
+  const due = (list.data ?? []).filter((r) => r.dueIn <= 0);
+  return (
+    <button style={{ all: 'unset', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }} onClick={() => push({ kind: 'module', id: 'household.cleaning' })}>
+      <h3><Icon name="check" size={14} /> {title}</h3>
+      {list.data && due.length === 0 && <div className="muted small">Heute nichts fällig.</div>}
+      {due.length > 0 && <div className="num" data-testid="putzen-kachel">{due.length}</div>}
+      {due.length > 0 && <div className="small muted">{due.slice(0, 2).map((r) => r.title).join(', ')}</div>}
     </button>
   );
 }

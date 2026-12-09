@@ -31,15 +31,19 @@ export function EmergencyScreen() {
       {groups.map((k) => (
         <Section key={k} title={KIND_LABEL[k]}>
           {all.filter((e) => e.kind === k).map((e, i, arr) => (
-            <Row key={e.id} title={e.title}
-              sub={[e.phone, e.detail].filter(Boolean).join(' · ') || (k === 'ort' ? <span className="muted">Ort noch nicht eingetragen</span> : undefined)}
-              right={sorting ? (
-                <span className="row" style={{ gap: 4 }}>
+            // Kein Link/Knopf im Knopf: Eintrag (zum Bearbeiten) und Anruf-/Sortierknöpfe nebeneinander.
+            <div key={e.id} className="row" style={{ gap: 8, alignItems: 'center' }}>
+              <button type="button" style={{ all: 'unset', flex: 1, cursor: sorting ? 'default' : 'pointer' }} disabled={sorting} onClick={() => setEdit(e)} aria-label={`${e.title} bearbeiten`}>
+                <span className="title" style={{ display: 'block' }}>{e.title}</span>
+                <span className="sub small muted" style={{ display: 'block' }}>{[e.phone, e.detail].filter(Boolean).join(' · ') || (k === 'ort' ? 'Ort noch nicht eingetragen' : '')}</span>
+              </button>
+              {sorting ? (
+                <span className="row" style={{ gap: 4, padding: 0 }}>
                   <button type="button" className="iconbtn" disabled={i === 0} aria-label={`${e.title} nach oben`} onClick={async () => { await app.emergency.move(e.id, -1); refresh(); }} style={{ transform: 'rotate(90deg)' }}><Icon name="back" size={18} /></button>
                   <button type="button" className="iconbtn" disabled={i === arr.length - 1} aria-label={`${e.title} nach unten`} onClick={async () => { await app.emergency.move(e.id, 1); refresh(); }} style={{ transform: 'rotate(-90deg)' }}><Icon name="back" size={18} /></button>
                 </span>
-              ) : e.phone ? <a className="chip no-print" href={telHref(e.phone)} aria-label={`${e.title} anrufen`} onClick={(ev) => ev.stopPropagation()}>Anrufen</a> : undefined}
-              onClick={sorting ? undefined : () => setEdit(e)} chevron={false} />
+              ) : e.phone ? <a className="chip no-print" href={telHref(e.phone)} aria-label={`${e.title} anrufen`}>Anrufen</a> : null}
+            </div>
           ))}
           {k === 'kontakt' && c && (
             <>

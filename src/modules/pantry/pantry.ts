@@ -12,7 +12,7 @@ export class PantryError extends Error {}
 export type Location = 'kuehlschrank' | 'gefrierschrank' | 'vorrat' | 'sonstiges';
 export const LOCATION_LABEL: Record<Location, string> = { kuehlschrank: 'Kühlschrank', gefrierschrank: 'Gefrierschrank', vorrat: 'Vorratsschrank', sonstiges: 'Sonstiges' };
 export const UNITS = ['Stück', 'g', 'kg', 'ml', 'l', 'Packung', 'Dose', 'Glas', 'Flasche', 'Becher', 'Bund'] as const;
-export const CATEGORIES = ['Obst & Gemüse', 'Milchprodukte', 'Fleisch & Fisch', 'Brot & Backwaren', 'Tiefkühl', 'Konserven', 'Trockenwaren', 'Gewürze & Öle', 'Getränke', 'Süßes & Snacks', 'Drogerie', 'Sonstiges'];
+export const CATEGORIES = ['Obst & Gemüse', 'Milchprodukte', 'Fleisch & Fisch', 'Brot & Backwaren', 'Tiefkühl', 'Konserven', 'Trockenwaren', 'Gewürze & Öle', 'Getränke', 'Süßes & Snacks', 'Drogerie', 'Reinigungsmittel', 'Waschmittel', 'Sonstiges'];
 
 /**
  * Ampel je Bestand. Das Verbrauchsdatum (leicht verderblich, z. B. Hackfleisch) ist eine harte Grenze: danach nicht mehr essen.
