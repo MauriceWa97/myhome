@@ -47,9 +47,10 @@ Letzte Aktualisierung: 09.12.2026
 | 3.1 | Verträge & Abos: Kündigungsfrist mit Herleitung und manueller Korrektur, Kostenhistorie, Kopplung ans Haushaltsbuch, Kündigungsschreiben, Hinweise | fertig (0.11.0) |
 | 3.2 | Verschlüsselte Dokumentablage (Foto/PDF, Kamera, Kategorien, einmal speichern, mehrfach verknüpfen), Belege an Buchungen und Verträgen | fertig (0.12.0) |
 | 3.3 | Versicherungen (erweitern Verträge) und Schadensfälle | fertig (0.13.0) |
-| 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); OCR: Entscheidungsvorlage `docs/OCR-ENTSCHEIDUNGSVORLAGE.md`, Freigabe offen |
+| 3.4 | Fristen als Kalenderdatei (ICS), OCR-Spike mit Entscheidungsvorlage | ICS fertig (0.14.0); Texterkennung mit Tesseract.js freigegeben und fertig (0.15.0) |
 
 ## Tests
+- Ab 0.15.0: 157 Einheits-/Integrationstests und 16 End-to-End-Abläufe (zusätzlich Texterkennung: lokal geladen, Belegtext erkannt und durchsuchbar, keine Anfragen an fremde Server).
 - Ab 0.14.0: 156 Einheits-/Integrationstests (zusätzlich Kalenderdatei: Aufbau, Erinnerungen, Escaping, Zeilenfaltung, Fristen neutral/mit Details) und 15 End-to-End-Abläufe (Dokumente-Ablauf prüft zusätzlich den Kalender-Export).
 - Ab 0.13.0: 153 Einheits-/Integrationstests (zusätzlich Policen mit Vertrag, Schadensfall-Ablauf, Erstattung mit Buchung, Sonderkündigung nach §§ 92/111 VVG, Löschen, Hinweise) und 15 End-to-End-Abläufe (zusätzlich Versicherungen).
 - Ab 0.12.0: 148 Einheits-/Integrationstests (zusätzlich Dokumentablage: nur verschlüsselt gespeichert, Manipulation/falscher Schlüssel, Dubletten, Verknüpfungen, Papierkorb und endgültiges Löschen, Backup-Dateien, Umschlüsseln, Suche, Simulationsraum) und 14 End-to-End-Abläufe (zusätzlich Dokumente; Wiederherstellung prüft jetzt auch ein Dokument).

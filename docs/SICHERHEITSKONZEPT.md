@@ -83,6 +83,7 @@ Nur bei Bedarf und im Kontext anfragen: Kamera (Scanner), Mitteilungen (falls We
 ## 10. Schutz vor versehentlicher Offenlegung
 - Datenschutz-Modus: Beträge auf dem Dashboard ausblendbar (Tippen zum Anzeigen).
 - Exporte immer verschlüsselt, unverschlüsselter Export nur mit Warnhinweis. Umgesetzt (0.7.0): CSV-Export und Druck/PDF im Haushaltsbuch sind bewusst unverschlüsselt (Weitergabe an Steuerberatung, Excel/Numbers); die Ansicht weist direkt am Export-Knopf darauf hin. CSV-Felder werden gegen Formel-Injektion geschützt (vorangestelltes Apostroph bei = + - @).
+- Texterkennung (0.15.0, ADR-014): Tesseract.js läuft vollständig im Browser; Programm und Sprachdaten kommen nur vom eigenen Hosting (`ocr/`). Bilder verlassen das Gerät nicht; der Test prüft, dass keine fremden Server angefragt werden.
 - Dokumente (0.12.0): „Öffnen / Teilen“ erzeugt bewusst eine unverschlüsselte Kopie außerhalb der App (Teilen-Blatt bzw. Download); der Hinweis steht in der Dokumentansicht. Fotos werden vor dem Speichern neu kodiert, dadurch entfallen Ortsdaten (EXIF/GPS).
 - Fehlerprotokoll enthält keine Inhalte (nur IDs, Codes); Export des Logs zeigt Vorschau.
 - Keine personenbezogenen Daten in URLs (wichtig für Kurzbefehle-Umwege).

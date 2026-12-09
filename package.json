@@ -1,6 +1,6 @@
 {
   "name": "myhome",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "description": "MyHome – persönliche Verwaltungs-App (PWA, local-first)",
@@ -17,12 +17,15 @@
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
+    "@tesseract.js-data/deu": "^1.0.0",
     "hash-wasm": "^4.13.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

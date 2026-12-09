@@ -2,6 +2,13 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.15.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.4 (Texterkennung)
+
+### Hinzugefügt
+- „Text erkennen“ bei Fotos und Bildern (neu und bestehend): Texterkennung auf dem iPhone mit Tesseract.js, Ergebnis editierbar in „Stichworte für die Suche“ und damit durchsuchbar.
+- Wird erst beim ersten Gebrauch geladen (ca. 5 MB), danach auch offline; keine Übertragung von Bildern.
+- Technik-Diagnose misst die Texterkennung an einem synthetischen Beleg.
+
 ## [0.14.0] – 2026-12-09 · Phase 3, Arbeitspaket 3.4
 
 ### Hinzugefügt

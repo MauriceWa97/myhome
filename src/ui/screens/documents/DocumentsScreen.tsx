@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon';
 import { DOCUMENT_CATEGORY_LABEL, RELATION_LABEL, type DocumentInfo } from '../../../core/documents';
 import { registeredTables } from '../../../core/repo/entityStore';
 import { formatBytes } from '../../../platform/storage';
-import { AddDocumentSheet, DocumentPreview, docIcon, docSub, pickDocument, type PickedFile } from './parts';
+import { AddDocumentSheet, DocumentPreview, OcrButton, docIcon, docSub, pickDocument, type PickedFile } from './parts';
 
 let pendingOpen: string | null = null;
 /** Öffnet beim nächsten Anzeigen der Ablage direkt dieses Dokument (z. B. aus der Suche). */
@@ -119,7 +119,8 @@ function EditSheet({ d, onClose }: { d: DocumentInfo; onClose: () => void }) {
             {Object.entries(DOCUMENT_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></div>
         <div className="field"><label htmlFor="ed">Datum des Dokuments</label><input id="ed" className="input" type="date" value={issued} onChange={(e) => setIssued(e.target.value)} /></div>
-        <div className="field"><label htmlFor="ex">Stichworte für die Suche</label><textarea id="ex" className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ex">Stichworte für die Suche</label><textarea id="ex" className="input" rows={text.length > 80 ? 6 : 3} value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <OcrButton mime={d.mime} getImage={async () => { const r = await app.documents.read(d.id); return new Blob([r.bytes as BlobPart], { type: d.mime }); }} onText={(t) => setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t))} />
         {err && <div className="error" role="alert">{err}</div>}
         <button className="btn">Speichern</button>
       </form>

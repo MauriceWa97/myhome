@@ -902,3 +902,38 @@ test('Versicherungen: Police mit Frist, Schaden melden, Erstattung buchen, Sonde
   await page.screenshot({ path: 'e2e-out/28-versicherungen.png' });
   expect(errors).toEqual([]);
 });
+
+test('Texterkennung: lokal geladen, Belegtext landet in den Stichworten', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  const foreign: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.protocol.startsWith('blob') && !u.protocol.startsWith('data')) foreign.push(r.url()); });
+  await page.goto('/');
+  await setup(page, 'Texterkennung Test Passphrase');
+  const png = Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 600;
+    const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 600); g.fillStyle = '#000';
+    g.font = 'bold 48px sans-serif'; g.fillText('Kaffeehaus Beispiel', 60, 100);
+    g.font = '40px sans-serif'; g.fillText('Cappuccino 3,80', 60, 220); g.fillText('Kuchen 8,70', 60, 300); g.fillText('Summe 12,50 EUR', 60, 420);
+    return c.toDataURL('image/png').split(',')[1]!;
+  }), 'base64');
+  await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Datei wählen' }).click();
+  await (await chooser).setFiles({ name: 'beleg.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Text erkennen' }).click();
+  const field = page.getByLabel('Stichworte für die Suche (optional)');
+  await expect(field).toHaveValue(/Summe/, { timeout: 90_000 });
+  await expect(field).toHaveValue(/12,50/);
+  await expect(field).toHaveValue(/Kaffeehaus/);
+  const info = await page.getByRole('status').textContent();
+  console.log(`OCR-Messung: ${info}`);
+  await page.screenshot({ path: 'e2e-out/29-texterkennung.png' });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: 'Dokumente' }).click();
+  await page.getByLabel('Dokumente filtern').fill('Cappuccino');
+  await expect(page.getByRole('button', { name: /^beleg/ })).toBeVisible();
+  expect(foreign).toEqual([]);
+  expect(errors).toEqual([]);
+});

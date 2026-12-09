@@ -1,6 +1,6 @@
 # Entscheidungsvorlage Texterkennung (OCR) für Dokumente
 
-Stand: 09.12.2026 · Arbeitspaket 3.4 · Status: **[OFFEN] – Freigabe durch den Auftraggeber nötig** (Technologiewahl)
+Stand: 09.12.2026 · Arbeitspaket 3.4 · Status: **[BESTÄTIGT] Option B am 09.12.2026 freigegeben, umgesetzt in 0.15.0**
 
 ## Ziel
 Text aus fotografierten Belegen und gescannten PDFs erkennen, damit die Volltextsuche (Händler, Beträge, Seriennummern) ohne Abtippen funktioniert. Bedingungen: nur lokal auf dem iPhone, keine Übertragung an Dienste, 0 € laufende Kosten, strikte CSP (keine CDNs).
@@ -28,6 +28,12 @@ Text aus fotografierten Belegen und gescannten PDFs erkennen, damit die Volltext
 Umfang nach Freigabe: Einbindung als eigener Programmteil mit Ladeanzeige, Messung von Größe, Dauer und Erkennungsquote an 10 synthetischen Belegen, Ergebnis in der Technik-Diagnose. Fällt die Messung auf dem iPhone schlecht aus (z. B. > 15 s je Seite), wird der Knopf wieder entfernt und es bleibt bei Option A.
 
 Option D wird bei einer späteren nativen App (Capacitor) neu bewertet.
+
+## Messung (0.15.0)
+- Ausgeliefert unter `ocr/`: Programm `worker.min.js` 111 KB, je Gerät eine von drei Kern-Varianten (ohne SIMD, SIMD, Relaxed-SIMD) je ca. 3,9 MB, deutsche Sprachdaten (`4.0.0_best_int`, komprimiert) 1,3 MB. Beim ersten Gebrauch werden also ca. 5,3 MB geladen, danach offline aus dem Cache des Service Workers. Nicht im Vorab-Cache der App.
+- Desktop-Chrome (Cloud-Testumgebung): synthetischer Beleg (900 × 600 px, 4 Zeilen) in 0,7 s inklusive Laden erkannt, Sicherheit 95 %, alle Zeilen korrekt. Keine Anfragen an fremde Server (im Test geprüft).
+- iPhone: [UNVERIFIZIERT] – Messung über Einstellungen → Technik-Diagnose („Texterkennung“, Ziel < 15 s).
+- Nur Fotos/Bilder; PDFs bräuchten zusätzlich eine PDF-Bibliothek (nicht freigegeben).
 
 ## Risiken
 - Speicherbedarf beim Erkennen großer Fotos; Gegenmaßnahme: Erkennung auf das verkleinerte Foto (2400 px) beschränken.

@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon';
 import { DOCUMENT_CATEGORY_LABEL, DOCUMENT_MIME, type DocumentInfo } from '../../../core/documents';
 import { pickFile, saveFile } from '../../../platform/files';
 import { prepareImage } from '../../../platform/image';
+import { recognizeText } from '../../../platform/ocr';
 import { formatBytes } from '../../../platform/storage';
 
 export const ACCEPT = 'application/pdf,image/*,text/plain';
@@ -75,6 +76,30 @@ export function DocumentPreview({ id, compact }: { id: string; compact?: boolean
   );
 }
 
+/** „Text erkennen“: lokale Texterkennung für Fotos; Ergebnis landet editierbar im Stichwortfeld. */
+export function OcrButton({ mime, getImage, onText }: { mime: string; getImage: () => Promise<Blob>; onText: (text: string) => void }) {
+  const [state, setState] = useState<{ busy: boolean; status?: string; info?: string; error?: string }>({ busy: false });
+  if (!mime.startsWith('image/')) return mime === 'application/pdf' ? <p className="small muted">Texterkennung gibt es für Fotos. Bei PDFs Text in der Vorschau markieren und kopieren.</p> : null;
+  async function run() {
+    setState({ busy: true, status: 'Lade Texterkennung' });
+    try {
+      const r = await recognizeText(await getImage(), (status, p) => setState({ busy: true, status: `${status} ${Math.round(p * 100)} %` }));
+      if (!r.text) { setState({ busy: false, info: 'Kein Text erkannt.' }); return; }
+      onText(r.text);
+      setState({ busy: false, info: `Erkannt in ${(r.ms / 1000).toFixed(1).replace('.', ',')} s, Sicherheit ${r.confidence} %. Bitte prüfen.` });
+    } catch (e) {
+      setState({ busy: false, error: `Texterkennung fehlgeschlagen: ${(e as Error).message}` });
+    }
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+      <button type="button" className="chip" disabled={state.busy} onClick={() => void run()} style={{ alignSelf: 'flex-start' }}>{state.busy ? 'Erkenne …' : 'Text erkennen'}</button>
+      <span className="small muted" role="status" aria-live="polite">{state.busy ? state.status : state.info ?? ''}</span>
+      {state.error && <span className="error small" role="alert">{state.error}</span>}
+    </div>
+  );
+}
+
 /** Neues Dokument erfassen (Metadaten), optional direkt verknüpft. */
 export function AddDocumentSheet({ picked, camera, link, defaultCategory, onClose, onAdded }: {
   picked: PickedFile; camera: boolean; link?: { entityType: string; entityId: string; relation?: string }; defaultCategory?: string; onClose: () => void; onAdded?: (id: string) => void;
@@ -103,7 +128,8 @@ export function AddDocumentSheet({ picked, camera, link, defaultCategory, onClos
             {Object.entries(DOCUMENT_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></div>
         <div className="field"><label htmlFor="dd">Datum des Dokuments (optional)</label><input id="dd" className="input" type="date" value={issued} onChange={(e) => setIssued(e.target.value)} /></div>
-        <div className="field"><label htmlFor="dx">Stichworte für die Suche (optional)</label><textarea id="dx" className="input" rows={2} placeholder="z. B. Händler, Seriennummer, Rechnungsnummer" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="field"><label htmlFor="dx">Stichworte für die Suche (optional)</label><textarea id="dx" className="input" rows={text.length > 80 ? 5 : 2} placeholder="z. B. Händler, Seriennummer, Rechnungsnummer" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <OcrButton mime={picked.mime} getImage={async () => new Blob([picked.bytes as BlobPart], { type: picked.mime })} onText={(t) => setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t))} />
         {err && <div className="error" role="alert">{err}</div>}
         <button className="btn" disabled={busy || !title.trim()}>{busy ? 'Wird verschlüsselt …' : 'Speichern'}</button>
       </form>

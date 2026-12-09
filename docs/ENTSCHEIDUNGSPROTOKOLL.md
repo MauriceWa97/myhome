@@ -50,6 +50,9 @@ Fristen werden lokal und nachvollziehbar berechnet (Monatsrechnung nach §§ 187
 ### ADR-013 Versicherungen als Erweiterung von Verträgen – UMGESETZT in 0.13.0 (09.12.2026)
 Eine Police (`ins_policy`) verweist 1:1 auf einen Vertrag aus Modul 04; Laufzeit, Beitrag, Kündigungsfrist und Kündigung werden nur dort gepflegt (Zugriff ausschließlich über die Verträge-API). Damit gibt es eine Stelle für alle Fristen und Fixkosten. Hinweise zum Schadensfall: Meldung „unverzüglich“ (§ 30 VVG; Regel 3 Tage [ANNAHME]), Kündigungsrecht nach dem Versicherungsfall bis einen Monat nach Abschluss der Regulierung bzw. Ablehnung (§ 92 VVG Sachversicherung, § 111 VVG Haftpflicht; Quellen: gesetze-im-internet.de) – nur als Hinweis, Details regeln die Versicherungsbedingungen [UNVERIFIZIERT im Einzelfall].
 
+### ADR-014 Texterkennung mit Tesseract.js (E-13) – BESTÄTIGT 09.12.2026, UMGESETZT in 0.15.0
+tesseract.js 7.0.0 (Apache-2.0) mit tesseract.js-core 6.1.2 und deutschen Sprachdaten `@tesseract.js-data/deu` (best_int). Alle Dateien werden beim Build nach `ocr/` kopiert und vom eigenen Hosting geladen (Pfade fest gesetzt, keine CDN-Voreinstellung), erst beim Tippen auf „Text erkennen“. Kein Zwischenspeicher in IndexedDB (`cacheMethod: none`); Offline-Verfügbarkeit über den Laufzeit-Cache des Service Workers. Ergebnis nur als editierbarer Suchtext, nie automatisch für Beträge oder Fristen. Vorlage und Messung: `docs/OCR-ENTSCHEIDUNGSVORLAGE.md`.
+
 ### Abnahme Phase 2 und Freigabe Phase 3 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 2 (Version 0.10.0) abgenommen und Phase 3 (Verträge, Versicherungen, Dokumente) freigegeben. Offene Praxisprüfungen auf dem iPhone (echter Bank-CSV-Export, PDF über Druckansicht, Diagnose ab 0.2.0) bleiben als Rückmeldung erwünscht.
 
@@ -69,4 +72,4 @@ Eine Police (`ins_policy`) verweist 1:1 auf einen Vertrag aus Modul 04; Laufzeit
 | E-10 | Fernzugriff Smart Home | Tailscale | Phase 8 |
 | E-11 | Git-Repository: lokal only oder privates GitHub-Repo (Push erst nach Freigabe) | lokal + später privates Repo | Phase 1 |
 | E-12 | Optionaler Web-Push-Dienst für Erinnerungen (anonyme Zeitpunkte an kostenlosen Worker) | erst nach Erfahrung mit ICS-Lösung | Phase 4 |
-| E-13 | Texterkennung (OCR) für Dokumente | Tesseract.js selbst gehostet, nur auf Abruf (`docs/OCR-ENTSCHEIDUNGSVORLAGE.md`) | Abschluss Phase 3 |
+| ~~E-13~~ | Texterkennung (OCR) für Dokumente | **entschieden 09.12.2026: Tesseract.js selbst gehostet, nur auf Abruf** (ADR-014) | erledigt |

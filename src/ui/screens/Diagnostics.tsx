@@ -6,6 +6,7 @@ import { aesDecrypt, aesEncrypt, importAesKey } from '../../core/crypto/aes';
 import { randomBytes } from '../../core/crypto/encoding';
 import { formatBytes, isStandalone, requestPersistence, storageEstimate } from '../../platform/storage';
 import { platformAuthenticatorAvailable } from '../../platform/passkey';
+import { recognizeText } from '../../platform/ocr';
 import { APP_VERSION } from '../../app/version';
 
 type Status = 'ok' | 'warn' | 'fail' | 'info';
@@ -75,6 +76,16 @@ export function Diagnostics() {
         add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'ok', detail: `funktioniert (${ms} ms)` });
       } catch (e) { add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'fail', detail: (e as Error).message }); }
     } else add({ name: 'Face ID mit Schlüsselableitung (PRF)', status: 'info', detail: 'Noch nicht eingerichtet – unter Sicherheit aktivieren, dann erneut testen' });
+
+    try {
+      const c = document.createElement('canvas'); c.width = 900; c.height = 300;
+      const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 300); g.fillStyle = '#000';
+      g.font = '44px sans-serif'; g.fillText('Testbeleg Diagnose', 40, 110); g.fillText('Summe 12,50 EUR', 40, 210);
+      const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Bild nicht erzeugt'))), 'image/png'));
+      const r = await recognizeText(blob);
+      const ok = /Summe/.test(r.text) && /12,50/.test(r.text);
+      add({ name: 'Texterkennung (lokal, synthetischer Beleg)', status: ok && r.ms < 15000 ? 'ok' : 'warn', detail: `${ok ? 'erkannt' : 'nicht vollständig erkannt'} in ${r.ms} ms (inkl. Laden; Ziel < 15000 ms), Sicherheit ${r.confidence} %` });
+    } catch (e) { add({ name: 'Texterkennung', status: 'fail', detail: (e as Error).message }); }
 
     const w = window as unknown as Record<string, unknown>;
     add({ name: 'Mitteilungen (Web Push)', status: 'Notification' in w && 'PushManager' in w ? 'ok' : 'info', detail: 'Notification' in w ? `verfügbar, Berechtigung: ${(w.Notification as { permission: string }).permission}` : 'nicht verfügbar (nur als installierte App)' });
