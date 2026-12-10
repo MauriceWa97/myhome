@@ -2,6 +2,8 @@
 
 Stand: 10.12.2026 · Version 0.46.0 · Dauer insgesamt etwa 20 Minuten. Bitte in der installierten App (Home-Bildschirm) prüfen, nicht in Safari. Für Tests mit Daten am besten den **Simulationsraum** verwenden (Einstellungen → Datenraum & Simulation), damit nichts in Ihre persönlichen Daten gelangt.
 
+**Ergebnis 10.12.2026: alle 12 Punkte vom Auftraggeber auf dem iPhone bestätigt („alles läuft“). [BESTÄTIGT]**
+
 Bitte je Punkt melden: ✓ geht, ✗ geht nicht (mit kurzer Beschreibung oder Bildschirmfoto).
 
 | Nr. | Funktion | So prüfen | Erwartet |

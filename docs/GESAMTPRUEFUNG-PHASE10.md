@@ -30,6 +30,6 @@ Stand: 09.12.2026, Version 0.45.0 · Geprüft in der Cloud-Testumgebung (Chrome,
 | Simulation | Test stellt sicher, dass der persönliche Datenraum nie `is_simulated = 1` enthält. |
 
 ## 4. Offene Punkte nach Phase 10
-- Auf dem iPhone ungeprüft: Link-Test aus Kurzbefehlen, Kennzeichen, Kamera/Barcode, PDF-Druck, OCR-Dauer, echte Bank-CSV.
+- iPhone: Link-Test (öffnet Safari, ADR-044) und Prüfliste mit 12 Punkten am 10.12.2026 bestätigt.
 - Offene Entscheidungen: E-06 Backup-Ziel in der Cloud, E-10 Fernzugriff (mit Hardware), E-12 Web-Push, F-HW-1 bis 3 (echte Geräte), CSP-Öffnung und Token-Ablage für Home Assistant.
 - Rahmenrisiko: Projektordner liegt im Firmen-OneDrive (E-01, bewusst akzeptiert; nur synthetische Daten).

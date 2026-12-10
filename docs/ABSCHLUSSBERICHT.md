@@ -26,7 +26,7 @@ Qualität: 300 Einheits-/Integrationstests, 39 End-to-End-Abläufe, automatische
 - **Kurzbefehle/Links:** Auf Ihrem iPhone öffnet iOS Links aus Kurzbefehlen in Safari, nicht in der installierten App (Test 10.12.2026). Ersatz: Schnellvorlagen im +-Menü. Siri, NFC und Standort-Automationen sind als PWA damit nicht sinnvoll möglich; das ginge nur mit einer nativen App (Variante C, 99 €/Jahr, Mac nötig).
 - **Mitteilungen im Hintergrund:** keine (E-12 offen, Empfehlung: Kalenderdatei + Kennzeichen).
 - **Echte Smart-Home-Geräte:** gesperrt bis zu Ihrer Freigabe F-HW-1 bis 3 und vorhandener Hardware.
-- **Auf dem iPhone noch ungeprüft:** Kamera/Barcode, PDF-Druck, OCR-Dauer, echte Bank-CSV, Kennzeichen.
+- **iPhone-Prüfung:** Kamera, OCR, PDF, Barcode, Druck, Bank-CSV, Kennzeichen, Schnellvorlagen, Kalenderdatei, Backup und Face ID am 10.12.2026 bestätigt (`docs/PRUEFLISTE-IPHONE.md`).
 - **Arbeitsort:** Projektordner im Firmen-OneDrive (bewusst akzeptiert, nur synthetische Daten).
 
 ## 4. Offene Entscheidungen
@@ -39,6 +39,6 @@ Qualität: 300 Einheits-/Integrationstests, 39 End-to-End-Abläufe, automatische
 
 ## 5. Empfohlene nächste Schritte
 1. Einige Wochen im Alltag nutzen, echte Daten nur auf dem iPhone, regelmäßig verschlüsseltes Backup.
-2. Die ungeprüften iPhone-Funktionen (3.) einmal durchgehen und Auffälligkeiten melden.
+2. Auffälligkeiten aus dem Alltag melden.
 3. Mit Home-Assistant-Hardware: F-HW-1 und E-10 entscheiden.
 4. Nach der Praxisphase neu bewerten, ob eine native App (Widgets, Siri, Mitteilungen) den Aufwand lohnt.

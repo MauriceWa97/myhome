@@ -14,7 +14,7 @@ Letzte Aktualisierung: 10.12.2026
 | 7 Energie und Raumklima | **abgenommen am 09.12.2026** |
 | 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
 | 9 Intelligenter Assistent | **abgenommen 09.12.2026** (0.42.0; E-16: vorerst keine KI) |
-| 10 Erweiterte iPhone-Integration | **abgenommen am 10.12.2026** (0.46.0; Abschlussbericht `docs/ABSCHLUSSBERICHT.md`). Projekt in der Praxisphase. |
+| 10 Erweiterte iPhone-Integration | **abgenommen am 10.12.2026** (0.46.0; Abschlussbericht `docs/ABSCHLUSSBERICHT.md`). Projekt in der Praxisphase. iPhone-Prüfliste (12 Punkte) am 10.12.2026 bestanden. |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
