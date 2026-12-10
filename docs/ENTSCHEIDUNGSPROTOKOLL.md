@@ -218,7 +218,7 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 | E-03 | Jährlich 99 € für Apple Developer Program akzeptabel (jetzt oder später)? | Jetzt nein; Neubewertung nach Phase 4 | Phase 4 |
 | ~~E-04~~ | Hosting | **entschieden 08.12.2026: GitHub Pages, öffentliches Repo `MauriceWa97/myhome`, Adresse https://mauricewa97.github.io/myhome/** | erledigt |
 | ~~E-05~~ | DB-Vollverschlüsselung vs. feldweise | **entschieden 08.12.2026: Vollverschlüsselung der SQLite-Datei, umzusetzen als erstes Arbeitspaket von Phase 2 (vor Finanzdaten)** | erledigt |
-| E-06 | Automatisches Backup-Ziel | Google Drive App-Ordner (privates Konto) + manuell iCloud Drive | Phase 1 |
+| E-06 | Automatisches Backup-Ziel | manuell iCloud Drive + Erinnerung beibehalten; Google Drive App-Ordner nur bei Bedarf (`docs/ENTSCHEIDUNGSVORLAGE-BACKUP-CLOUD.md`) | Praxisphase |
 | E-07 | 5 Tabs oder 6 Hauptbereiche | 5 Tabs | Phase 1 |
 | E-08 | Anrede in der App (Du/Sie) | Du | Phase 1 |
 | ~~E-09~~ | Notfallzentrale ohne Entsperrung lesbar? | **umgesetzt nach Empfehlung 09.12.2026: nein, dafür Notfallblatt zum Drucken/als PDF** (ADR-024); Änderung auf Wunsch möglich | erledigt |
