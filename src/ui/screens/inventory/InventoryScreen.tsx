@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDate, localToday, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
@@ -42,7 +42,9 @@ export function InventoryScreen() {
   const [roomId, setRoomId] = useState<string | 'ohne' | ''>('');
   const [text, setText] = useState('');
   const items = useAsync(() => app.inventory.items({ status: view, roomId: roomId || undefined, text }), [tick, view, roomId, text]);
-  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
+  const [openId, setOpenId] = useState<string | null>(() => pendingOpen);
+  // Erst nach dem Einblenden zurücksetzen: ein verworfener Render (z. B. Nachladen) darf das Ziel nicht verlieren.
+  useEffect(() => { pendingOpen = null; }, []);
   const [sheet, setSheet] = useState<{ kind: 'item' } | { kind: 'room'; r?: Room } | { kind: 'residence'; r?: Residence } | null>(null);
 
   if (openId) return <ItemView id={openId} onBack={() => setOpenId(null)} />;

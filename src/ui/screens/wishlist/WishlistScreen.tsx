@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDate, localToday, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
@@ -30,7 +30,9 @@ export function WishlistScreen() {
   const [view, setView] = useState<'offen' | 'erledigt'>('offen');
   const list = useAsync(() => app.wishlist.list(today, { status: 'alle' }), [tick]);
   const totals = useAsync(() => app.wishlist.totals(today), [tick]);
-  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
+  const [openId, setOpenId] = useState<string | null>(() => pendingOpen);
+  // Erst nach dem Einblenden zurücksetzen: ein verworfener Render (z. B. Nachladen) darf das Ziel nicht verlieren.
+  useEffect(() => { pendingOpen = null; }, []);
   const [create, setCreate] = useState(false);
   const all = list.data ?? [];
   const open = all.find((w) => w.id === openId);

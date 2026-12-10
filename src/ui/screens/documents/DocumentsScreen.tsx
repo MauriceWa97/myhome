@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDate, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
@@ -16,7 +16,9 @@ export function DocumentsScreen() {
   const { app, tick, pop, toast } = useApp();
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
-  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
+  const [openId, setOpenId] = useState<string | null>(() => pendingOpen);
+  // Erst nach dem Einblenden zurücksetzen: ein verworfener Render (z. B. Nachladen) darf das Ziel nicht verlieren.
+  useEffect(() => { pendingOpen = null; }, []);
   const [add, setAdd] = useState<{ picked: PickedFile; camera: boolean } | null>(null);
   const list = useAsync(() => app.documents.list({ category: category || null }), [tick, category]);
   const usage = useAsync(() => app.documents.usage(), [tick]);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDate, fmtDateTime, localToday, useAsync } from '../components/common';
 import { Icon } from '../components/Icon';
@@ -54,7 +54,9 @@ export function TasksScreen() {
   const { app, tick, pop } = useApp();
   const today = localToday();
   const [showDone, setShowDone] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(() => { const p = pendingOpen; pendingOpen = null; return p; });
+  const [openId, setOpenId] = useState<string | null>(() => pendingOpen);
+  // Erst nach dem Einblenden zurücksetzen: ein verworfener Render (z. B. Nachladen) darf das Ziel nicht verlieren.
+  useEffect(() => { pendingOpen = null; }, []);
   const [create, setCreate] = useState(false);
   const list = useAsync(() => app.tasks.list(today, { includeDone: true }), [tick]);
   const all = list.data ?? [];

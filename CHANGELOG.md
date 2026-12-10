@@ -2,6 +2,15 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.47.0] – 2026-12-10 · Praxisphase: Wartung
+
+### Geändert
+- Modul-Bildschirme werden erst beim Öffnen geladen: Start-Download 1,25 MB → 0,94 MB (330 → 263 KB gzip). Offline bleibt alles verfügbar, weil der Service Worker alle Teile vorhält.
+- Build-Werkzeuge: glob und minimatch über `overrides` auf fehlerbereinigte Versionen gehoben; `npm audit` meldet 0 Schwachstellen.
+
+### Behoben
+- Sprung zu einem Eintrag in einem anderen Modul (z. B. „Zur Bestellung“) konnte beim Nachladen das Ziel verlieren; das Ziel wird jetzt erst nach dem Einblenden zurückgesetzt.
+
 ## [0.46.0] – 2026-12-10 · Phase 10, Arbeitspaket 10.2
 
 ### Hinzugefügt

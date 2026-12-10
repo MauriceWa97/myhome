@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AppService } from '../app/appService';
 import { ServiceCtx } from './useAppService';
 import { AppCtx, type Route } from './AppContext';
@@ -6,35 +6,8 @@ import { Setup } from './screens/Setup';
 import { Lock } from './screens/Lock';
 import { Dashboard } from './screens/Dashboard';
 import { AreaScreen, ModulePlaceholder } from './screens/Area';
-import { TasksScreen } from './screens/Tasks';
-import { LedgerScreen } from './screens/finance/LedgerScreen';
-import { PlanningScreen } from './screens/finance/PlanningScreen';
-import { ContractsScreen } from './screens/contracts/ContractsScreen';
-import { DocumentsScreen } from './screens/documents/DocumentsScreen';
-import { InsuranceScreen } from './screens/insurance/InsuranceScreen';
-import { OrdersScreen } from './screens/orders/OrdersScreen';
-import { WishlistScreen } from './screens/wishlist/WishlistScreen';
-import { CalendarScreen } from './screens/calendar/CalendarScreen';
-import { WasteScreen } from './screens/waste/WasteScreen';
-import { InventoryScreen } from './screens/inventory/InventoryScreen';
-import { WarrantyScreen } from './screens/warranty/WarrantyScreen';
-import { ManualsScreen } from './screens/manuals/ManualsScreen';
-import { MaintenanceScreen } from './screens/maintenance/MaintenanceScreen';
-import { LeaseScreen } from './screens/lease/LeaseScreen';
-import { MoveinScreen } from './screens/movein/MoveinScreen';
-import { EmergencyScreen } from './screens/emergency/EmergencyScreen';
-import { PantryScreen } from './screens/pantry/PantryScreen';
-import { ShoppingScreen } from './screens/shopping/ShoppingScreen';
-import { RecipesScreen } from './screens/recipes/RecipesScreen';
-import { CleaningScreen } from './screens/cleaning/CleaningScreen';
-import { LaundryScreen } from './screens/laundry/LaundryScreen';
-import { EnergyScreen } from './screens/energy/EnergyScreen';
-import { ClimateScreen } from './screens/climate/ClimateScreen';
-import { DevicesScreen } from './screens/devices/DevicesScreen';
-import { AutomationsScreen } from './screens/automations/AutomationsScreen';
 import { AssistantScreen } from './screens/assistant/AssistantScreen';
 import { DeviceValueBridge } from '../modules/devices/bridge';
-import { Settings } from './screens/Settings';
 import { QuickAdd } from './screens/QuickAdd';
 import { QuickLinkSheet } from './screens/QuickLink';
 import { parseQuickLink, type QuickIntent } from '../core/quickLink';
@@ -43,6 +16,35 @@ import { SearchSheet } from './screens/Search';
 import { Icon } from './components/Icon';
 import { AREA_LABEL, type Area } from '../core/modules/types';
 import { logger } from '../core/log';
+
+// Modul-Bildschirme werden erst beim Öffnen geladen (kleinerer Start-Download); der Service Worker hält sie offline vor.
+const LedgerScreen = lazy(() => import('./screens/finance/LedgerScreen').then((m) => ({ default: m.LedgerScreen })));
+const PlanningScreen = lazy(() => import('./screens/finance/PlanningScreen').then((m) => ({ default: m.PlanningScreen })));
+const ContractsScreen = lazy(() => import('./screens/contracts/ContractsScreen').then((m) => ({ default: m.ContractsScreen })));
+const DocumentsScreen = lazy(() => import('./screens/documents/DocumentsScreen').then((m) => ({ default: m.DocumentsScreen })));
+const InsuranceScreen = lazy(() => import('./screens/insurance/InsuranceScreen').then((m) => ({ default: m.InsuranceScreen })));
+const OrdersScreen = lazy(() => import('./screens/orders/OrdersScreen').then((m) => ({ default: m.OrdersScreen })));
+const WishlistScreen = lazy(() => import('./screens/wishlist/WishlistScreen').then((m) => ({ default: m.WishlistScreen })));
+const CalendarScreen = lazy(() => import('./screens/calendar/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
+const WasteScreen = lazy(() => import('./screens/waste/WasteScreen').then((m) => ({ default: m.WasteScreen })));
+const InventoryScreen = lazy(() => import('./screens/inventory/InventoryScreen').then((m) => ({ default: m.InventoryScreen })));
+const WarrantyScreen = lazy(() => import('./screens/warranty/WarrantyScreen').then((m) => ({ default: m.WarrantyScreen })));
+const ManualsScreen = lazy(() => import('./screens/manuals/ManualsScreen').then((m) => ({ default: m.ManualsScreen })));
+const MaintenanceScreen = lazy(() => import('./screens/maintenance/MaintenanceScreen').then((m) => ({ default: m.MaintenanceScreen })));
+const LeaseScreen = lazy(() => import('./screens/lease/LeaseScreen').then((m) => ({ default: m.LeaseScreen })));
+const MoveinScreen = lazy(() => import('./screens/movein/MoveinScreen').then((m) => ({ default: m.MoveinScreen })));
+const EmergencyScreen = lazy(() => import('./screens/emergency/EmergencyScreen').then((m) => ({ default: m.EmergencyScreen })));
+const PantryScreen = lazy(() => import('./screens/pantry/PantryScreen').then((m) => ({ default: m.PantryScreen })));
+const ShoppingScreen = lazy(() => import('./screens/shopping/ShoppingScreen').then((m) => ({ default: m.ShoppingScreen })));
+const RecipesScreen = lazy(() => import('./screens/recipes/RecipesScreen').then((m) => ({ default: m.RecipesScreen })));
+const CleaningScreen = lazy(() => import('./screens/cleaning/CleaningScreen').then((m) => ({ default: m.CleaningScreen })));
+const LaundryScreen = lazy(() => import('./screens/laundry/LaundryScreen').then((m) => ({ default: m.LaundryScreen })));
+const EnergyScreen = lazy(() => import('./screens/energy/EnergyScreen').then((m) => ({ default: m.EnergyScreen })));
+const ClimateScreen = lazy(() => import('./screens/climate/ClimateScreen').then((m) => ({ default: m.ClimateScreen })));
+const DevicesScreen = lazy(() => import('./screens/devices/DevicesScreen').then((m) => ({ default: m.DevicesScreen })));
+const AutomationsScreen = lazy(() => import('./screens/automations/AutomationsScreen').then((m) => ({ default: m.AutomationsScreen })));
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+const TasksScreen = lazy(() => import('./screens/Tasks').then((m) => ({ default: m.TasksScreen })));
 
 const TABS: Area[] = ['uebersicht', 'finanzen', 'organisation', 'haushalt', 'zuhause'];
 
@@ -179,7 +181,7 @@ function Shell({ app, onLock, updater, link, onLinkDone }: { app: AppService; on
               <button className="btn" onClick={async () => { await app.snapshot('vor-update'); await updater.apply(); }}>Jetzt aktualisieren</button>
             </div>
           )}
-          {content}
+          <Suspense fallback={<p className="muted center" role="status">Wird geladen …</p>}>{content}</Suspense>
         </main>
         <button className="fab" aria-label="Schnellerfassung" onClick={() => setQuick(true)}><Icon name="plus" size={28} /></button>
         <nav className="tabbar" aria-label="Hauptbereiche">
