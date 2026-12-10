@@ -32,7 +32,7 @@ Qualität: 300 Einheits-/Integrationstests, 39 End-to-End-Abläufe, automatische
 ## 4. Offene Entscheidungen
 | Nr. | Thema | Empfehlung |
 |---|---|---|
-| E-06 | Backup-Ziel in der Cloud | manuelle Backups in iCloud Drive über „Teilen“ beibehalten |
+| E-06 | Backup-Ziel in der Cloud | entschieden 10.12.2026: manuell in iCloud Drive + Erinnerung |
 | E-10 | Fernzugriff Home Assistant | Tailscale Serve, sobald Hardware da ist |
 | E-12 | Web-Push | vorerst nicht |
 | F-HW-1–3 | Echte Geräte, CSP-Öffnung, Token-Ablage | mit Hardware entscheiden |

@@ -1,6 +1,6 @@
 # Entscheidungsvorlage E-06: Automatisches Backup-Ziel in der Cloud
 
-Stand: 10.12.2026 · Status: [OFFEN] – nichts gebaut. Bau nur nach Freigabe (externer Dienst, Konto beim Anbieter, CSP-Öffnung).
+Stand: 10.12.2026 · Status: [BESTÄTIGT] 10.12.2026 entschieden: **Option A, manuell nach iCloud Drive + Erinnerung**. Nichts gebaut; B/C bräuchten eine neue Freigabe.
 
 ## 1. Ausgangslage
 - Heute: verschlüsseltes Backup (`.myhome-backup`) auf Knopfdruck, Sicherung über das Teilen-Blatt in „Dateien“/iCloud Drive; „Backup prüfen“ testet die Datei vollständig. Auf dem iPhone am 10.12.2026 bestätigt. [BESTÄTIGT]
