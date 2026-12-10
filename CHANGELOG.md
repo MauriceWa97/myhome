@@ -2,6 +2,13 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.48.0] – 2026-12-10 · Praxisphase: Darstellung iPhone 14 Plus
+
+### Behoben
+- Übersicht: Kacheln ohne festen Mindestplatz nach unten; breite Kacheln sind nur noch so hoch wie ihr Inhalt, Kachel-Text einheitlich 15 pt.
+- Statusleiste: Inhalte scheinen beim Scrollen nicht mehr unter Uhrzeit und Akku durch (dunkler Hintergrund in Höhe der Statusleiste).
+- Etwas mehr Abstand zwischen Statusleiste und Seitentitel; seitliche Ränder und Tab-Leiste berücksichtigen die sicheren Bereiche auch im Querformat; kein seitliches Verrutschen mehr.
+
 ## [0.47.0] – 2026-12-10 · Praxisphase: Wartung
 
 ### Geändert

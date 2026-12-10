@@ -119,6 +119,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.48.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Layout-Anpassung iPhone 14 Plus, Sichtprüfung bei 428 × 926 pt).
 - Ab 0.47.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Nachladen der Modul-Bildschirme; der Wunschliste-Ablauf deckte einen Fehler beim Sprung zur Bestellung auf, behoben).
 - Ab 0.46.0: 300 Einheits-/Integrationstests (zusätzlich Schnellvorlagen: Name, Werte, Anzahl, kaputte Einträge) und 39 End-to-End-Abläufe (Schnellvorlage anlegen und im +-Menü nutzen). Im vollen Lauf scheiterte „Altbestand“ zweimal unter Last, einzeln grün (bekannt).
 - Ab 0.45.0: unverändert 298 Einheits-/Integrationstests und 39 End-to-End-Abläufe, vollständiger Lauf grün (Gesamtprüfung 10.5).

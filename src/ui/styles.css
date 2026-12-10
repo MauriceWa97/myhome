@@ -25,6 +25,8 @@
   --r-input: 10px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.35;
@@ -45,7 +47,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .app { display: flex; flex-direction: column; height: 100%; }
 .sim-banner { background: var(--sim); color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: calc(var(--safe-t) + 4px) 8px 4px; letter-spacing: .04em; }
 .app.simulation .main { box-shadow: inset 0 0 0 3px var(--sim); }
-.main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-t) + 8px) 16px 120px; }
+.main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-t) + 12px) max(16px, var(--safe-r)) calc(var(--safe-b) + 96px) max(16px, var(--safe-l)); }
+/* Statusleisten-Hintergrund: Inhalte laufen beim Scrollen nicht sichtbar unter Uhr/Akku */
+.app:not(.simulation)::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); z-index: 30; pointer-events: none; }
 .app.simulation .main { padding-top: 8px; }
 .topbar { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .topbar h1 { font-size: 34px; font-weight: 700; margin: 0; flex: 1; letter-spacing: -.02em; }
@@ -55,7 +59,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .back { color: var(--accent); background: none; border: 0; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px; }
 
 /* Tab-Leiste */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(22, 22, 24, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 0.5px solid var(--sep); padding: 6px 4px calc(var(--safe-b) + 4px); z-index: 10; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(22, 22, 24, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 0.5px solid var(--sep); padding: 6px calc(var(--safe-r) + 4px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 4px); z-index: 10; }
 .tab { flex: 1; background: none; border: 0; color: var(--text-3); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; min-height: 48px; }
 .tab.active { color: var(--accent); }
 .fab { position: fixed; right: 18px; bottom: calc(var(--safe-b) + 76px); width: 56px; height: 56px; border-radius: 28px; background: var(--accent); border: 0; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(10, 132, 255, .35); z-index: 11; }
@@ -105,9 +109,9 @@ button.row:active { background: var(--bg-2); }
 
 /* Dashboard */
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tile { background: var(--bg-1); border-radius: var(--r-tile); padding: 14px; min-height: 120px; display: flex; flex-direction: column; gap: 6px; position: relative; }
-.tile.breit { grid-column: span 2; }
-.tile.gross { grid-column: span 2; min-height: 260px; }
+.tile { background: var(--bg-1); border-radius: var(--r-tile); padding: 14px 16px; min-height: 96px; font-size: 15px; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.tile.breit { grid-column: span 2; min-height: 0; }
+.tile.gross { grid-column: span 2; min-height: 200px; }
 .tile h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
 .tile .big { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
 .tile .edit { position: absolute; inset: 0; background: rgba(0,0,0,.55); border-radius: var(--r-tile); display: flex; align-items: center; justify-content: center; gap: 6px; }
