@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext';
-import { Sheet, localToday } from '../components/common';
+import { Sheet, localToday, useAsync } from '../components/common';
+import { templateIntent, type QuickIntent } from '../../core/quickLink';
 import { TransactionSheet } from './finance/forms';
 import { QuickLinkSheet } from './QuickLink';
 
@@ -10,6 +11,8 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
   const [mode, setMode] = useState<'aufgabe' | 'ausgabe' | 'einkauf' | 'zaehler'>('aufgabe');
+  const tpls = useAsync(() => app.quickTemplates(), []);
+  const [tpl, setTpl] = useState<QuickIntent | null>(null);
   const shopOn = app.registry.isEnabled('household.shopping');
   const metersOn = ['energy.power', 'energy.water', 'energy.climate'].some((m) => app.registry.isEnabled(m));
   const ledgerOn = app.registry.isEnabled('finance.ledger');
@@ -24,11 +27,19 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
     onClose();
   }
 
+  if (tpl) return <QuickLinkSheet fromLink={false} intent={tpl} onClose={onClose} />;
   if (mode === 'ausgabe') return <TransactionSheet onClose={onClose} />;
   if (mode === 'einkauf') return <QuickLinkSheet fromLink={false} intent={{ typ: 'einkauf', artikel: '', menge: null }} onClose={onClose} />;
   if (mode === 'zaehler') return <QuickLinkSheet fromLink={false} intent={{ typ: 'zaehler', zaehler: null, stand: null }} onClose={onClose} />;
   return (
     <Sheet label="Schnellerfassung" onClose={onClose}>
+      {!!tpls.data?.length && (
+        <div className="row" role="group" aria-label="Schnellvorlagen" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {tpls.data.map((t) => (
+            <button key={t.id} type="button" className="chip" onClick={() => { try { setTpl(templateIntent(t, today)); } catch (e) { toast((e as Error).message); } }}>{t.name}</button>
+          ))}
+        </div>
+      )}
       <div className="segmented" role="tablist" aria-label="Typ">
         <button className="on" role="tab" aria-selected="true">Aufgabe</button>
         <button role="tab" aria-selected="false" disabled={!ledgerOn} title={ledgerOn ? undefined : 'Haushaltsbuch ist deaktiviert'} onClick={() => setMode('ausgabe')}>Ausgabe</button>

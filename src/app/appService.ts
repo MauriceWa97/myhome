@@ -20,6 +20,7 @@ import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices, openNotices } from '../core/notices';
 import { weeklyReview } from '../core/weeklyReview';
+import { makeTemplate, validTemplates, type QuickTemplate } from '../core/quickLink';
 import { Assistant, BADGE_MODES, badgeCount, type BadgeMode } from '../core/assistant';
 import { setBadge } from '../platform/badge';
 import { APP_VERSION } from './version';
@@ -474,6 +475,20 @@ export class AppService {
     this.autoLockSeconds = await this.prodSettings.get<number>('security.autoLockSeconds', 60);
     logger.info('backup', 'wiederhergestellt', header.backupId);
     return header;
+  }
+
+  // ---------- Schnellvorlagen (10.2) ----------
+  async quickTemplates(): Promise<QuickTemplate[]> {
+    return validTemplates(await this.settings.get<unknown>('quick.templates', []), localDate(new Date()));
+  }
+  async addQuickTemplate(name: string, params: Record<string, string>) {
+    const list = await this.quickTemplates();
+    const t = makeTemplate(name, params, list, localDate(new Date()), uuidv7());
+    await this.settings.set('quick.templates', [...list, t]);
+    return t;
+  }
+  async removeQuickTemplate(id: string) {
+    await this.settings.set('quick.templates', (await this.quickTemplates()).filter((t) => t.id !== id));
   }
 
   // ---------- App-Kennzeichen (10.3) ----------

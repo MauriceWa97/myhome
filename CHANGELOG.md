@@ -2,6 +2,17 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.46.0] – 2026-12-10 · Phase 10, Arbeitspaket 10.2
+
+### Hinzugefügt
+- **Schnellvorlagen:** häufige Einträge (Ausgabe, Aufgabe, Einkauf, Vorrat, Zählerstand) als Vorlage speichern (Einstellungen → iPhone-Integration); sie stehen oben im +-Menü und öffnen mit einem Tipp das vorausgefüllte Formular. Höchstens 12 Vorlagen je Datenraum; ungültige Werte werden abgelehnt.
+
+### Geändert
+- Link-Test auf dem iPhone ergab: iOS öffnet Links aus Kurzbefehlen in Safari, nicht in MyHome. Die Seite „iPhone-Integration“ stellt deshalb die Schnellvorlagen nach vorne; Links bleiben für den Fall eines iOS-Updates.
+
+### Dokumentation
+- Abschlussbericht `docs/ABSCHLUSSBERICHT.md`.
+
 ## [0.45.0] – 2026-12-09 · Phase 10, Arbeitspaket 10.5
 
 ### Geändert

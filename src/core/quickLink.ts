@@ -91,3 +91,40 @@ export function buildQuickLink(base: string, params: Record<string, string>): st
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
   return `${base.replace(/#.*$/, '')}#/neu?${q.toString()}`;
 }
+
+/**
+ * Schnellvorlagen (10.2): gespeicherte, geprüfte Link-Parameter, die im +-Menü mit einem Tipp ein
+ * vorausgefülltes Formular öffnen. Ersatz für Kurzbefehle, weil iOS Links aus Kurzbefehlen in Safari öffnet.
+ */
+export interface QuickTemplate { id: string; name: string; query: string }
+export const MAX_TEMPLATES = 12;
+
+export function templateIntent(t: QuickTemplate, today: string): QuickIntent {
+  const i = parseQuickLink(`#/neu?${t.query}`, today);
+  if (!i) throw new QuickLinkError('Vorlage ungültig');
+  return i;
+}
+
+/** Prüft und normalisiert eine neue Vorlage; wirft bei ungültigen Werten. */
+export function makeTemplate(name: string, params: Record<string, string>, existing: QuickTemplate[], today: string, id: string): QuickTemplate {
+  const n = text(name);
+  if (!n) throw new QuickLinkError('Name fehlt');
+  if (n.length > 40) throw new QuickLinkError('Name höchstens 40 Zeichen');
+  if (existing.length >= MAX_TEMPLATES) throw new QuickLinkError(`Höchstens ${MAX_TEMPLATES} Vorlagen`);
+  if (existing.some((t) => t.name.toLocaleLowerCase('de') === n.toLocaleLowerCase('de'))) throw new QuickLinkError('Name schon vergeben');
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()])).toString();
+  const t = { id, name: n, query };
+  if (templateIntent(t, today).typ === 'test') throw new QuickLinkError('Link-Test ist keine Vorlage');
+  return t;
+}
+
+/** Liest gespeicherte Vorlagen und verwirft alles, was nicht (mehr) gültig ist. */
+export function validTemplates(raw: unknown, today: string): QuickTemplate[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((t): t is QuickTemplate => {
+    if (!t || typeof t !== 'object') return false;
+    const o = t as QuickTemplate;
+    if (typeof o.id !== 'string' || typeof o.name !== 'string' || typeof o.query !== 'string') return false;
+    try { templateIntent(o, today); return true; } catch { return false; }
+  }).slice(0, MAX_TEMPLATES);
+}

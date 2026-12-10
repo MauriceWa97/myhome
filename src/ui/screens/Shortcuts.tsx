@@ -47,7 +47,7 @@ function BadgeSection() {
 
 /** Einstellungen → iPhone-Integration: App-Kennzeichen, Links für die Schnellerfassung bauen und testen (10.1–10.3). */
 export function ShortcutsPage() {
-  const { pop, toast } = useApp();
+  const { app, pop, toast, tick, refresh } = useApp();
   const base = `${location.origin}${location.pathname}`;
   const [typ, setTyp] = useState<Typ>('ausgabe');
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -56,25 +56,30 @@ export function ShortcutsPage() {
   const copy = async (s: string) => {
     try { await navigator.clipboard.writeText(s); toast('Link kopiert'); } catch { toast('Kopieren nicht möglich; Link bitte markieren und kopieren'); }
   };
+  const tpls = useAsync(() => app.quickTemplates(), [tick]);
+  const [name, setName] = useState('');
+  const params = { typ, ...Object.fromEntries(FIELDS[typ].map(([k]) => [k, (vals[`${typ}.${k}`] ?? '').trim()])) };
+  const saveTemplate = async () => {
+    try { await app.addQuickTemplate(name, params); setName(''); refresh(); toast('Vorlage gespeichert; sie steht jetzt im +-Menü'); }
+    catch (e) { toast((e as Error).message); }
+  };
   return (
     <>
       <TopBar title="iPhone-Integration" large={false} onBack={pop} />
       <BadgeSection />
-      <h2 className="small muted" style={{ margin: '16px 4px 4px', textTransform: 'uppercase' }}>Kurzbefehle & Links</h2>
-      <p className="small muted" style={{ padding: '0 4px' }}>
-        Ein Link füllt in MyHome ein Formular vor (Ausgabe, Aufgabe, Einkauf, Vorrat, Zählerstand). Gespeichert wird nie automatisch: erst nach dem Entsperren und mit „Speichern“. Den Link kannst du in der App „Kurzbefehle“ mit der Aktion „URL öffnen“ verwenden, z. B. für Siri, einen NFC-Aufkleber oder „Wenn ich nach Hause komme“.
-      </p>
-      <Section title="1. Erst testen">
-        <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span className="small">iOS öffnet Links aus Kurzbefehlen oft in Safari statt in der installierten App. Safari hat getrennte Daten; dann erscheint dort die Einrichtung. Lege zuerst einen Kurzbefehl mit diesem Test-Link an und starte ihn: Erscheint in MyHome „Link-Test“, funktionieren Links auf deinem iPhone.</span>
-          <code className="small" style={{ wordBreak: 'break-all' }} data-testid="test-link">{test}</code>
-          <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="chip" onClick={() => void copy(test)}>Test-Link kopieren</button>
-            <a className="chip" style={{ textDecoration: 'none', color: 'var(--text)' }} href={test.slice(test.indexOf('#'))}>Hier ausprobieren</a>
-          </div>
+      <Section title="Schnellvorlagen">
+        <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="vorlagen">
+          <span className="small">Häufige Einträge mit einem Tipp: Vorlagen erscheinen oben im +-Menü und öffnen ein vorausgefülltes Formular. Gespeichert wird erst mit „Speichern“.</span>
+          {tpls.data?.length === 0 && <span className="small muted">Noch keine Vorlage. Lege unten eine an.</span>}
+          {tpls.data?.map((t) => (
+            <div key={t.id} className="row" style={{ gap: 8, alignItems: 'center' }}>
+              <span style={{ flex: 1 }}>{t.name}<span className="small muted" style={{ display: 'block' }}>{QUICK_TYPE_LABEL[new URLSearchParams(t.query).get('typ') as Typ] ?? ''}</span></span>
+              <button type="button" className="chip" aria-label={`Vorlage ${t.name} löschen`} onClick={async () => { await app.removeQuickTemplate(t.id); refresh(); }}>Löschen</button>
+            </div>
+          ))}
         </div>
       </Section>
-      <Section title="2. Link bauen">
+      <Section title="Vorlage oder Link anlegen">
         <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="field"><label htmlFor="sc-typ">Art</label>
             <select id="sc-typ" className="input" value={typ} onChange={(e) => setTyp(e.target.value as Typ)}>
@@ -86,12 +91,21 @@ export function ShortcutsPage() {
               <input id={`sc-${k}`} className="input" placeholder={hint} value={vals[`${typ}.${k}`] ?? ''} onChange={(e) => setVals({ ...vals, [`${typ}.${k}`]: e.target.value })} />
             </div>
           ))}
+          <div className="field"><label htmlFor="sc-name">Name der Vorlage</label><input id="sc-name" className="input" placeholder="z. B. Bäcker" value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <button type="button" className="btn" disabled={!name.trim()} onClick={() => void saveTemplate()}>Als Vorlage speichern</button>
+          <span className="small muted">Leere Felder fragt MyHome beim Öffnen ab.</span>
+        </div>
+      </Section>
+      <Section title="Links für Kurzbefehle">
+        <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span className="small">Dieselben Angaben als Link, z. B. für die App „Kurzbefehle“ (Aktion „URL öffnen“). <b>Auf deinem iPhone öffnet iOS solche Links in Safari statt in MyHome</b> (getestet am 10.12.2026); Safari hat getrennte Daten. Nutze deshalb die Schnellvorlagen. Der Link-Test bleibt, falls sich das mit einem iOS-Update ändert.</span>
           <code className="small" style={{ wordBreak: 'break-all' }} data-testid="gebauter-link">{url}</code>
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="chip" onClick={() => void copy(url)}>Link kopieren</button>
             <a className="chip" style={{ textDecoration: 'none', color: 'var(--text)' }} href={url.slice(url.indexOf('#'))}>Hier ausprobieren</a>
+            <button type="button" className="chip" onClick={() => void copy(test)}>Test-Link kopieren</button>
           </div>
-          <span className="small muted">Leere Felder fragt MyHome beim Öffnen ab. Ein Link enthält nur, was du hier einträgst; lege keine privaten Angaben in Kurzbefehle, die du teilst.</span>
+          <code className="small muted" style={{ wordBreak: 'break-all' }} data-testid="test-link">{test}</code>
         </div>
       </Section>
     </>

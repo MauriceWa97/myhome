@@ -177,6 +177,11 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Standard „aus“, weil die Zahl auch bei gesperrtem iPhone sichtbar ist. Zählt offene, nicht zurückgestellte Hinweise des persönlichen Datenraums (nie Simulation), „nur wichtige“ = Warnung und kritisch.
 - Aktualisierung nach jeder Hinweis-Auswertung (`AppService.updateBadge`), also nur bei geöffneter App; im Hintergrund bräuchte es Web-Push (E-12, nur Vorlage).
 
+### ADR-044 Schnellvorlagen statt Kurzbefehle – UMGESETZT in 0.46.0
+- [BESTÄTIGT] Link-Test des Auftraggebers am 10.12.2026: Ein Kurzbefehl mit „URL öffnen“ startet Safari, nicht die Home-Bildschirm-App. Safari hat getrennte Daten; Kurzbefehle-Vorlagen (Siri, NFC, Standort) sind als PWA damit nicht nutzbar.
+- Ersatz innerhalb der App: Schnellvorlagen im +-Menü. Gespeichert als geprüfte Link-Parameter (gleiches Format und gleiche Prüfung wie ADR-042) in den Einstellungen des jeweiligen Datenraums, höchstens 12; ungültige Einträge werden beim Laden verworfen. Eine Vorlage füllt nur vor, gespeichert wird mit „Speichern“.
+- Link-Format und Link-Test bleiben erhalten, falls iOS das Verhalten ändert.
+
 ### Abnahme Phase 9 und Freigabe Phase 10 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 9 (bis Version 0.42.0) abgenommen und Phase 10 (Erweiterte iPhone-Integration) freigegeben. E-16 ist entschieden: vorerst keine KI-Schnittstelle, der Assistent bleibt regelbasiert und sendet nichts. Phase 10 wird als PWA umgesetzt (E-14); Web-Push (E-12) nur als Vorlage.
 

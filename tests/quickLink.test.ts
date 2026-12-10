@@ -42,3 +42,22 @@ describe('App-Kennzeichen', () => {
     expect(badgeCount(open, 'alle')).toBe(3);
   });
 });
+
+import { makeTemplate, templateIntent, validTemplates } from '../src/core/quickLink';
+describe('Schnellvorlagen', () => {
+  it('prüft Name, Werte und Anzahl', () => {
+    const t = makeTemplate(' Bäcker ', { typ: 'ausgabe', betrag: '3,50', text: 'Bäckerei', zweck: ' ' }, [], T, 'id1');
+    expect(t).toEqual({ id: 'id1', name: 'Bäcker', query: 'typ=ausgabe&betrag=3%2C50&text=B%C3%A4ckerei' });
+    expect(templateIntent(t, T)).toEqual({ typ: 'ausgabe', betrag: '3,50', text: 'Bäckerei', zweck: null });
+    expect(() => makeTemplate('bäcker', { typ: 'einkauf', artikel: 'Brot' }, [t], T, 'x')).toThrow('Name schon vergeben');
+    expect(() => makeTemplate('X', { typ: 'ausgabe', betrag: 'viel' }, [], T, 'x')).toThrow('Betrag ungültig');
+    expect(() => makeTemplate('X', { typ: 'test' }, [], T, 'x')).toThrow(QuickLinkError);
+    expect(() => makeTemplate('', { typ: 'einkauf', artikel: 'Brot' }, [], T, 'x')).toThrow('Name fehlt');
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: `V${i}`, query: 'typ=einkauf&artikel=A' }));
+    expect(() => makeTemplate('neu', { typ: 'einkauf', artikel: 'Brot' }, many, T, 'x')).toThrow('Höchstens 12');
+  });
+  it('verwirft kaputte gespeicherte Vorlagen', () => {
+    expect(validTemplates('x', T)).toEqual([]);
+    expect(validTemplates([{ id: 'a', name: 'ok', query: 'typ=einkauf&artikel=Milch' }, { id: 'b', name: 'kaputt', query: 'typ=loeschen' }, { id: 1 }], T).map((t) => t.id)).toEqual(['a']);
+  });
+});

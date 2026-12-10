@@ -2135,10 +2135,26 @@ test('Schnellerfassung per Link: Hinweis vor der Einrichtung, Vorausfüllen, Bes
   await page.getByLabel('Betrag').fill('3,50');
   await page.getByLabel('Empfänger').fill('Bäckerei');
   await expect(page.getByTestId('gebauter-link')).toContainText('#/neu?typ=ausgabe&betrag=3%2C50&text=B%C3%A4ckerei');
-  await page.screenshot({ path: 'e2e-out/58-kurzbefehle.png', fullPage: false });
   await page.getByLabel('Art').selectOption('einkauf');
   await page.getByLabel('Artikel').fill('Brot');
-  await page.getByRole('link', { name: 'Hier ausprobieren' }).nth(1).click();
+  await page.getByRole('link', { name: 'Hier ausprobieren' }).click();
   await expect(page.getByRole('dialog', { name: 'Einkauf aus Link' }).getByLabel('Artikel')).toHaveValue('Brot');
+  await page.keyboard.press('Escape');
+
+  // Schnellvorlage anlegen und im +-Menü mit einem Tipp nutzen
+  await page.getByLabel('Name der Vorlage').fill('Brot');
+  await page.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+  await expect(page.getByText('Vorlage gespeichert; sie steht jetzt im +-Menü')).toBeVisible();
+  await page.getByLabel('Name der Vorlage').fill('brot');
+  await page.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+  await expect(page.getByText('Name schon vergeben')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Vorlage Brot löschen' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/58-kurzbefehle.png', fullPage: false });
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByRole('group', { name: 'Schnellvorlagen' }).getByRole('button', { name: 'Brot' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Einkauf' });
+  await expect(dlg.getByLabel('Artikel')).toHaveValue('Brot');
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Auf die Einkaufsliste gesetzt')).toBeVisible();
   expect(errors).toEqual([]);
 });
