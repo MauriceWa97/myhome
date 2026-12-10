@@ -3,7 +3,7 @@
 Stand: 10.12.2026 · Version 0.46.0 · https://mauricewa97.github.io/myhome/
 
 ## 1. Ergebnis
-MyHome ist eine installierbare iPhone-Web-App (PWA) für eine Person, vollständig lokal und verschlüsselt, ohne laufende Kosten. Alle elf Phasen des Entwicklungsplans sind umgesetzt; Phasen 0 bis 9 sind abgenommen, Phase 10 liegt zur Abnahme vor.
+MyHome ist eine installierbare iPhone-Web-App (PWA) für eine Person, vollständig lokal und verschlüsselt, ohne laufende Kosten. Alle elf Phasen des Entwicklungsplans sind umgesetzt; alle Phasen sind abgenommen (Phase 10 am 10.12.2026). Es folgt die Praxisphase.
 
 | Bereich | Umfang |
 |---|---|

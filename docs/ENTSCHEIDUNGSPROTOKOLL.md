@@ -182,6 +182,9 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Ersatz innerhalb der App: Schnellvorlagen im +-Menü. Gespeichert als geprüfte Link-Parameter (gleiches Format und gleiche Prüfung wie ADR-042) in den Einstellungen des jeweiligen Datenraums, höchstens 12; ungültige Einträge werden beim Laden verworfen. Eine Vorlage füllt nur vor, gespeichert wird mit „Speichern“.
 - Link-Format und Link-Test bleiben erhalten, falls iOS das Verhalten ändert.
 
+### Abnahme Phase 10 und Projektabschluss (10.12.2026)
+[BESTÄTIGT] Der Auftraggeber hat Phase 10 (bis Version 0.46.0) und damit alle Phasen abgenommen. Es beginnt die Praxisphase. Offen bleiben E-06, E-10, E-12 und F-HW-1 bis F-HW-3; eine native App wird erst nach Praxiserfahrung neu bewertet.
+
 ### Abnahme Phase 9 und Freigabe Phase 10 (09.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 9 (bis Version 0.42.0) abgenommen und Phase 10 (Erweiterte iPhone-Integration) freigegeben. E-16 ist entschieden: vorerst keine KI-Schnittstelle, der Assistent bleibt regelbasiert und sendet nichts. Phase 10 wird als PWA umgesetzt (E-14); Web-Push (E-12) nur als Vorlage.
 
