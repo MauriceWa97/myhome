@@ -15,7 +15,7 @@ Letzte Aktualisierung: 10.12.2026
 | 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
 | 9 Intelligenter Assistent | **abgenommen 09.12.2026** (0.42.0; E-16: vorerst keine KI) |
 | 10 Erweiterte iPhone-Integration | **abgenommen am 10.12.2026** (0.46.0; Abschlussbericht `docs/ABSCHLUSSBERICHT.md`). Projekt in der Praxisphase. iPhone-Prüfliste (12 Punkte) am 10.12.2026 bestanden. |
-| 11 Vervollständigung und Systemintegration | **in Arbeit** (freigegeben 10.12.2026) |
+| 11 Vervollständigung und Systemintegration | **umgesetzt 10.12.2026** (0.50.0), Abnahme und iPhone-Prüfung ausstehend |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -74,7 +74,10 @@ Letzte Aktualisierung: 10.12.2026
 | 11.5 | Widget-Schnittstelle + Ersatzlösungen (ADR-051) | Ersatzlösung; echte Widgets nur nativ |
 | 11.6 | NFC über Kurzbefehle-Automation (ADR-050) | Ersatzlösung; nicht auf dem iPhone verifiziert |
 | 11.7 | Anwesenheit (ADR-049) | fertig 0.49.0; nicht auf dem iPhone verifiziert |
-| 11.8–11.11 | Smart-Home-Modell, Fernzugriff App-Seite, Assistent, Gesamtprüfung | in Arbeit |
+| 11.8 | Gerätemodell erweitert, Diagnose, Alarme, Geräte-Suche (ADR-052) | fertig 0.50.0; nur simuliert bzw. gegen Nachbau |
+| 11.9 | Fernzugriff App-Seite (ADR-053) | vorbereitet 0.50.0; gesperrt bis F-HW-1, Tunnel E-10 offen |
+| 11.10 | Assistent: Sparpotenzial, Automatisierungs-Vorschläge, Ermüdungsschutz (ADR-054) | fertig 0.50.0 |
+| 11.11 | Soll-Ist-Matrix, Abschlussbericht, Dokumente | fertig (`docs/SOLL-IST-MATRIX.md`, `docs/ABSCHLUSSBERICHT-PHASE11.md`) |
 
 ## Phase 10 – Erweiterte iPhone-Integration (freigegeben 09.12.2026, Variante PWA)
 | AP | Inhalt | Stand |
@@ -132,6 +135,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.50.0: 359 Einheits-/Integrationstests (neu: Gerätemodell/Diagnose, Fernzugriffs-Verbinder gegen nachgebaute Gegenstelle, Assistent 11.10) und 41 End-to-End-Abläufe grün (Smart Home mit Wassermelder und Diagnose, Fernzugriff). Nur Chrome am Rechner.
 - Ab 0.49.0: 348 Einheits-/Integrationstests (neu: automatische Sicherung, Erinnerungen, Sprache, Anwesenheit/NFC, Widget-Daten) und 41 End-to-End-Abläufe grün (neu: Erinnerungszentrale; Kurzbefehle, Sprache, NFC, Anwesenheit, Widgets). Nur Chrome am Rechner; iPhone-Prüfung offen.
 - Ab 0.48.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Layout-Anpassung iPhone 14 Plus, Sichtprüfung bei 428 × 926 pt).
 - Ab 0.47.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Nachladen der Modul-Bildschirme; der Wunschliste-Ablauf deckte einen Fehler beim Sprung zur Bestellung auf, behoben).

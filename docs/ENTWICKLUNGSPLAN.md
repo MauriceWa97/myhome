@@ -82,5 +82,8 @@ Regelkatalog (Budget, Fristen, auffällige Ausgaben, Verbrauch, Einsparpotenzial
 ## Phase 10 – Erweiterte iPhone-Integration
 PWA: Kurzbefehle-Vorlagen (URL-Schema für Schnellerfassung, NFC- und Standort-Automationen über Kurzbefehle), Web Push (optional, nach Freigabe), Badges. Variante C: Widgets, App Intents/Siri, Core NFC, Geofencing, lokale Benachrichtigungen, Teilen-Erweiterung.
 
+## Phase 11 – Vervollständigung und Systemintegration (freigegeben 10.12.2026)
+11.1 automatische Sicherungen · 11.2 Erinnerungszentrale · 11.3 Kurzbefehle · 11.4 Sprache · 11.5 Widgets · 11.6 NFC · 11.7 Anwesenheit · 11.8 Smart-Home-Modell · 11.9 Fernzugriff (App-Seite) · 11.10 Assistent · 11.11 Gesamtprüfung mit Soll-Ist-Matrix. Umgesetzt in 0.49.0 und 0.50.0; Ergebnis `docs/ABSCHLUSSBERICHT-PHASE11.md`. Nicht Teil: native App, Push-Server, reale Geräte/VPN (eigene Freigaben).
+
 ## Querschnitt in jeder Phase
 Tests, Dokumentation, CHANGELOG, Projektstatus, Backup-Kompatibilität, Barrierefreiheit, Performance-Messung, Sicherheitsreview der Änderungen.

@@ -1992,6 +1992,19 @@ test('Smart Home: simulierte Geräte, Bestätigung für hohe Sicherheitsklasse, 
   const z = page.getByRole('dialog', { name: 'Strom-Messgerät' });
   await expect(z.getByText('Messwerte übernehmen', { exact: false }).first()).toBeVisible();
   await expect(z.getByText(/Kein passender Zähler \(kWh\)/)).toBeVisible();
+  await z.press('Escape');
+
+  // 11.8: Wassermelder simuliert auslösen, Diagnose mit getrenntem Gerät
+  await page.getByTestId('zustand-Wassermelder Küche').click();
+  const wm2 = page.getByRole('dialog', { name: 'Wassermelder Küche' });
+  await wm2.getByRole('button', { name: 'Wasseralarm auslösen' }).click();
+  await expect(wm2.getByTestId('geraet-zustand')).toHaveText('ALARM: Wasser erkannt');
+  await wm2.getByRole('button', { name: 'Fehlerfall: Verbindung trennen' }).click();
+  await wm2.press('Escape');
+  await expect(page.getByText(/1 von 16 Geräten auffällig/)).toBeVisible();
+  await page.getByRole('button', { name: 'Details' }).click();
+  await expect(page.getByTestId('diagnose-status').filter({ hasText: 'nicht erreichbar' })).toHaveCount(1);
+  await page.screenshot({ path: 'e2e-out/55-smarthome-diagnose.png', fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -2289,4 +2302,17 @@ test('Kurzbefehle, Sprache, NFC und Anwesenheit (11.3–11.7)', async ({ page, c
   await page.getByRole('button', { name: 'Ausführlich' }).click();
   await expect(page.getByTestId('widget-vorschau')).toContainText('Milch');
   await page.screenshot({ path: 'e2e-out/95-widgets.png' });
+
+  // Fernzugriff (11.9): Adresse prüfen und speichern, Verbindung bleibt gesperrt
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Fernzugriff/ }).click();
+  await expect(page.getByTestId('fern-status')).toHaveText(/gesperrt/);
+  await page.getByLabel('Adresse Unterwegs').fill('http://ha.beispiel.ts.net');
+  await page.getByRole('button', { name: 'Speichern' }).nth(1).click();
+  await expect(page.getByRole('alert')).toContainText('https');
+  await page.getByLabel('Adresse Unterwegs').fill('https://ha.beispiel.ts.net');
+  await page.getByRole('button', { name: 'Speichern' }).nth(1).click();
+  await expect(page.getByText('Adresse gespeichert')).toBeVisible();
+  await expect(page.getByLabel('Verbindungsweg Unterwegs')).toHaveValue('tailscale');
+  await page.screenshot({ path: 'e2e-out/96-fernzugriff.png' });
 });

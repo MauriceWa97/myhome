@@ -8,6 +8,7 @@ import { TAG_ACTION_TYPES, tagCommand, tagIntent } from '../../core/nfc';
 import { SOURCE_LABEL, type PresencePrefs } from '../../core/presence';
 import { QUICK_ACTIONS, type WidgetPrivacy } from '../../core/widgetData';
 import { saveFile } from '../../platform/files';
+import { CONN_LABEL, ROUTE_LABEL, VIA_LABEL, type Route, type Via } from '../../modules/devices/remote';
 
 const copyText = async (s: string, toast: (m: string) => void, ok: string) => {
   try { await navigator.clipboard.writeText(s); toast(ok); } catch { toast('Kopieren nicht möglich'); }
@@ -211,5 +212,48 @@ export function WidgetsPage() {
         <button className="btn" style={{ margin: '8px 16px', width: 'calc(100% - 32px)' }} disabled={!s} onClick={() => void exportJson()}>Momentaufnahme sichern</button>
       </Section>
     </>
+  );
+}
+
+/** Fernzugriff (11.9): Adressen für Heimnetz und unterwegs, Status. Verbindung erst nach Freigabe F-HW-1. */
+export function RemotePage() {
+  const { app, pop, tick, refresh, toast } = useApp();
+  const profiles = useAsync(() => app.remoteProfiles(), [tick]);
+  const status = app.remoteStatus();
+  return (
+    <>
+      <TopBar title="Fernzugriff" onBack={pop} />
+      <Section title="Status" footer="MyHome verbindet sich erst mit Home Assistant, wenn du reale Geräte freigibst (F-HW-1). Dann wird zuerst die Heimnetz-Adresse versucht, unterwegs die zweite; bei Abbruch verbindet die App mit wachsenden Wartezeiten neu.">
+        <Row title="Home Assistant" sub={status.route ? ROUTE_LABEL[status.route] : 'kein Weg aktiv'} chevron={false} right={<span className="badge" data-testid="fern-status">{CONN_LABEL[status.state]}</span>} />
+      </Section>
+      {profiles.data && (['lokal', 'fern'] as Route[]).map((r) => <RouteForm key={`${r}:${profiles.data?.find((p) => p.route === r)?.url ?? ''}`} route={r} current={profiles.data?.find((p) => p.route === r) ?? null} onSaved={(m) => { refresh(); toast(m); }} app={app} />)}
+      <Section title="Sicherheit">
+        <p className="small" style={{ margin: '8px 16px' }}>Nur https-Adressen (die App läuft über HTTPS). Zugangsdaten gehören nie in die Adresse; der Zugangstoken wird erst nach der Freigabe abgefragt und nur im verschlüsselten Datenbestand gehalten. Empfohlen ist Tailscale: Home Assistant bleibt aus dem Internet unerreichbar, nur deine Geräte sehen es (Entscheidungsvorlage Fernzugriff, E-10 offen). Ein Tunnel oder VPN wird nicht von MyHome eingerichtet.</p>
+      </Section>
+    </>
+  );
+}
+
+function RouteForm({ route, current, onSaved, app }: { route: Route; current: { url: string; via: Via } | null; onSaved: (m: string) => void; app: ReturnType<typeof useApp>['app'] }) {
+  const [url, setUrl] = useState(current?.url ?? '');
+  const [via, setVia] = useState<Via>(current?.via ?? (route === 'lokal' ? 'heimnetz' : 'tailscale'));
+  const [err, setErr] = useState<string | null>(null);
+  const id = `fern-${route}`;
+  return (
+    <Section title={ROUTE_LABEL[route]}>
+      <div style={{ padding: '0 16px' }}>
+        <div className="field"><label htmlFor={`${id}-url`}>Adresse {ROUTE_LABEL[route]}</label>
+          <input id={`${id}-url`} className="input" inputMode="url" autoCapitalize="off" placeholder={route === 'lokal' ? 'https://homeassistant.local:8123' : 'https://ha.dein-netz.ts.net'} value={url} onChange={(e) => { setUrl(e.target.value); setErr(null); }} /></div>
+        <div className="field"><label htmlFor={`${id}-via`}>Verbindungsweg {ROUTE_LABEL[route]}</label>
+          <select id={`${id}-via`} className="input" value={via} onChange={(e) => setVia(e.target.value as Via)}>
+            {(Object.keys(VIA_LABEL) as Via[]).map((v) => <option key={v} value={v}>{VIA_LABEL[v]}</option>)}
+          </select></div>
+        {err && <p className="small" role="alert" style={{ color: 'var(--crit)' }}>{err}</p>}
+        <div className="row" style={{ gap: 8, margin: '8px 0' }}>
+          <button type="button" className="btn" style={{ width: 'auto' }} onClick={async () => { try { await app.setRemoteProfile(route, { url, via }); onSaved('Adresse gespeichert'); } catch (e) { setErr((e as Error).message); } }}>Speichern</button>
+          {current && <button type="button" className="btn secondary" style={{ width: 'auto' }} onClick={async () => { await app.setRemoteProfile(route, null); setUrl(''); onSaved('Adresse entfernt'); }}>Entfernen</button>}
+        </div>
+      </div>
+    </Section>
   );
 }

@@ -104,3 +104,30 @@ export async function snoozeNotice(db: SqlDatabase, id: string, until: Date | nu
 export async function restoreNotice(db: SqlDatabase, id: string) {
   await db.run("UPDATE notice SET status = 'gesehen', snoozed_until = NULL, updated_at = ? WHERE id = ? AND status = 'ignoriert'", [nowIso(), id]);
 }
+
+/**
+ * Ermüdungsschutz (11.10): Regeln, deren Hinweise (nur „info“) in den letzten 90 Tagen mindestens `min`-mal
+ * ausgeblendet wurden. Die Oberfläche schlägt vor, die Regel abzuschalten oder die Schwelle zu ändern – automatisch
+ * abgeschaltet wird nichts.
+ */
+export async function quietCandidates(db: SqlDatabase, now = new Date(), min = 3): Promise<{ ruleId: string; count: number; lastTitle: string }[]> {
+  const since = new Date(now.getTime() - 90 * 86400000).toISOString();
+  return db.query<{ ruleId: string; count: number; lastTitle: string }>(
+    `SELECT rule_id AS ruleId, COUNT(*) AS count, (SELECT title FROM notice n2 WHERE n2.rule_id = n.rule_id AND n2.status = 'ignoriert' ORDER BY updated_at DESC LIMIT 1) AS lastTitle
+     FROM notice n WHERE status = 'ignoriert' AND severity = 'info' AND deleted_at IS NULL AND updated_at >= ? GROUP BY rule_id HAVING COUNT(*) >= ? ORDER BY count DESC`,
+    [since, min]);
+}
+
+/** Bündelt viele gleichartige Info-Hinweise: je Regel die ersten `keep`, der Rest als „weitere ähnliche“. */
+export function groupInfo(list: NoticeRow[], keep = 2): { shown: NoticeRow[]; folded: Map<string, NoticeRow[]> } {
+  const per = new Map<string, number>();
+  const shown: NoticeRow[] = [];
+  const folded = new Map<string, NoticeRow[]>();
+  for (const n of list) {
+    const c = (per.get(n.rule_id) ?? 0) + 1;
+    per.set(n.rule_id, c);
+    if (n.severity !== 'info' || c <= keep) shown.push(n);
+    else folded.set(n.rule_id, [...(folded.get(n.rule_id) ?? []), n]);
+  }
+  return { shown, folded };
+}

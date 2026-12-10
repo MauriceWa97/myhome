@@ -2,6 +2,8 @@
 
 Stand: 08.12.2026 · Der vollständige Funktionsumfang je Modul ist im Projektauftrag v0.3 festgelegt **[BESTÄTIGT]** und in ANFORDERUNGEN.md referenziert. Hier: Zuordnung, Phase, technische Machbarkeit in Variante B (PWA) und Hinweise.
 
+**Aktueller Umsetzungsstand je Modul (Phase 11): `docs/SOLL-IST-MATRIX.md`.**
+
 Legende Machbarkeit PWA: ✅ voll · ⚠️ mit Einschränkung/Umweg · ❌ nur nativ (Variante C)
 
 | Nr | Modul | ID | Tab | Phase | PWA | Hinweise / Einschränkungen |

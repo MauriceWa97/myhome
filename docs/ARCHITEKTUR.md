@@ -64,6 +64,11 @@ Regeln:
 | Benachrichtigungs-Port | Zentral. Web: Hinweis in App + Export als ICS-Kalender mit Alarmen; optional Web Push. |
 | Suche | Globale Suche über FTS5-Index, in den jedes Modul seine Einträge einspeist. |
 | Protokoll | Strukturiertes lokales Log (Level, Modul, Ereignis, keine personenbezogenen Inhalte), Ringpuffer. |
+| Automatische Sicherung (11.1) | `core/backup/autoBackup.ts`: verschlüsselte, zurückgelesene und geprüfte Versionen in OPFS `autobackup/`, Auslöser Start/Änderung/Verlassen/Zeitplan, Aufbewahrung; kein Hintergrund. |
+| Erinnerungszentrale (11.2) | `core/notify.ts`: sammelt Termine, Fristen, Aufgaben, Vorräte, Forderungen und Hinweise über Modul-APIs; Prioritäten, Ruhezeit, Verlauf, Entdoppelung; Kalenderdatei mit Weckern. |
+| Befehlsweg (11.3/11.4/11.6) | `core/quickLink.ts` (Befehle `myhome:…`, geprüft), `core/spoken.ts` (lokale Spracherkennung), `core/nfc.ts` (Tag-Kennungen). Alles mündet in ein vorausgefülltes Formular; gespeichert wird erst nach Entsperren und Bestätigung. |
+| Anwesenheit (11.7) | `core/presence.ts`: Status mit Quelle, Verzögerungen gegen Flattern, Verlauf; löst Automatisierungen aus. Keine Dauerortung. |
+| Widget-Schnittstelle (11.5) | `core/widgetData.ts`: Format myhome-widget/1, standardmäßig ohne Beträge und Namen. |
 | Migration | Versionierte, vorwärtsgerichtete SQL-Migrationen pro Modul; vor jeder Migration automatisches lokales Backup. |
 
 ## 5. Datenfluss-Beispiel „Waschmaschine“
@@ -89,7 +94,7 @@ Wechsel nur über Einstellungen mit Bestätigung. Kein Export/Import zwischen R�
 `Residence` (Wohnung) ist eine Kern-Entität mit Zeitraum (Einzug/Auszug). Räume, Zähler, Mietvertrag, Abfallkalender und Smart-Home-Geräte hängen an der Wohnung. Inventar-Gegenstände haben einen aktuellen Standort (Raum), der beim Umzug umgehängt wird. Historische Daten bleiben der alten Wohnung zugeordnet.
 
 ## 8. Smart Home
-Siehe SMART-HOME-KONZEPT.md. Kurz: einheitliches Geräte-/Fähigkeitsmodell, Adapter für Home Assistant (bevorzugt), Simulator und später direkte Herstellerschnittstellen.
+Siehe SMART-HOME-KONZEPT.md. Kurz: einheitliches Geräte-/Fähigkeitsmodell (15 Gerätearten seit 11.8, Melder nur lesend), Adapter für Home Assistant (bevorzugt, Geräte-Suche mit Begründung für nicht unterstützte Entitäten), Simulator und später direkte Herstellerschnittstellen. Diagnose je Gerät (Erreichbarkeit, letzte Meldung, Batterie, Fehler 24 h). Fernzugriff App-Seite (`modules/devices/remote.ts`): Verbinder mit Heimnetz- und Fern-Adresse, lokal zuerst, Wiederverbindung mit Wartezeiten, gesperrt bis F-HW-1; Tunnel/VPN liegt außerhalb der App (E-10).
 
 ## 9. Updates und Versionierung
 - Semantische Versionierung der App; DB-Schemaversion pro Modul.

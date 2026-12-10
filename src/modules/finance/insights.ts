@@ -104,6 +104,27 @@ export function recurringWithoutSeries(all: Transaction[], currentMonth: string)
   }
   return out.sort((a, b) => (b.yearlyMinor > a.yearlyMinor ? 1 : -1));
 }
+export interface FrequentSmall { payee: string; key: string; count: number; totalMinor: bigint; yearlyMinor: bigint }
+/**
+ * Sparpotenzial (11.10): häufige kleine Ausgaben bei derselben Gegenpartei in den letzten `days` Tagen
+ * (mindestens `minCount` Buchungen, jede höchstens `maxMinor`). Hochrechnung aufs Jahr: Summe × 365 / days.
+ */
+export function frequentSmall(all: Transaction[], today: string, o: { days: number; minCount: number; maxMinor: bigint }): FrequentSmall[] {
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - (o.days - 1) * 86400000).toISOString().slice(0, 10);
+  const groups = new Map<string, Transaction[]>();
+  for (const t of all.filter((x) => isExpense(x) && x.booking_date >= from && x.booking_date <= today && abs(x.amount.minor) <= o.maxMinor)) {
+    const k = norm(t.counterparty);
+    if (!k) continue;
+    groups.set(k, [...(groups.get(k) ?? []), t]);
+  }
+  const out: FrequentSmall[] = [];
+  for (const [k, list] of groups) {
+    if (list.length < o.minCount) continue;
+    const total = list.reduce((a, t) => a + abs(t.amount.minor), 0n);
+    out.push({ payee: list[0]!.counterparty!, key: k, count: list.length, totalMinor: total, yearlyMinor: (total * 365n) / BigInt(o.days) });
+  }
+  return out.sort((a, b) => (b.totalMinor > a.totalMinor ? 1 : -1));
+}
 /** Passt eine Gegenpartei zu einem Vertrag (Anbieter oder Name)? */
 export function matchesContract(payeeKey: string, contracts: { name: string; provider: string | null }[]): boolean {
   return contracts.some((c) => [c.provider, c.name].map(norm).some((n) => n && (payeeKey.includes(n) || n.includes(payeeKey))));

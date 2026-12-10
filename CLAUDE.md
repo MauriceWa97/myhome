@@ -31,7 +31,10 @@ Gewöhnliche technische Detailentscheidungen trifft die KI selbst und dokumentie
 12. Jede Schemaänderung = versionierte Migration + Migrationstest; vor Migration automatisches Backup.
 13. Keine externen Dienste/KI ohne Opt-in und Freigabe; private Daten nie ungefragt an KI.
 14. Kritische Smart-Home-Aktionen: Sicherheitsklasse „hoch“, Bestätigung, keine reale Ausführung ohne F-HW-Freigabe.
-15. UI: nur Dark Mode, Design-Tokens aus `docs/DESIGNKONZEPT.md`, Barrierefreiheit (WCAG AA).
+15. Externe Befehle (Kurzbefehle, NFC, Sprache, Links) nur über den geprüften Befehlsweg: nie ohne Entsperren, nie ohne Bestätigung speichern.
+16. Texte außerhalb der App (Kalender-Wecker, Widget-Daten, Kennzeichen) standardmäßig ohne Beträge und Namen.
+17. Nur am Rechner getestete Funktionen als „noch nicht auf dem iPhone verifiziert“ kennzeichnen; keine vollständige Umsetzung behaupten, wo nur Simulation, Ersatzlösung oder Vorbereitung besteht.
+18. UI: nur Dark Mode, Design-Tokens aus `docs/DESIGNKONZEPT.md`, Barrierefreiheit (WCAG AA).
 
 ## Arbeitsweise je Arbeitspaket
 Code analysieren → Lösung wählen → implementieren → Tests schreiben → Tests ausführen → Fehler beheben → Regressionen prüfen → Doku, Status, Changelog aktualisieren → lokaler Git-Commit (sobald freigegeben, E-11). Kennzeichnung in Dokumenten: [BESTÄTIGT], [EMPFEHLUNG], [OFFEN], [ANNAHME], [UNVERIFIZIERT].

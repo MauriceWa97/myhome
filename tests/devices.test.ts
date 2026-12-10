@@ -88,7 +88,7 @@ describe('Geräte im Simulationsraum', () => {
 
   it('Beispielgeräte und Zeitraffer mit Ereignissen', async () => {
     const { dev } = await setup();
-    expect(await dev.seedDemo()).toBe(11);
+    expect(await dev.seedDemo()).toBe(16);
     const wm = (await dev.list()).find((d) => d.kind === 'waschmaschine')!;
     await dev.execute(wm.id, { name: 'programm-start', value: 'Kurz 30 °C|30' }, { now: new Date(NOW.getTime() - 60_000) });
     const off = (await dev.list()).find((d) => d.kind === 'sensor')!;

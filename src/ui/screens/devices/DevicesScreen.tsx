@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, Sheet, TopBar, fmtDateTime, useAsync } from '../../components/common';
 import { Icon } from '../../components/Icon';
-import { KINDS, SECURITY_LABEL, commandsFor, securityOf, stateText, unitFactor, type Command, type Device, type Kind } from '../../../modules/devices/devices';
+import { HEALTH_LABEL, KINDS, SECURITY_LABEL, TRIGGERABLE, commandsFor, securityOf, stateText, unitFactor, type Command, type Device, type Kind } from '../../../modules/devices/devices';
 
 const SPEEDS = [1, 60, 3600] as const;
 const fmtSim = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} Std. ${m} Min.` : `${m} Min.`; };
@@ -24,6 +24,7 @@ export function DevicesScreen() {
         <p className="muted">Noch keine echten Geräte verbunden. Home Assistant wird erst nach deiner Freigabe angebunden. Zum Ausprobieren wechselst du unter Einstellungen → Datenraum in den Simulationsraum.</p>
       )}
       {sim && <TimeLapse />}
+      {devices.length > 0 && <Diagnosis />}
       {groups.map((g) => (
         <Section key={g} title={g}>
           {devices.filter((d) => (d.roomName ?? 'Ohne Raum') === g).map((d) => (
@@ -43,7 +44,7 @@ export function DevicesScreen() {
         <button type="button" className="btn secondary" onClick={async () => { await app.devices.seedDemo(); refresh(); }}>Beispielgeräte anlegen</button>
       )}
       {sim && <button className="btn" onClick={() => setAdd(true)}><Icon name="plus" size={18} /> Gerät hinzufügen</button>}
-      <p className="footnote">Sicherheitsklassen: niedrig (Licht), mittel (Steckdosen, Saugroboter, Thermostat-Sollwert), hoch (Heizung aus, Türschloss, Wasserventil). „Hoch“ fragt jedes Mal nach Face ID oder Passphrase und wird nie automatisch ausgeführt. Jeder Befehl landet im Protokoll.</p>
+      <p className="footnote">Sicherheitsklassen: niedrig (Licht), mittel (Steckdosen, Saugroboter, Thermostat-Sollwert), hoch (Heizung aus, Türschloss, Wasserventil). Rauch- und Wassermelder sind nur lesend; MyHome ersetzt keinen zertifizierten Melder. „Hoch“ fragt jedes Mal nach Face ID oder Passphrase und wird nie automatisch ausgeführt. Jeder Befehl landet im Protokoll.</p>
       {add && <AddSheet onClose={() => setAdd(false)} />}
       {open && <DeviceSheet id={open} onClose={() => setOpen(null)} onConfirm={(d, cmd, label) => setConfirm({ d, cmd, label })} />}
       {confirm && <ConfirmSheet {...confirm} onClose={() => setConfirm(null)} />}
@@ -117,6 +118,11 @@ function DeviceSheet({ id, onClose, onConfirm }: { id: string; onClose: () => vo
       <p className="small muted">{commandsFor(d.kind, d.state).map((c) => `${c.label}: ${SECURITY_LABEL[securityOf(d.kind, c.cmd)]}`).join(' · ')}</p>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className="chip" onClick={() => setEdit(true)}>Bearbeiten</button>
+        {sim && TRIGGERABLE[d.kind] && d.available && (() => {
+          const t = TRIGGERABLE[d.kind]!;
+          const on = d.state[t.key] === true;
+          return <button type="button" className="chip" onClick={async () => { try { await app.devices.simulateTrigger(d.id, !on); refresh(); } catch (e) { toast((e as Error).message); } }}>{on ? t.off : t.on}</button>;
+        })()}
         {sim && <button type="button" className="chip" onClick={async () => { await app.devices.setAvailable(d.id, !d.available); refresh(); }}>{d.available ? 'Fehlerfall: Verbindung trennen' : 'Verbindung wiederherstellen'}</button>}
         <button type="button" className="chip" onClick={async () => { await app.devices.delete(d.id); refresh(); toast('Gerät entfernt (im Papierkorb)'); onClose(); }}>Entfernen</button>
       </div>
@@ -131,6 +137,26 @@ function DeviceSheet({ id, onClose, onConfirm }: { id: string; onClose: () => vo
       </Section>
       {edit && <EditSheet d={d} onClose={() => setEdit(false)} />}
     </Sheet>
+  );
+}
+
+/** Verbindungsüberwachung und Diagnose (11.8): Erreichbarkeit, letzte Meldung, Batterie, Fehler der letzten 24 h. */
+function Diagnosis() {
+  const { app, tick } = useApp();
+  const [show, setShow] = useState(false);
+  const diag = useAsync(() => app.devices.diagnostics(new Date()), [tick]);
+  const all = diag.data ?? [];
+  const bad = all.filter((d) => d.health !== 'ok');
+  return (
+    <Section title="Diagnose" footer="Simulierte Geräte melden sich nur im Zeitraffer; „meldet sich nicht“ gilt deshalb nur für Home-Assistant-Geräte.">
+      <Row title={bad.length ? `${bad.length} von ${all.length} Geräten auffällig` : `Alle ${all.length} Geräte in Ordnung`} sub={bad.slice(0, 3).map((d) => `${d.name}: ${HEALTH_LABEL[d.health]}`).join(' · ') || undefined}
+        right={<button type="button" className="chip" onClick={() => setShow(!show)}>{show ? 'Weniger' : 'Details'}</button>} chevron={false} />
+      {show && all.map((d) => (
+        <Row key={d.id} title={d.name} chevron={false}
+          sub={[HEALTH_LABEL[d.health], d.lastSeen ? `zuletzt ${fmtDateTime(d.lastSeen)}` : 'noch keine Meldung', d.battery != null ? `Batterie ${d.battery} %` : null, d.errors24h ? `${d.errors24h} Fehler (24 h)${d.lastError ? `: ${d.lastError}` : ''}` : null].filter(Boolean).join(' · ')}
+          right={<span className={`badge ${d.health === 'ok' ? '' : d.health === 'nicht-erreichbar' ? 'crit' : 'warn'}`} data-testid="diagnose-status">{d.health === 'ok' ? 'ok' : HEALTH_LABEL[d.health]}</span>} />
+      ))}
+    </Section>
   );
 }
 

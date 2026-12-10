@@ -12,9 +12,9 @@ import { mapEntity, toService, type HaServiceCall, type HaState } from './homeas
 
 export class DeviceError extends Error {}
 
-export type Capability = 'switch' | 'dimmer' | 'thermostat' | 'sensor.temperature' | 'sensor.humidity' | 'contact' | 'power_meter' | 'vacuum' | 'appliance_state' | 'lock' | 'valve' | 'energy_meter';
+export type Capability = 'switch' | 'dimmer' | 'thermostat' | 'sensor.temperature' | 'sensor.humidity' | 'contact' | 'power_meter' | 'vacuum' | 'appliance_state' | 'lock' | 'valve' | 'energy_meter' | 'alarm.smoke' | 'alarm.water' | 'motion' | 'cover';
 export type Security = 'niedrig' | 'mittel' | 'hoch';
-export type Kind = 'licht' | 'steckdose' | 'thermostat' | 'fenster' | 'sensor' | 'saugroboter' | 'waschmaschine' | 'schloss' | 'ventil' | 'zaehler';
+export type Kind = 'licht' | 'steckdose' | 'thermostat' | 'fenster' | 'sensor' | 'saugroboter' | 'waschmaschine' | 'schloss' | 'ventil' | 'zaehler' | 'rauchmelder' | 'wassermelder' | 'bewegungsmelder' | 'geschirrspueler' | 'rollladen';
 export type Actor = 'nutzer' | 'automatisierung' | 'simulator' | 'gerät';
 export type State = Record<string, string | number | boolean | null>;
 export interface Command { name: string; value?: string | number | null }
@@ -30,6 +30,20 @@ export const KINDS: Record<Kind, { label: string; capabilities: Capability[]; in
   schloss: { label: 'Türschloss', capabilities: ['lock'], initial: { locked: true, battery: 80 } },
   ventil: { label: 'Wasserventil', capabilities: ['valve'], initial: { open: true } },
   zaehler: { label: 'Zähler-Messgerät', capabilities: ['energy_meter'], initial: { value: 12000, unit: 'kWh', rate: 0.3 } },
+  rauchmelder: { label: 'Rauchmelder', capabilities: ['alarm.smoke'], initial: { alarm: false, battery: 95 } },
+  wassermelder: { label: 'Wassermelder', capabilities: ['alarm.water'], initial: { alarm: false, battery: 95 } },
+  bewegungsmelder: { label: 'Bewegungsmelder', capabilities: ['motion'], initial: { motion: false, battery: 90 } },
+  geschirrspueler: { label: 'Geschirrspüler', capabilities: ['appliance_state', 'power_meter'], initial: { status: 'aus', program: null, remaining: 0, power: 0 } },
+  rollladen: { label: 'Rollladen', capabilities: ['cover'], initial: { position: 100 } },
+};
+/** Nur lesende Geräte (keine Befehle). Melder dürfen nie aus der App „abgeschaltet“ werden. */
+export const READ_ONLY_KINDS: Kind[] = ['fenster', 'sensor', 'zaehler', 'rauchmelder', 'wassermelder', 'bewegungsmelder'];
+/** Gerätearten, die mit einem simulierten Auslöser geprüft werden können. */
+export const TRIGGERABLE: Partial<Record<Kind, { key: 'alarm' | 'motion' | 'open'; on: string; off: string }>> = {
+  rauchmelder: { key: 'alarm', on: 'Rauchalarm auslösen', off: 'Alarm beenden' },
+  wassermelder: { key: 'alarm', on: 'Wasseralarm auslösen', off: 'Alarm beenden' },
+  bewegungsmelder: { key: 'motion', on: 'Bewegung melden', off: 'Keine Bewegung' },
+  fenster: { key: 'open', on: 'Fenster öffnen', off: 'Fenster schließen' },
 };
 export const SECURITY_LABEL: Record<Security, string> = { niedrig: 'niedrig', mittel: 'mittel', hoch: 'hoch – Bestätigung nötig' };
 
@@ -53,6 +67,7 @@ export function securityOf(kind: Kind, cmd: Command): Security {
     case 'saugen': case 'zur-station': return 'mittel';
     case 'programm-start': return 'mittel';
     case 'programm-stopp': return 'niedrig';
+    case 'position': return 'mittel';
     case 'verriegeln': case 'entriegeln': case 'ventil-auf': case 'ventil-zu': return 'hoch';
     default: return 'hoch';
   }
@@ -66,6 +81,8 @@ export function commandsFor(kind: Kind, s: State): { cmd: Command; label: string
     case 'waschmaschine': return s.status === 'laeuft' ? [{ cmd: { name: 'programm-stopp' }, label: 'Stoppen' }] : [{ cmd: { name: 'programm-start', value: 'Buntwäsche 40 °C|120' }, label: 'Buntwäsche starten' }];
     case 'schloss': return [{ cmd: { name: s.locked ? 'entriegeln' : 'verriegeln' }, label: s.locked ? 'Entriegeln' : 'Verriegeln' }];
     case 'ventil': return [{ cmd: { name: s.open ? 'ventil-zu' : 'ventil-auf' }, label: s.open ? 'Wasser absperren' : 'Wasser öffnen' }];
+    case 'geschirrspueler': return s.status === 'laeuft' ? [{ cmd: { name: 'programm-stopp' }, label: 'Stoppen' }] : [{ cmd: { name: 'programm-start', value: 'Eco 50 °C|180' }, label: 'Eco starten' }];
+    case 'rollladen': return [{ cmd: { name: 'position', value: 100 }, label: 'Öffnen' }, { cmd: { name: 'position', value: 0 }, label: 'Schließen' }];
     default: return [];
   }
 }
@@ -79,6 +96,8 @@ export function allCommands(kind: Kind): { cmd: Command; label: string }[] {
     case 'waschmaschine': return [{ cmd: { name: 'programm-stopp' }, label: 'Stoppen' }];
     case 'schloss': return [{ cmd: { name: 'verriegeln' }, label: 'Verriegeln' }, { cmd: { name: 'entriegeln' }, label: 'Entriegeln' }];
     case 'ventil': return [{ cmd: { name: 'ventil-auf' }, label: 'Wasser öffnen' }, { cmd: { name: 'ventil-zu' }, label: 'Wasser absperren' }];
+    case 'geschirrspueler': return [{ cmd: { name: 'programm-stopp' }, label: 'Stoppen' }];
+    case 'rollladen': return [{ cmd: { name: 'position', value: 100 }, label: 'Öffnen' }, { cmd: { name: 'position', value: 50 }, label: 'Halb' }, { cmd: { name: 'position', value: 0 }, label: 'Schließen' }];
     default: return [];
   }
 }
@@ -94,6 +113,11 @@ export const TRIGGER_KEYS: Record<Kind, { key: string; label: string; type: 'boo
   schloss: [{ key: 'locked', label: 'verriegelt', type: 'bool' }],
   ventil: [{ key: 'open', label: 'offen', type: 'bool' }],
   zaehler: [{ key: 'value', label: 'Zählerstand', type: 'number' }],
+  rauchmelder: [{ key: 'alarm', label: 'Alarm', type: 'bool' }],
+  wassermelder: [{ key: 'alarm', label: 'Alarm', type: 'bool' }],
+  bewegungsmelder: [{ key: 'motion', label: 'Bewegung', type: 'bool' }],
+  geschirrspueler: [{ key: 'status', label: 'Status', type: 'text', options: [['laeuft', 'läuft'], ['fertig', 'fertig']] }],
+  rollladen: [{ key: 'position', label: 'Position (%)', type: 'number' }],
 };
 /** Kurzbeschreibung des Zustands. */
 export function stateText(kind: Kind, s: State): string {
@@ -109,6 +133,11 @@ export function stateText(kind: Kind, s: State): string {
     case 'schloss': return s.locked ? 'verriegelt' : 'entriegelt';
     case 'ventil': return s.open ? 'offen' : 'abgesperrt';
     case 'zaehler': return `${String(s.value).replace('.', ',')} ${s.unit}`;
+    case 'rauchmelder': return s.alarm ? 'ALARM: Rauch erkannt' : 'kein Alarm';
+    case 'wassermelder': return s.alarm ? 'ALARM: Wasser erkannt' : 'trocken';
+    case 'bewegungsmelder': return s.motion ? 'Bewegung' : 'keine Bewegung';
+    case 'geschirrspueler': return s.status === 'laeuft' ? `${s.program}: noch ${s.remaining} Min.` : s.status === 'fertig' ? 'fertig, bitte ausräumen' : 'aus';
+    case 'rollladen': return s.position === 100 ? 'offen' : s.position === 0 ? 'geschlossen' : `${s.position} % offen`;
   }
 }
 
@@ -145,12 +174,18 @@ export function simulateCommand(kind: Kind, s: State, cmd: Command): State {
       return { ...n, status: 'saugt', progress: 0 };
     case 'zur-station': need(kind === 'saugroboter'); return { ...n, status: 'kehrt-zurueck' };
     case 'programm-start': {
-      need(kind === 'waschmaschine');
+      need(kind === 'waschmaschine' || kind === 'geschirrspueler');
       if (s.status === 'laeuft') throw new DeviceError('Es läuft schon ein Programm');
       const [program, minutes] = String(cmd.value ?? 'Programm|60').split('|');
       return { ...n, status: 'laeuft', program: program ?? 'Programm', remaining: Number(minutes) || 60, power: 2000 };
     }
-    case 'programm-stopp': need(kind === 'waschmaschine'); return { ...n, status: 'aus', remaining: 0, power: 0, program: null };
+    case 'position': {
+      need(kind === 'rollladen');
+      const v = Number(cmd.value);
+      if (!Number.isInteger(v) || v < 0 || v > 100) throw new DeviceError('Position bitte 0 bis 100 %');
+      return { ...n, position: v };
+    }
+    case 'programm-stopp': need(kind === 'waschmaschine' || kind === 'geschirrspueler'); return { ...n, status: 'aus', remaining: 0, power: 0, program: null };
     case 'verriegeln': case 'entriegeln': need(kind === 'schloss'); return { ...n, locked: cmd.name === 'verriegeln' };
     case 'ventil-auf': case 'ventil-zu': need(kind === 'ventil'); return { ...n, open: cmd.name === 'ventil-auf' };
     default: throw new DeviceError('Unbekannter Befehl');
@@ -189,7 +224,7 @@ export function simulateTime(kind: Kind, s: State, minutes: number, rnd: () => n
         n.battery = Math.min(100, Math.round(Number(s.battery) + minutes * 1.5));
       }
       break;
-    case 'waschmaschine':
+    case 'waschmaschine': case 'geschirrspueler':
       if (s.status === 'laeuft') {
         n.remaining = Math.max(0, Number(s.remaining) - minutes);
         n.power = Number(n.remaining) > 0 ? (Number(s.remaining) > 100 ? 2000 : 180) : 0;
@@ -211,6 +246,23 @@ export interface Device {
   capabilities: Capability[]; state: State; available: number; last_seen: string | null; notes: string | null; version: number; roomName: string | null;
   meter_id: string | null; record_climate: number;
 }
+export type DeviceHealth = 'ok' | 'nicht-erreichbar' | 'veraltet' | 'batterie' | 'fehler';
+export interface DeviceDiagnosis {
+  id: string; name: string; kind: Kind; adapter: Device['adapter']; roomName: string | null;
+  health: DeviceHealth; lastSeen: string | null; ageMinutes: number | null; battery: number | null; errors24h: number; lastError: string | null;
+}
+export const HEALTH_LABEL: Record<DeviceHealth, string> = { ok: 'in Ordnung', 'nicht-erreichbar': 'nicht erreichbar', veraltet: 'meldet sich nicht', batterie: 'Batterie schwach', fehler: 'Fehler in den letzten 24 h' };
+
+/** Reine Bewertung eines Geräts (für Tests getrennt). Reihenfolge: nicht erreichbar > veraltet > Batterie > Fehler. */
+export function diagnose(d: Device, err: { n: number; msg: string | null } | null, now: Date, staleHours = 24): DeviceDiagnosis {
+  const age = d.last_seen ? Math.max(0, Math.round((now.getTime() - Date.parse(d.last_seen)) / 60000)) : null;
+  const battery = typeof d.state.battery === 'number' ? (d.state.battery as number) : null;
+  // Nur Geräte, die von selbst melden (Home Assistant), können „veraltet“ sein; Simulator-Geräte melden nur im Zeitraffer.
+  const stale = d.adapter === 'homeassistant' && (age === null || age > staleHours * 60);
+  const health: DeviceHealth = !d.available ? 'nicht-erreichbar' : stale ? 'veraltet' : battery !== null && battery < 20 && d.kind !== 'saugroboter' ? 'batterie' : (err?.n ?? 0) > 0 ? 'fehler' : 'ok';
+  return { id: d.id, name: d.name, kind: d.kind, adapter: d.adapter, roomName: d.roomName, health, lastSeen: d.last_seen, ageMinutes: age, battery, errors24h: err?.n ?? 0, lastError: err?.msg ?? null };
+}
+
 export interface DeviceEvent { id: string; device_id: string; at: string; kind: 'befehl' | 'ereignis' | 'fehler'; command: string | null; data: string | null; security: Security | null; actor: Actor; result: 'ok' | 'abgelehnt' | 'fehler'; message: string | null }
 
 /** Befehlsweg zu Home Assistant (in 8.2 nur in Tests gesetzt; in der App erst nach Freigabe F-HW-1). */
@@ -384,6 +436,28 @@ export class Devices {
     }
     return out;
   }
+  /** Simulierter Auslöser (Rauch, Wasser, Bewegung, Fenster) – nur Simulationsraum. Löst Domain-Event und Protokoll aus. */
+  async simulateTrigger(id: string, on: boolean, now = new Date()) {
+    this.sim();
+    const d = await this.device(id);
+    const t = TRIGGERABLE[d.kind];
+    if (!t) throw new DeviceError('Für dieses Gerät gibt es keinen simulierten Auslöser');
+    if (!d.available) throw new DeviceError('Gerät nicht erreichbar.');
+    const next = { ...d.state, [t.key]: on };
+    await this.saveState(id, next, now);
+    await this.log(d, { kind: 'ereignis', actor: 'simulator', result: 'ok', message: stateText(d.kind, next) }, now);
+    await this.emit(d, next, 'simulator', 0, now);
+    return next;
+  }
+  /** Diagnose aller Geräte: Erreichbarkeit, letzte Meldung, Batterie, Fehler der letzten 24 Stunden. */
+  async diagnostics(now = new Date(), staleHours = 24): Promise<DeviceDiagnosis[]> {
+    const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
+    const errs = await this.db.query<{ device_id: string; n: number; last: string | null; msg: string | null }>(
+      `SELECT device_id, COUNT(*) AS n, MAX(at) AS last, (SELECT message FROM sh_event e2 WHERE e2.device_id = e.device_id AND e2.result = 'fehler' AND e2.deleted_at IS NULL ORDER BY at DESC LIMIT 1) AS msg
+       FROM sh_event e WHERE result = 'fehler' AND at >= ? AND deleted_at IS NULL GROUP BY device_id`, [since]);
+    const byId = new Map(errs.map((e) => [e.device_id, e]));
+    return (await this.list()).map((d) => diagnose(d, byId.get(d.id) ?? null, now, staleHours));
+  }
   /** Fehlerfall: Gerät nicht erreichbar / wieder erreichbar (nur Simulator). */
   async setAvailable(id: string, available: boolean, now = new Date()) {
     this.sim();
@@ -401,6 +475,8 @@ export class Devices {
       ['licht', 'Deckenlicht', wohn], ['steckdose', 'Stehlampe', wohn], ['thermostat', 'Heizung Wohnzimmer', wohn], ['fenster', 'Fenster Wohnzimmer', wohn],
       ['sensor', 'Klimasensor Bad', bad], ['waschmaschine', 'Waschmaschine', bad], ['saugroboter', 'Saugroboter', wohn],
       ['thermostat', 'Heizung Schlafzimmer', schlaf], ['schloss', 'Wohnungstür', null], ['ventil', 'Wasserventil', kueche], ['zaehler', 'Strom-Messgerät', null],
+      ['rauchmelder', 'Rauchmelder Flur', null], ['wassermelder', 'Wassermelder Küche', kueche], ['bewegungsmelder', 'Bewegung Flur', null],
+      ['geschirrspueler', 'Geschirrspüler', kueche], ['rollladen', 'Rollladen Schlafzimmer', schlaf],
     ];
     for (const [kind, name, roomId] of plan) await this.create({ kind, name, roomId });
     return plan.length;

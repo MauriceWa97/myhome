@@ -209,6 +209,16 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 ### ADR-051 Widget-Schnittstelle statt Widgets – UMGESETZT in 0.49.0
 - [BESTÄTIGT] Widgets brauchen WidgetKit (native App, E-03). Umgesetzt: Datenformat `myhome-widget/1`, Vorschau, Kurzbefehle-Widget als Schnellzugriff, exportierbare Momentaufnahme (Standard ohne Beträge und Namen, unverschlüsselt, aktualisiert sich nicht selbst). Keine echten Widgets.
 
+### ADR-052 Erweitertes Gerätemodell und Diagnose – UMGESETZT in 0.50.0
+- Neue Gerätearten ohne Schemaänderung (`kind` ist Text): Rauchmelder, Wassermelder, Bewegungsmelder (nur lesend), Geschirrspüler (wie Waschmaschine), Rollladen (Position, Klasse mittel). Home Assistant: binary_sensor smoke/moisture/motion/occupancy/presence, cover mit Position; Garagentore/Tore/Türen bewusst nicht. Hersteller-Geschirrspüler haben in HA keinen einheitlichen Bereich und werden nicht geraten, sondern als „nicht unterstützt“ mit Grund angezeigt (Geräte-Suche).
+- Diagnose je Gerät (nicht erreichbar > meldet sich nicht (nur HA) > Batterie > Fehler 24 h), Hinweise „Rauch-/Wasseralarm“ (kritisch) und „Verbindung“ (Warnung, Schwelle einstellbar). MyHome ersetzt keinen zertifizierten Melder.
+
+### ADR-053 Fernzugriff, App-Seite – UMGESETZT in 0.50.0 (gesperrt)
+- Zwei Adressen (Heimnetz, unterwegs), nur https; Verbinder probiert lokal vor fern, erkennt Abbrüche, verbindet mit Wartezeiten 2 s → 5 min neu, stoppt bei abgelehntem Token. Ohne F-HW-1 baut er keine Verbindung auf. Token wird nicht gespeichert, solange F-HW-1 fehlt; danach nur im verschlüsselten Datenbestand [EMPFEHLUNG]. CSP-Öffnung für die HA-Adresse bleibt eine eigene Freigabe. Tunnel/VPN (E-10, Empfehlung Tailscale) ist nicht Teil der App.
+
+### ADR-054 Assistent 11.10 – UMGESETZT in 0.50.0
+- Neue Regeln `finance.kleinausgaben` (Sparpotenzial mit Jahreshochrechnung, Schwellen einstellbar) und `smarthome.automation-vorschlag` (nur Vorschläge; Regeln legt der Nutzer an). Ermüdungsschutz: mehr als zwei Info-Hinweise derselben Regel werden gebündelt; nach drei Ausblendungen in 90 Tagen schlägt der Assistent vor, die Regel abzuschalten – automatisch abgeschaltet wird nichts. Weiterhin keine KI (E-16).
+
 ### Abnahme Phase 10 und Projektabschluss (10.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 10 (bis Version 0.46.0) und damit alle Phasen abgenommen. Es beginnt die Praxisphase. Offen bleiben E-06, E-10, E-12 und F-HW-1 bis F-HW-3; eine native App wird erst nach Praxiserfahrung neu bewertet.
 

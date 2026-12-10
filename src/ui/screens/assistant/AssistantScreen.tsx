@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../AppContext';
 import { Row, Section, TopBar, fmtDateTime, useAsync } from '../../components/common';
-import { dismissNotice, openNotices, pastNotices, restoreNotice, snoozeNotice, type NoticeRow } from '../../../core/notices';
+import { dismissNotice, groupInfo, openNotices, pastNotices, quietCandidates, restoreNotice, snoozeNotice, type NoticeRow } from '../../../core/notices';
 
 type View = 'offen' | 'woche' | 'regeln' | 'frueher';
 const SEV: Record<NoticeRow['severity'], string> = { kritisch: 'crit', warnung: 'warn', info: '' };
@@ -76,14 +76,34 @@ export function AssistantScreen() {
 }
 
 function OpenList() {
-  const { app, tick } = useApp();
+  const { app, tick, refresh, toast } = useApp();
   const list = useAsync(() => openNotices(app.db, new Set(app.registry.enabledIds())), [tick]);
-  const groups: [string, NoticeRow[]][] = [['Wichtig', (list.data ?? []).filter((n) => n.severity !== 'info')], ['Zur Info', (list.data ?? []).filter((n) => n.severity === 'info')]];
+  const quiet = useAsync(async () => {
+    const p = await app.assistant.prefs();
+    const active = new Set(app.registry.activeNoticeRules().map((r) => r.id));
+    return (await quietCandidates(app.db)).filter((q) => active.has(q.ruleId) && !p.disabled.includes(q.ruleId));
+  }, [tick]);
+  const [unfold, setUnfold] = useState<Set<string>>(new Set());
+  const { shown, folded } = groupInfo(list.data ?? []);
+  const groups: [string, NoticeRow[]][] = [['Wichtig', shown.filter((n) => n.severity !== 'info')], ['Zur Info', shown.filter((n) => n.severity === 'info')]];
   return (
     <>
       {list.data && list.data.length === 0 && <p className="muted">Alles im grünen Bereich.</p>}
       {groups.filter(([, l]) => l.length).map(([t, l]) => (
-        <Section key={t} title={t}><div style={{ padding: '4px 16px' }}>{l.map((n) => <NoticeCard key={n.id} n={n} />)}</div></Section>
+        <Section key={t} title={t}><div style={{ padding: '4px 16px' }}>
+          {l.map((n) => <NoticeCard key={n.id} n={n} />)}
+          {t === 'Zur Info' && [...folded].map(([rule, more]) => unfold.has(rule)
+            ? more.map((n) => <NoticeCard key={n.id} n={n} />)
+            : <button key={rule} type="button" className="chip" data-testid="weitere-hinweise" onClick={() => setUnfold(new Set([...unfold, rule]))}>{more.length} weitere ähnliche Hinweise</button>)}
+        </div></Section>
+      ))}
+      {(quiet.data ?? []).map((q) => (
+        <Section key={q.ruleId} title="Weniger Hinweise?">
+          <div style={{ padding: '4px 16px' }} data-testid="leiser-vorschlag">
+            <p className="small">Hinweise wie „{q.lastTitle}“ hast du in 90 Tagen {q.count}-mal ausgeblendet. Diese Regel abschalten? Unter „Regeln“ kannst du stattdessen die Schwelle ändern.</p>
+            <button type="button" className="chip" onClick={async () => { await app.assistant.setEnabled(q.ruleId, false); refresh(); toast('Regel abgeschaltet'); }}>Regel abschalten</button>
+          </div>
+        </Section>
       ))}
     </>
   );

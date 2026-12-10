@@ -1,6 +1,6 @@
 # Kurzbefehle, Siri, NFC und Standort (Phase 11.3, 11.4, 11.6, 11.7)
 
-Stand: 10.12.2026 · App-Version 0.49.0
+Stand: 10.12.2026 · ab App-Version 0.49.0
 
 ## Warum über die Zwischenablage?
 [BESTÄTIGT, iPhone-Test 10.12.2026] iOS öffnet Links aus der Kurzbefehle-App in **Safari**, nicht in der installierten Web-App. Safari und die Home-Bildschirm-App haben getrennte Speicher; Safari kennt Ihre Daten nicht. Deshalb übergibt jeder Kurzbefehl einen **Befehl über die Zwischenablage**:

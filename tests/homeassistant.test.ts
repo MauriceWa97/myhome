@@ -37,7 +37,7 @@ describe('Home Assistant: Abbildung', () => {
     expect(m[0]).toMatchObject({ kind: 'licht', name: 'Wohnzimmer Licht', state: { on: false, brightness: 100 } });
     expect(m[2]).toMatchObject({ kind: 'thermostat', state: { mode: 'heizen', setpoint: 21, current: 19.5 } });
     expect(m[3]).toMatchObject({ kind: 'fenster', state: { open: false } });
-    expect(m[4]).toBeNull();
+    expect(m[4]).toMatchObject({ kind: 'bewegungsmelder', state: { motion: false } }); // seit 11.8 unterstützt
     expect(m[5]).toMatchObject({ kind: 'sensor', state: { temperature: 21.4, humidity: null }, available: true });
     expect(m[6]).toMatchObject({ kind: 'sensor', available: false });
     expect(m[7]).toMatchObject({ kind: 'schloss', state: { locked: true } });
@@ -116,7 +116,7 @@ describe('Home Assistant: Verbindung gegen nachgebaute Gegenstelle', () => {
     await client.connect();
     await flush();
     let list = await dev.list();
-    expect(list).toHaveLength(8);
+    expect(list).toHaveLength(9);
     expect(list.every((d) => d.adapter === 'homeassistant')).toBe(true);
     const light = list.find((d) => d.external_id === 'light.wohnzimmer')!;
     const lock = list.find((d) => d.external_id === 'lock.haustuer')!;

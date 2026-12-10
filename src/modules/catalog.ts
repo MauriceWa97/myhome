@@ -37,6 +37,7 @@ import { costRules, readingReminder } from './energy/notices';
 import { CLIMATE_MIGRATIONS } from './climate/schema';
 import { CLIMATE_NOTICE_RULES } from './climate/notices';
 import { AUTOMATION_MIGRATIONS } from './automations/schema';
+import { AUTOMATION_NOTICE_RULES } from './automations/notices';
 import { DEVICE_MIGRATIONS } from './devices/schema';
 
 type Def = [nr: number, id: string, name: string, area: Area, phase: number, description: string, extra?: Partial<ModuleManifest>];
@@ -233,6 +234,7 @@ const DEFS: Def[] = [
       sa_rule: { module: 'smarthome.automations', label: 'Automatisierung', titleField: 'name', bodyFields: ['notes'] },
       sa_run: { module: 'smarthome.automations', label: 'Ausführung', titleField: 'trigger', bodyFields: [] },
     },
+    noticeRules: AUTOMATION_NOTICE_RULES,
   }],
   [25, 'home.maintenance', 'Wartung & Reparaturen', 'zuhause', 5, 'Intervalle, Historie, Kosten.', {
     requires: ['home.inventory'],

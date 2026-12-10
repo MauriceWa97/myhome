@@ -1,6 +1,6 @@
 # Widgets (Phase 11.5)
 
-Stand: 10.12.2026 · App-Version 0.49.0
+Stand: 10.12.2026 · ab App-Version 0.49.0
 
 ## Was technisch geht
 - [BESTÄTIGT] Echte Home- oder Sperrbildschirm-Widgets brauchen WidgetKit und damit eine **native App** (Apple-Developer-Konto, Freigabepflicht). Eine Web-App kann keine Widgets anlegen.

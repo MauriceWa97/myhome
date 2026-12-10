@@ -65,3 +65,13 @@ Globale Suche, Schnellerfassung, Papierkorb, Änderungshistorie, DB-Migrationen,
 
 ## 7. Technisch eingeschränkte Anforderungen (Variante B) [OFFEN – Freigabe als Kompromiss]
 Widgets, Siri, direktes NFC, Geofencing, lokale Benachrichtigungen, Hintergrund-Backups, Empfangen über das Teilen-Menü, automatische Preisüberwachung im Hintergrund, Apple-Kalender lesen. Details: MODULKATALOG.md, TECHNOLOGIEVERGLEICH.md.
+
+**Stand nach Phase 11 (10.12.2026):** Für jede dieser Anforderungen wurden Alternativen geprüft und, wo zuverlässig möglich, Ersatzlösungen gebaut: Kurzbefehle über die Zwischenablage, lokale Spracherkennung, NFC über Kurzbefehle-Automation, Anwesenheit über Kurzbefehle und einmalige Standortprüfung, Erinnerungszentrale und Kalender-Wecker, automatische Sicherungen auf dem Gerät, Widget-Datenformat mit Kurzbefehle-Widget. Weiterhin nur nativ: echte Widgets, Teilen-Ziel, Geofencing, Core NFC, lokale Mitteilungen bei geschlossener App, Hintergrund-Backups in iCloud. Übersicht: `docs/SOLL-IST-MATRIX.md`.
+
+## 8. Ergänzende Anforderungen aus Phase 11 [BESTÄTIGT durch Auftrag 10.12.2026]
+| ID | Anforderung | Umsetzung |
+|---|---|---|
+| P11-R-01 | Keine Beträge oder Namen auf Sperrbildschirm, in Kalender-Weckern oder Widget-Daten ohne ausdrückliche Wahl | Standard „neutral“ in Erinnerungen und Widgets |
+| P11-R-02 | Externe Befehle (Kurzbefehl, NFC, Sprache) umgehen nie die App-Sperre und speichern nie ohne Bestätigung | Befehlsweg (ADR-047) |
+| P11-R-03 | Keine Dauerortung; Standort nur auf Knopfdruck, Wohnung gerundet | ADR-049 |
+| P11-R-04 | Funktionen nur am Rechner getestet sind als „noch nicht auf dem iPhone verifiziert“ zu kennzeichnen | Prüfliste Phase 11 |

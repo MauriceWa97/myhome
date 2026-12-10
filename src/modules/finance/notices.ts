@@ -2,7 +2,7 @@ import type { NoticeRule } from '../../core/modules/types';
 import { localDate } from '../core';
 import { Ledger } from './ledger';
 import { addDays } from './recurrence';
-import { categoryRises, eur, outliers, prevMonth } from './insights';
+import { categoryRises, eur, frequentSmall, outliers, prevMonth } from './insights';
 
 const de = (d: string) => d.split('-').reverse().join('.');
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -10,6 +10,27 @@ const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice
 
 /** Hinweisregeln des Haushaltsbuchs. */
 export const LEDGER_NOTICE_RULES: NoticeRule[] = [
+  {
+    id: 'finance.kleinausgaben',
+    description: 'Zeigt Sparpotenzial: häufige kleine Ausgaben bei derselben Stelle (z. B. Bäcker, Lieferdienst) mit Hochrechnung aufs Jahr.',
+    params: [
+      { key: 'anzahl', label: 'Ab Anzahl in 30 Tagen', default: 8, min: 3, max: 60 },
+      { key: 'hoechstens', label: 'Einzelbetrag höchstens', default: 30, min: 5, max: 200, unit: '€' },
+    ],
+    async evaluate({ db, now, params }) {
+      const today = localDate(now);
+      const tx = await Ledger.reader(db).transactions({ from: addDays(today, -40), to: today, kind: 'ausgabe' });
+      const list = frequentSmall(tx, today, { days: 30, minCount: params.anzahl ?? 8, maxMinor: BigInt((params.hoechstens ?? 30) * 100) }).slice(0, 3);
+      return list.map((f) => ({
+        dedupeKey: `${f.key}:${today.slice(0, 7)}`,
+        severity: 'info' as const,
+        title: `${f.count}× ${f.payee} in 30 Tagen: ${eur(f.totalMinor)}`,
+        explanation: `Kleine Beträge fallen einzeln kaum auf. Bei gleichem Verhalten wären das etwa ${eur(f.yearlyMinor)} im Jahr. Regel: mindestens ${params.anzahl ?? 8} Buchungen bis ${params.hoechstens ?? 30} € an dieselbe Gegenpartei in den letzten 30 Tagen; Hochrechnung Summe × 365 / 30. Das ist eine Beobachtung, keine Bewertung.`,
+        facts: [{ label: 'Buchungen', value: String(f.count) }, { label: 'Summe 30 Tage', value: eur(f.totalMinor) }, { label: 'Hochgerechnet pro Jahr', value: eur(f.yearlyMinor) }],
+        nextStep: 'Wenn du hier sparen willst: ein Monatsbudget für die Kategorie anlegen (Finanzplanung).',
+      }));
+    },
+  },
   {
     id: 'finance.geplant-ueberfaellig',
     description: 'Erinnert an geplante Buchungen, deren Datum vorbei ist.',

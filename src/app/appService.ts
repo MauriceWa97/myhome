@@ -1,4 +1,5 @@
 import type { SqlDatabase } from '../core/db/types';
+import { normalizeProfiles, validateProfile, type ConnStatus, type RemoteProfile, type Route, type Via } from '../modules/devices/remote';
 import { VaultFiles, WorkerDatabase, type LegacyData } from '../core/db/workerDatabase';
 import { migrate, schemaVersions } from '../core/db/migrations';
 import type { Dataspace } from '../core/dataspace';
@@ -578,6 +579,19 @@ export class AppService {
     });
   }
   get nfc() { return new NfcTags(this.settings); }
+  /** Wird die Anwesenheit genutzt (Wohnung gesetzt oder schon Meldungen)? Für Automatisierungs-Vorschläge. */
+  async presenceUsed(): Promise<boolean> { const p = this.presence; return (await p.prefs()).home !== null || (await p.log()).length > 0; }
+
+  // ---------- Fernzugriff, App-Seite (11.9) ----------
+  /** Adressen für Home Assistant (ohne Token). Die Verbindung selbst bleibt bis F-HW-1 gesperrt. */
+  async remoteProfiles(): Promise<RemoteProfile[]> { return normalizeProfiles(await this.prodSettings.get<unknown>('remote.profiles', [])); }
+  async setRemoteProfile(route: Route, p: { url: string; via: Via } | null) {
+    const list = (await this.remoteProfiles()).filter((x) => x.route !== route);
+    if (p) list.push(validateProfile({ route, ...p }));
+    await this.prodSettings.set('remote.profiles', normalizeProfiles(list));
+  }
+  /** Status ohne Verbindungsversuch: ohne F-HW-1 immer „gesperrt“. */
+  remoteStatus(): ConnStatus { return { state: 'gesperrt', route: null, since: null, attempt: 0, lastError: null, nextRetryMs: null }; }
 
   // ---------- Widget-Schnittstelle (11.5) ----------
   /** Rohdaten für Widgets aus den aktiven Modulen (Momentaufnahme). */
@@ -710,6 +724,7 @@ export class AppService {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,
       backupStatus: await this.backupStatus().catch(() => null),
+      presenceUsed: await this.presenceUsed().catch(() => false),
     }, new Date(), await this.assistant.prefs());
     try { await this.updateBadge(); } catch (e) { logger.error('kennzeichen', 'aktualisieren-fehlgeschlagen', (e as Error).message); }
   }

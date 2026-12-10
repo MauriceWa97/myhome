@@ -2,6 +2,19 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.50.0] – 2026-12-10 · Phase 11, Arbeitspakete 11.8–11.11
+
+### Hinzugefügt
+- **Smart Home (11.8):** neue Gerätearten Rauchmelder, Wassermelder, Bewegungsmelder (nur lesend), Geschirrspüler und Rollladen; Diagnose mit Erreichbarkeit, letzter Meldung, Batterie und Fehlern; Hinweise bei Rauch-/Wasseralarm und nicht erreichbaren Geräten; simulierte Auslöser im Simulationsraum; Home Assistant erkennt die neuen Arten und begründet, warum andere Entitäten nicht übernommen werden.
+- **Fernzugriff (11.9):** Einstellungen → Fernzugriff mit Adresse für Heimnetz und unterwegs (nur https). Verbindung zuerst lokal, sonst unterwegs, automatische Wiederverbindung – gesperrt, bis reale Geräte freigegeben sind (F-HW-1).
+- **Assistent (11.10):** Sparpotenzial bei häufigen kleinen Ausgaben, Vorschläge für Automatisierungen, gleichartige Hinweise gebündelt, Vorschlag zum Abschalten oft ausgeblendeter Regeln.
+
+### Dokumentation
+- Soll-Ist-Matrix aller 31 Module (`docs/SOLL-IST-MATRIX.md`), Abschlussbericht Phase 11 (`docs/ABSCHLUSSBERICHT-PHASE11.md`); Anforderungen, Architektur, Modulkatalog, Entwicklungsplan, Risiken (R-17 bis R-20), Entscheidungen (ADR-052 bis 054) und CLAUDE.md aktualisiert.
+
+### Hinweis
+- Nur am Rechner getestet, **noch nicht auf dem iPhone verifiziert**.
+
 ## [0.49.0] – 2026-12-10 · Phase 11, Arbeitspakete 11.1–11.7
 
 ### Hinzugefügt

@@ -75,6 +75,9 @@ export function mapEntity(s: HaState): MappedEntity | null {
       return { kind: 'thermostat', name, capabilities: ['thermostat', 'sensor.temperature'], available, state: { mode, setpoint: num(a.temperature), current: num(a.current_temperature), battery: null } };
     }
     case 'binary_sensor':
+      if (dc === 'smoke') return { kind: 'rauchmelder', name, capabilities: ['alarm.smoke'], available, state: { alarm: s.state === 'on', battery: null } };
+      if (dc === 'moisture') return { kind: 'wassermelder', name, capabilities: ['alarm.water'], available, state: { alarm: s.state === 'on', battery: null } };
+      if (['motion', 'occupancy', 'presence'].includes(dc)) return { kind: 'bewegungsmelder', name, capabilities: ['motion'], available, state: { motion: s.state === 'on', battery: null } };
       if (!['window', 'door', 'opening', 'garage_door'].includes(dc)) return null;
       return { kind: 'fenster', name, capabilities: ['contact'], available, state: { open: s.state === 'on', battery: null } };
     case 'sensor': {
@@ -94,9 +97,42 @@ export function mapEntity(s: HaState): MappedEntity | null {
       return { kind: 'schloss', name, capabilities: ['lock'], available: available && s.state !== 'jammed', state: { locked: s.state === 'locked' || s.state === 'locking', battery: null } };
     case 'valve':
       return { kind: 'ventil', name, capabilities: ['valve'], available, state: { open: s.state === 'open' || s.state === 'opening' } };
+    case 'cover': {
+      // Nur Rollläden/Jalousien mit Positionsangabe; Garagentore und Türen bewusst nicht (Sicherheit).
+      if (['garage', 'gate', 'door'].includes(dc)) return null;
+      const p = num(a.current_position);
+      return { kind: 'rollladen', name, capabilities: ['cover'], available, state: { position: p == null ? (s.state === 'closed' ? 0 : 100) : Math.round(p) } };
+    }
     default:
       return null;
   }
+}
+
+/** Gründe, warum eine Entität nicht übernommen wird (für die Geräte-Suche). */
+function unsupportedReason(s: HaState): string {
+  const [domain] = s.entity_id.split('.');
+  const dc = typeof s.attributes?.device_class === 'string' ? s.attributes.device_class : '';
+  if (domain === 'cover' && ['garage', 'gate', 'door'].includes(dc)) return 'Tor/Tür: bewusst nicht steuerbar';
+  if (domain === 'binary_sensor') return `Sensorart „${dc || 'ohne Angabe'}“ wird nicht unterstützt`;
+  if (domain === 'sensor') return `Messgröße „${dc || 'ohne Angabe'}“ wird nicht unterstützt`;
+  if (['alarm_control_panel', 'camera', 'media_player', 'button', 'script', 'automation', 'scene'].includes(domain ?? '')) return 'Bereich wird in MyHome nicht abgebildet';
+  return `Bereich „${domain}“ wird nicht unterstützt`;
+}
+
+/**
+ * Geräte-Suche: zeigt vor der Übernahme, welche HA-Entitäten MyHome abbilden kann und welche nicht (mit Grund).
+ * Hersteller-spezifische Geräte (z. B. Geschirrspüler über Hersteller-Integrationen) haben in HA keinen einheitlichen
+ * Bereich; sie erscheinen als nicht unterstützt statt als falsch erkannte Geräte.
+ */
+export function discoverHa(states: HaState[]): { supported: { entityId: string; name: string; kind: Kind; available: boolean }[]; unsupported: { entityId: string; reason: string }[] } {
+  const supported: { entityId: string; name: string; kind: Kind; available: boolean }[] = [];
+  const unsupported: { entityId: string; reason: string }[] = [];
+  for (const s of states) {
+    const m = mapEntity(s);
+    if (m) supported.push({ entityId: s.entity_id, name: m.name, kind: m.kind, available: m.available });
+    else unsupported.push({ entityId: s.entity_id, reason: unsupportedReason(s) });
+  }
+  return { supported, unsupported };
 }
 
 export interface HaServiceCall { domain: string; service: string; service_data?: Record<string, unknown>; target: { entity_id: string } }
@@ -132,6 +168,11 @@ export function toService(kind: Kind, entityId: string, cmd: Command): HaService
     case 'entriegeln': if (kind === 'schloss') return call('unlock'); break;
     case 'ventil-auf': if (kind === 'ventil') return call('open_valve'); break;
     case 'ventil-zu': if (kind === 'ventil') return call('close_valve'); break;
+    case 'position': {
+      const v = num(cmd.value);
+      if (kind !== 'rollladen' || v == null || v < 0 || v > 100) throw new HaError('Position 0–100 %');
+      return call('set_cover_position', { position: Math.round(v) });
+    }
   }
   throw new HaError(`Befehl „${cmd.name}“ wird für dieses Gerät nicht unterstützt`);
 }

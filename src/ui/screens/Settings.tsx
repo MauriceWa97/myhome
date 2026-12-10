@@ -14,7 +14,7 @@ import { Diagnostics } from './Diagnostics';
 import { ShortcutsPage } from './Shortcuts';
 import { BackupPage } from './Backup';
 import { NotificationsPage } from './Notifications';
-import { NfcPage, PresencePage, WidgetsPage } from './Integration';
+import { NfcPage, PresencePage, RemotePage, WidgetsPage } from './Integration';
 import type { BackupRecord } from '../../app/appService';
 
 export function Settings({ page }: { page?: string }) {
@@ -26,6 +26,7 @@ export function Settings({ page }: { page?: string }) {
   if (page === 'nfc') return <NfcPage />;
   if (page === 'anwesenheit') return <PresencePage />;
   if (page === 'widgets') return <WidgetsPage />;
+  if (page === 'fernzugriff') return <RemotePage />;
   if (page === 'datenraum') return <DataspacePage />;
   if (page === 'papierkorb') return <TrashPage />;
   if (page === 'protokoll') return <LogPage />;
@@ -47,6 +48,7 @@ export function Settings({ page }: { page?: string }) {
         <Row icon="nfc" color="#30d158" title="NFC-Tags" sub="Aktionen per Tag über Kurzbefehle" onClick={go('nfc')} />
         <Row icon="grid" color="#0a84ff" title="Widgets" sub="Vorschau und Ersatzlösungen" onClick={go('widgets')} />
         <Row icon="pin" color="#ff9f0a" title="Anwesenheit" sub="Zu Hause / unterwegs, Regeln beim Verlassen" onClick={go('anwesenheit')} />
+        <Row icon="shield" color="#5e5ce6" title="Fernzugriff" sub="Home Assistant im Heimnetz und unterwegs" onClick={go('fernzugriff')} />
       </Section>
       <Section>
         <Row icon="list" color="#8e8e93" title="Fehlerprotokoll" onClick={go('protokoll')} />
