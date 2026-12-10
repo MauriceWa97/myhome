@@ -15,6 +15,7 @@ Letzte Aktualisierung: 10.12.2026
 | 8 Smart Home und Automatisierungen | **abgenommen am 09.12.2026** |
 | 9 Intelligenter Assistent | **abgenommen 09.12.2026** (0.42.0; E-16: vorerst keine KI) |
 | 10 Erweiterte iPhone-Integration | **abgenommen am 10.12.2026** (0.46.0; Abschlussbericht `docs/ABSCHLUSSBERICHT.md`). Projekt in der Praxisphase. iPhone-Prüfliste (12 Punkte) am 10.12.2026 bestanden. |
+| 11 Vervollständigung und Systemintegration | **in Arbeit** (freigegeben 10.12.2026) |
 
 ## Entscheidungen
 - E-01 Arbeitsort: Ordner `Desktop\Neu97` (bestätigt 08.12.2026, nur synthetische Testdaten).
@@ -62,6 +63,18 @@ Letzte Aktualisierung: 10.12.2026
 | 8.2 | Home-Assistant-Adapter (WebSocket, Wiederverbindung, Entitäten → Fähigkeiten), getestet gegen eine nachgebaute HA-Gegenstelle; echte Verbindung erst nach F-HW-1 | fertig in 0.37.0 (Adapter, nur gegen Gegenstelle getestet; echte Verbindung wartet auf F-HW-1, ADR-036) |
 | 8.3 | Szenen und Automatisierungen: Auslöser, Bedingungen, Aktionen, Konfliktprüfung, Schleifenschutz, Trockenlauf, Historie | fertig in 0.38.0 (Modul `smarthome.automations`, Domain-Events, ADR-037) |
 | 8.4 | Gerätemesswerte in Zähler/Raumklima (Herkunft „gerät“), Fernzugriffskonzept (E-10) | fertig in 0.39.0 (Messwert-Brücke, Zähler-Messgerät, Vorlage `ENTSCHEIDUNGSVORLAGE-FERNZUGRIFF.md`, ADR-038) |
+
+## Phase 11 – Vervollständigung und Systemintegration (freigegeben 10.12.2026)
+| AP | Inhalt | Stand |
+|---|---|---|
+| 11.1 | Automatische verschlüsselte Sicherungen auf dem Gerät, Prüfung, Aufbewahrung, Warnungen (ADR-045) | fertig 0.49.0; iCloud-Ablage bleibt ein Tipp (technische Grenze); nicht auf dem iPhone verifiziert |
+| 11.2 | Erinnerungszentrale, Kalender-Wecker (ADR-046) | fertig 0.49.0; Push bleibt E-12; nicht auf dem iPhone verifiziert |
+| 11.3 | Kurzbefehle über die Zwischenablage (ADR-047) | fertig 0.49.0; „App öffnen“ für Web-Apps unverifiziert |
+| 11.4 | Sprachbefehle lokal (ADR-048) | fertig 0.49.0; Siri nur über Kurzbefehl-Namen |
+| 11.5 | Widget-Schnittstelle + Ersatzlösungen (ADR-051) | Ersatzlösung; echte Widgets nur nativ |
+| 11.6 | NFC über Kurzbefehle-Automation (ADR-050) | Ersatzlösung; nicht auf dem iPhone verifiziert |
+| 11.7 | Anwesenheit (ADR-049) | fertig 0.49.0; nicht auf dem iPhone verifiziert |
+| 11.8–11.11 | Smart-Home-Modell, Fernzugriff App-Seite, Assistent, Gesamtprüfung | in Arbeit |
 
 ## Phase 10 – Erweiterte iPhone-Integration (freigegeben 09.12.2026, Variante PWA)
 | AP | Inhalt | Stand |
@@ -119,6 +132,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.49.0: 348 Einheits-/Integrationstests (neu: automatische Sicherung, Erinnerungen, Sprache, Anwesenheit/NFC, Widget-Daten) und 41 End-to-End-Abläufe grün (neu: Erinnerungszentrale; Kurzbefehle, Sprache, NFC, Anwesenheit, Widgets). Nur Chrome am Rechner; iPhone-Prüfung offen.
 - Ab 0.48.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Layout-Anpassung iPhone 14 Plus, Sichtprüfung bei 428 × 926 pt).
 - Ab 0.47.0: 300 Einheits-/Integrationstests und 39 End-to-End-Abläufe grün (Nachladen der Modul-Bildschirme; der Wunschliste-Ablauf deckte einen Fehler beim Sprung zur Bestellung auf, behoben).
 - Ab 0.46.0: 300 Einheits-/Integrationstests (zusätzlich Schnellvorlagen: Name, Werte, Anzahl, kaputte Einträge) und 39 End-to-End-Abläufe (Schnellvorlage anlegen und im +-Menü nutzen). Im vollen Lauf scheiterte „Altbestand“ zweimal unter Last, einzeln grün (bekannt).

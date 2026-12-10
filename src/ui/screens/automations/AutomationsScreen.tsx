@@ -253,6 +253,7 @@ function RuleEditor({ rule, onClose }: { rule: Rule | null; onClose: () => void 
   const [key, setKey] = useState(rule?.trigger.type === 'zustand' ? rule.trigger.key : '');
   const [op, setOp] = useState<Op>(rule?.trigger.type === 'zustand' ? rule.trigger.op : '=');
   const [val, setVal] = useState(rule?.trigger.type === 'zustand' ? String(rule.trigger.value) : 'true');
+  const [presence, setPresence] = useState<'anwesend' | 'abwesend'>(rule?.trigger.type === 'anwesenheit' ? rule.trigger.status : 'abwesend');
   const win = rule?.conditions.find((c): c is Extract<Condition, { type: 'zeitfenster' }> => c.type === 'zeitfenster');
   const [useWin, setUseWin] = useState(Boolean(win));
   const [from, setFrom] = useState(win?.from ?? '06:00');
@@ -266,6 +267,7 @@ function RuleEditor({ rule, onClose }: { rule: Rule | null; onClose: () => void 
   const trigger = (): Trigger => {
     if (type === 'zeit') return { type, time, days };
     if (type === 'manuell') return { type };
+    if (type === 'anwesenheit') return { type, status: presence };
     const value: Value = k?.type === 'bool' ? val === 'true' : k?.type === 'number' ? Number(val.replace(',', '.')) : val;
     return { type, deviceId: dev, key, op: k?.type === 'number' ? op : '=', value };
   };
@@ -283,9 +285,15 @@ function RuleEditor({ rule, onClose }: { rule: Rule | null; onClose: () => void 
         <div className="field"><label htmlFor="rn">Name</label><input id="rn" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Morgenlicht" /></div>
         <div className="field"><label htmlFor="rt">Auslöser</label>
           <select id="rt" className="input" value={type} onChange={(e) => setType(e.target.value as Trigger['type'])}>
-            <option value="zeit">Uhrzeit</option><option value="zustand">Gerätezustand</option><option value="manuell">nur von Hand</option>
+            <option value="zeit">Uhrzeit</option><option value="zustand">Gerätezustand</option><option value="anwesenheit">Anwesenheit</option><option value="manuell">nur von Hand</option>
           </select>
         </div>
+        {type === 'anwesenheit' && (
+          <div className="segmented" role="group" aria-label="Anwesenheit">
+            <button type="button" className={presence === 'abwesend' ? 'on' : ''} aria-pressed={presence === 'abwesend'} onClick={() => setPresence('abwesend')}>Wohnung verlassen</button>
+            <button type="button" className={presence === 'anwesend' ? 'on' : ''} aria-pressed={presence === 'anwesend'} onClick={() => setPresence('anwesend')}>Wohnung erreicht</button>
+          </div>
+        )}
         {type === 'zeit' && (
           <>
             <div className="field"><label htmlFor="rtime">Uhrzeit</label><input id="rtime" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>

@@ -55,11 +55,13 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
   const [phase, setPhase] = useState<Phase>({ kind: 'laden' });
   const [hidden, setHidden] = useState(false);
   // Schnellerfassung per Link (10.1): Anker lesen, sofort aus der Adresse entfernen, erst nach dem Entsperren anzeigen.
-  const [link, setLink] = useState<{ intent: QuickIntent | null; error: string | null } | null>(null);
+  const [link, setLink] = useState<{ intent: QuickIntent | null; error: string | null; handover?: string | null } | null>(null);
   useEffect(() => {
     const read = () => {
       if (!location.hash.startsWith('#/neu')) return;
-      try { setLink({ intent: parseQuickLink(location.hash, localToday()), error: null }); }
+      // Übergabe Safari → App (11.3): derselbe Befehl als Text für die Zwischenablage
+      const handover = `myhome:${location.hash.replace(/^#\/neu\??/, '')}`;
+      try { setLink({ intent: parseQuickLink(location.hash, localToday()), error: null, handover }); }
       catch (e) { setLink({ intent: null, error: (e as Error).message }); }
       history.replaceState(null, '', location.pathname + location.search);
     };
@@ -87,6 +89,8 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
         hiddenAt.current = Date.now();
         setHidden(true);
         if (app.autoLockSeconds === 0 && app.session) { void app.lock(); setPhase({ kind: 'gesperrt' }); }
+        // Sicherung beim Verlassen (11.1) – nur wenn nicht sofort gesperrt wird; iOS kann sie abbrechen.
+        else if (app.session && app.dataspace === 'produktiv') void app.runAutoBackup('verlassen');
       } else {
         setHidden(false);
         if (app.session && hiddenAt.current && Date.now() - hiddenAt.current >= app.autoLockSeconds * 1000) {
@@ -118,7 +122,7 @@ export function App({ updater }: { updater: { needRefresh: boolean; apply(): Pro
   return (
     <ServiceCtx.Provider value={app}>
       <div className={hidden ? 'hidden-content' : undefined} style={{ height: '100%' }}>
-        {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} fromLink={!!link} />}
+        {phase.kind === 'einrichten' && <Setup onDone={onUnlocked} fromLink={!!link} handover={link?.intent && link.intent.typ !== 'test' ? link.handover ?? null : null} />}
         {phase.kind === 'gesperrt' && <Lock onUnlocked={onUnlocked} />}
         {phase.kind === 'gesperrt' && link && <p className="center small muted" role="status" style={{ position: 'fixed', bottom: 24, left: 16, right: 16 }}>Nach dem Entsperren öffnet sich die Schnellerfassung aus dem Link.</p>}
         {phase.kind === 'offen' && <Shell app={app} updater={updater} link={link} onLinkDone={() => setLink(null)} onLock={() => { void app.lock(); setPhase({ kind: 'gesperrt' }); }} />}
@@ -141,6 +145,27 @@ function Shell({ app, onLock, updater, link, onLinkDone }: { app: AppService; on
     app.refreshNotices().then(() => setTick((t) => t + 1), () => undefined);
   }, [app]);
   useEffect(() => { refresh(); }, [refresh]); // Hinweise nach dem Entsperren auswerten
+  // Automatische Sicherungen (11.1): beim Öffnen (wenn fällig) und nach Änderungen, nur solange entsperrt.
+  useEffect(() => {
+    const start = setTimeout(() => { void app.runAutoBackup('start').then((done) => { if (done) refresh(); }); }, 4000);
+    const t = setInterval(() => { void app.runAutoBackup('aenderung'); }, 5 * 60_000);
+    return () => { clearTimeout(start); clearInterval(t); };
+  }, [app, refresh]);
+  // Erinnerungen (11.2): fällige Anlässe in die Mitteilungszentrale, solange MyHome geöffnet ist.
+  useEffect(() => {
+    let alive = true;
+    const check = () => app.checkReminders().then((fresh) => {
+      // Kein Einblenden über laufende Eingaben: die Glocke in der Übersicht zeigt die Anzahl.
+      if (alive && fresh.length) setTick((t) => t + 1);
+    }, (e: Error) => logger.error('erinnerungen', 'pruefen-fehlgeschlagen', e.message));
+    const first = setTimeout(check, 2500);
+    const t = setInterval(() => {
+      void check();
+      // Anwesenheit (11.7): wartende Meldungen nach Ablauf der Verzögerung übernehmen
+      app.presence.tick().then((changed) => { if (alive && changed) setTick((x) => x + 1); }, () => undefined);
+    }, 60_000);
+    return () => { alive = false; clearTimeout(first); clearInterval(t); };
+  }, [app, app.dataspace]);
   // Gerätewerte → Zähler und Raumklima (8.4)
   useEffect(() => {
     if (!app.registry.isEnabled('smarthome.devices')) return;

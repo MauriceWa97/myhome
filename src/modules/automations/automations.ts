@@ -18,7 +18,9 @@ export type Value = string | number | boolean;
 export type Trigger =
   | { type: 'zeit'; time: string; days: number[] }
   | { type: 'zustand'; deviceId: string; key: string; op: Op; value: Value }
-  | { type: 'manuell' };
+  | { type: 'manuell' }
+  /** Anwesenheit wechselt (11.7): Wohnung verlassen bzw. erreicht. */
+  | { type: 'anwesenheit'; status: 'anwesend' | 'abwesend' };
 export type Condition =
   | { type: 'zeitfenster'; from: string; to: string }
   | { type: 'zustand'; deviceId: string; key: string; op: Op; value: Value };
@@ -68,6 +70,7 @@ export class Automations {
   // ---------- Beschreibung ----------
   async describeTrigger(t: Trigger): Promise<string> {
     if (t.type === 'manuell') return 'nur von Hand';
+    if (t.type === 'anwesenheit') return t.status === 'abwesend' ? 'beim Verlassen der Wohnung' : 'beim Erreichen der Wohnung';
     if (t.type === 'zeit') return `${t.time} Uhr, ${t.days.length === 7 ? 'täglich' : t.days.map((d) => DAY_NAMES[d]).join(', ')}`;
     const d = await this.devices.device(t.deviceId).catch(() => null);
     return `wenn ${d?.name ?? 'Gerät fehlt'}: ${KEY_LABEL[t.key] ?? t.key} ${t.op === '=' ? 'ist' : t.op} ${fmtVal(t.value)}`;
@@ -95,6 +98,8 @@ export class Automations {
       if (!t.days.length || t.days.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) throw new AutomationError('Mindestens ein Wochentag');
     } else if (t.type === 'zustand') {
       if (!t.deviceId || !t.key) throw new AutomationError('Gerät und Zustand wählen');
+    } else if (t.type === 'anwesenheit') {
+      if (t.status !== 'anwesend' && t.status !== 'abwesend') throw new AutomationError('Anwesenheit: anwesend oder abwesend');
     } else if (t.type !== 'manuell') throw new AutomationError('Auslöser unbekannt');
   }
   private async checkConditions(cs: Condition[]) {
@@ -213,7 +218,8 @@ export class Automations {
     for (const r of [me, ...active]) flatOf.set(r.id, await this.expand(r.actions).catch(() => []));
     const overlap = (a: Trigger, b: Trigger) =>
       (a.type === 'zeit' && b.type === 'zeit' && a.time === b.time && a.days.some((d) => b.days.includes(d))) ||
-      (a.type === 'zustand' && b.type === 'zustand' && a.deviceId === b.deviceId && a.key === b.key);
+      (a.type === 'zustand' && b.type === 'zustand' && a.deviceId === b.deviceId && a.key === b.key) ||
+      (a.type === 'anwesenheit' && b.type === 'anwesenheit' && a.status === b.status);
     // auch innerhalb der Regel selbst
     const contra = (x: Command, y: Command) => x.name !== y.name || String(x.value ?? '') !== String(y.value ?? '');
     const mine = flatOf.get(me.id) ?? [];
@@ -343,6 +349,16 @@ export class Automations {
       if (!r.enabled || t.type !== 'zustand' || t.deviceId !== e.deviceId) continue;
       if (!compare(e.next[t.key], t.op, t.value) || compare(e.prev[t.key], t.op, t.value)) continue;
       out.push(await this.runRule(r.id, { now: new Date(e.at), depth: e.depth, trigger: await this.describeTrigger(t) }));
+    }
+    return out;
+  }
+
+  /** Anwesenheitswechsel (11.7): Regeln „beim Verlassen/Erreichen“ ausführen. */
+  async onPresence(status: 'anwesend' | 'abwesend', now = new Date()): Promise<Run[]> {
+    const out: Run[] = [];
+    for (const r of await this.rules()) {
+      if (!r.enabled || r.trigger.type !== 'anwesenheit' || r.trigger.status !== status) continue;
+      out.push(await this.runRule(r.id, { now, trigger: await this.describeTrigger(r.trigger) }));
     }
     return out;
   }

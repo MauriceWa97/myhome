@@ -2,6 +2,20 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.49.0] – 2026-12-10 · Phase 11, Arbeitspakete 11.1–11.7
+
+### Hinzugefügt
+- **Automatische Sicherungen (11.1):** verschlüsselte Versionen im App-Speicher beim Start, nach Änderungen, beim Verlassen und nach Zeitplan; jede Version wird zurückgelesen und geprüft; Aufbewahrung 7 Versionen/30 Tage; Status, Versionsliste mit Prüfen/Wiederherstellen/„In iCloud“; Assistent warnt bei Fehlern und überfälliger iCloud-Ablage. Neue Seite Einstellungen → Backup.
+- **Erinnerungszentrale (11.2):** Glocke auf der Übersicht, Verlauf, Anstehend, Einstellungen je Kategorie (Vorlauf), Priorität, Uhrzeit, Ruhezeit, tägliche/wöchentliche Zusammenfassung; „In Apple Kalender übernehmen“ mit Weckern, standardmäßig neutraler Text.
+- **Kurzbefehle (11.3):** Befehle über die Zwischenablage („+ → Aus Kurzbefehl einfügen“), Befehlsbaukasten, neue Befehle für Einnahme, Termin, Bestellung, Öffnen, Backup, Dokument, Anwesenheit, Szene, Gerät; Safari-Übergabe „Eintrag kopieren“. Anleitung `docs/KURZBEFEHLE.md`.
+- **Sprache (11.4):** „Sagen oder schreiben“ im +-Menü; lokale deutsche Erkennung von Beträgen, Mengen, Daten und Befehlen, Rückfrage bei Unsicherheit.
+- **Widgets (11.5):** Vorschau und Momentaufnahme (Format myhome-widget/1), standardmäßig ohne Beträge und Namen; Kurzbefehle-Widget als Schnellzugriff. Echte Widgets brauchen eine native App. Anleitung `docs/WIDGETS.md`.
+- **NFC-Tags (11.6):** Tags anlegen, Befehl für die Kurzbefehle-NFC-Automation, Verlauf, Simulation.
+- **Anwesenheit (11.7):** zu Hause/unterwegs von Hand, per Kurzbefehl oder einmaliger Standortprüfung; Verzögerungen gegen Flattern, Verlauf; Automatisierungen mit Auslöser „Wohnung verlassen/erreicht“.
+
+### Hinweis
+- Alles nur am Rechner (Chrome) getestet, **noch nicht auf dem iPhone verifiziert**; Prüfliste `docs/PRUEFLISTE-IPHONE-PHASE11.md`.
+
 ## [0.48.0] – 2026-12-10 · Praxisphase: Darstellung iPhone 14 Plus
 
 ### Behoben

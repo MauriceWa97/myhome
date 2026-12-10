@@ -73,7 +73,18 @@ test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', asyn
   await page.getByRole('button', { name: 'Backup jetzt erstellen' }).click();
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/\.myhome-backup$/);
-  await expect(page.getByText(/MyHome-Backup_/)).toBeVisible();
+  await expect(page.getByText(/MyHome-Backup_/).first()).toBeVisible();
+  // Automatische Sicherung (11.1): lokal, verschlüsselt, geprüft; Ablage in iCloud per Teilen-Blatt
+  await page.getByRole('button', { name: 'Jetzt automatisch sichern' }).click();
+  await expect(page.getByText(/Sicherung erstellt und geprüft/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('auto-version').first().getByText('geprüft')).toBeVisible();
+  await page.getByRole('button', { name: 'Wöchentlich' }).click();
+  await expect(page.getByRole('button', { name: 'Wöchentlich' })).toHaveAttribute('aria-pressed', 'true');
+  const dl2 = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Neueste Sicherung in iCloud ablegen' }).click();
+  expect((await dl2).suggestedFilename()).toMatch(/\.myhome-backup$/);
+  await expect(page.getByTestId('auto-version').first().getByText(/in iCloud abgelegt/)).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/03b-backup-automatik.png' });
 
   // Module deaktivieren → Tab verschwindet
   await page.getByRole('button', { name: 'Zurück' }).first().click();
@@ -112,6 +123,9 @@ test('Einrichtung, Aufgabe, Suche, Papierkorb, Backup, Sperre, Simulation', asyn
   expect(files.some((f) => f.path.startsWith('myhome/simulation.'))).toBe(true);
   expect(files.filter((f) => f.head.startsWith('SQLite format'))).toEqual([]);
   expect(files.filter((f) => f.path.endsWith('.enc')).every((f) => f.head.startsWith('MYHOMEDB'))).toBe(true);
+  const autos = files.filter((f) => f.path.includes('autobackup/'));
+  expect(autos.length).toBeGreaterThan(0);
+  expect(autos.every((f) => f.head.startsWith('MYHOMEBK'))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -224,7 +238,7 @@ test('Wiederherstellung auf einer neuen Einrichtung stellt Schlüssel um', async
   await (await chooser).setFiles(backupPath);
   await page.getByLabel('Schlüssel', { exact: true }).fill('Erste Einrichtung Passphrase');
   await page.getByRole('checkbox', { name: /Aktuelle Daten/ }).check();
-  await page.getByRole('button', { name: 'Wiederherstellen', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Wiederherstellen', exact: true }).click();
   await expect(page.getByText('Wiederherstellung abgeschlossen', { exact: false })).toBeVisible({ timeout: 30_000 });
 
   // Nach Neuladen gilt die Passphrase des Backups
@@ -2157,4 +2171,122 @@ test('Schnellerfassung per Link: Hinweis vor der Einrichtung, Vorausfüllen, Bes
   await dlg.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Auf die Einkaufsliste gesetzt')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Erinnerungen: Mitteilungszentrale, Einstellungen, Kalender-Wecker', async ({ page }) => {
+  await page.goto('/');
+  await setup(page, 'Erinnerung Passphrase Test');
+  // Einstellungen: Erinnerungszeit 00:00, keine Ruhezeit → heutige Aufgabe ist sofort fällig
+  await page.getByRole('button', { name: 'Erinnerungen', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Ruhezeit', exact: true }).uncheck();
+  await page.getByLabel('Uhrzeit der Erinnerungen').fill('00:00');
+  await expect(page.getByLabel('Uhrzeit der Erinnerungen')).toHaveValue('00:00');
+  await page.getByRole('button', { name: 'Wichtige' }).click();
+  await expect(page.getByRole('button', { name: 'Wichtige' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Alle', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Abfallkalender' }).uncheck();
+  await expect(page.getByLabel('Vorlauf Abfallkalender')).toHaveCount(0);
+  await page.getByLabel('Vorlauf Aufgaben').fill('0');
+  // Kalenderdatei: neutral, mit Weckern
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'In Apple Kalender übernehmen' }).click();
+  expect((await dl).suggestedFilename()).toMatch(/^myhome-erinnerungen-.*\.ics$/);
+  await page.screenshot({ path: 'e2e-out/90-erinnerungen-einstellungen.png' });
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Aufgabe für heute → erscheint in der Mitteilungszentrale, Glocke zeigt ungelesen
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Was ist zu tun?').fill('Heizkörper entlüften');
+  await page.getByRole('button', { name: 'Heute', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: /^Erinnerungen/ }).click();
+  await expect(page.getByText('Heizkörper entlüften (heute)')).toBeVisible();
+  await page.getByRole('button', { name: 'Anstehend' }).click();
+  await page.getByRole('button', { name: 'Verlauf' }).click();
+  await page.getByRole('button', { name: 'Alle gelesen' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('button', { name: 'Erinnerungen', exact: true })).toBeVisible();
+  // Antippen öffnet den Eintrag
+  await page.getByRole('button', { name: 'Erinnerungen', exact: true }).click();
+  await page.getByText('Heizkörper entlüften (heute)').click();
+  await expect(page.getByRole('heading', { name: 'Heizkörper entlüften' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-out/91-erinnerungen-verlauf.png' });
+});
+
+test('Kurzbefehle, Sprache, NFC und Anwesenheit (11.3–11.7)', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Safari-Übergabe: Link in einem Browser ohne Einrichtung → Eintrag kopieren
+  await page.goto('/#/neu?typ=einkauf&artikel=Brot&menge=2');
+  await expect(page.getByTestId('link-in-safari')).toBeVisible();
+  await page.getByTestId('uebergabe-kopieren').click();
+  await expect(page.getByTestId('uebergabe-kopieren')).toHaveText(/Kopiert/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('myhome:typ=einkauf&artikel=Brot&menge=2');
+  await setup(page, 'Kurzbefehl Passphrase Test');
+  // Der Link selbst öffnet nach der Einrichtung die Schnellerfassung – hier schließen
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Auf die Einkaufsliste gesetzt')).toBeVisible();
+
+  // Zwischenablage-Brücke: Befehl aus einem Kurzbefehl einfügen
+  await page.evaluate(() => navigator.clipboard.writeText('myhome:typ=aufgabe&titel=Fenster putzen&faellig=morgen'));
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByRole('button', { name: 'Aus Kurzbefehl einfügen' }).click();
+  await expect(page.getByLabel('Aufgabe', { exact: true })).toHaveValue('Fenster putzen');
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Aufgabe gespeichert')).toBeVisible();
+
+  // Sprache/Freitext (Diktat über die Tastatur): eindeutiger Satz → direkt das Formular
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Sagen oder schreiben').fill('füge 2 Liter Milch zur Einkaufsliste hinzu');
+  await page.getByRole('button', { name: 'Los' }).click();
+  await expect(page.getByLabel('Artikel')).toHaveValue('Milch');
+  await expect(page.getByText('Menge (optional) in l')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Auf die Einkaufsliste gesetzt')).toBeVisible();
+  // Mehrdeutig → Rückfrage mit Alternativen
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Sagen oder schreiben').fill('Druckerpatronen');
+  await page.getByRole('button', { name: 'Los' }).click();
+  await expect(page.getByRole('dialog', { name: 'Was meinst du?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Einkaufsliste: Druckerpatronen' }).click();
+  await expect(page.getByLabel('Artikel')).toHaveValue('Druckerpatronen');
+  await page.screenshot({ path: 'e2e-out/92-sprache-rueckfrage.png' });
+  await page.keyboard.press('Escape');
+  // „Öffne meine Einkaufsliste“
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await page.getByLabel('Sagen oder schreiben').fill('Öffne meine Einkaufsliste');
+  await page.getByRole('button', { name: 'Los' }).click();
+  await expect(page.getByText('Einkaufsliste geöffnet')).toBeVisible();
+  await expect(page.getByText('Milch').first()).toBeVisible();
+
+  // NFC-Tag anlegen und simulieren
+  await page.getByRole('button', { name: 'Übersicht' }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /^NFC-Tags/ }).click();
+  await page.getByLabel('Name').fill('Kühlschrank');
+  await page.getByLabel('Aktion').selectOption('oeffnen');
+  await page.getByLabel('Ziel').fill('vorraete');
+  await page.getByRole('button', { name: 'Tag anlegen' }).click();
+  await expect(page.getByTestId('nfc-tag')).toContainText('Öffnen: Vorräte');
+  await page.screenshot({ path: 'e2e-out/93-nfc-tags.png' });
+  await page.getByRole('button', { name: 'Simulieren' }).click();
+  await expect(page.getByText('Vorräte geöffnet')).toBeVisible();
+
+  // Anwesenheit von Hand
+  await page.getByRole('button', { name: 'Übersicht' }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: /^Anwesenheit/ }).click();
+  await expect(page.getByTestId('anwesenheit-status')).toHaveText('unbekannt');
+  await page.getByRole('button', { name: 'Ich bin weg' }).click();
+  await expect(page.getByTestId('anwesenheit-status')).toHaveText('unterwegs');
+  await page.screenshot({ path: 'e2e-out/94-anwesenheit.png' });
+
+  // Widgets: Vorschau standardmäßig ohne Artikel/Beträge, ausführlich mit
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Widgets/ }).click();
+  await expect(page.getByTestId('widget-vorschau')).toContainText('Einkaufsliste:');
+  await expect(page.getByTestId('widget-vorschau')).not.toContainText('Milch');
+  await page.getByRole('button', { name: 'Ausführlich' }).click();
+  await expect(page.getByTestId('widget-vorschau')).toContainText('Milch');
+  await page.screenshot({ path: 'e2e-out/95-widgets.png' });
 });

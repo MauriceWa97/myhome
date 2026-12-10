@@ -12,6 +12,9 @@ import { platformAuthenticatorAvailable } from '../../platform/passkey';
 import { APP_VERSION, BUILD_TIME } from '../../app/version';
 import { Diagnostics } from './Diagnostics';
 import { ShortcutsPage } from './Shortcuts';
+import { BackupPage } from './Backup';
+import { NotificationsPage } from './Notifications';
+import { NfcPage, PresencePage, WidgetsPage } from './Integration';
 import type { BackupRecord } from '../../app/appService';
 
 export function Settings({ page }: { page?: string }) {
@@ -19,6 +22,10 @@ export function Settings({ page }: { page?: string }) {
   if (page === 'module') return <ModulesPage />;
   if (page === 'sicherheit') return <SecurityPage />;
   if (page === 'backup') return <BackupPage />;
+  if (page === 'erinnerungen') return <NotificationsPage />;
+  if (page === 'nfc') return <NfcPage />;
+  if (page === 'anwesenheit') return <PresencePage />;
+  if (page === 'widgets') return <WidgetsPage />;
   if (page === 'datenraum') return <DataspacePage />;
   if (page === 'papierkorb') return <TrashPage />;
   if (page === 'protokoll') return <LogPage />;
@@ -33,9 +40,13 @@ export function Settings({ page }: { page?: string }) {
         <Row icon="grid" color="#5e5ce6" title="Module" onClick={go('module')} />
         <Row icon="shield" color="#30d158" title="Sicherheit & Face ID" onClick={go('sicherheit')} />
         <Row icon="backup" color="#0a84ff" title="Backup & Wiederherstellung" onClick={go('backup')} />
+        <Row icon="bell" color="#ff453a" title="Erinnerungen" sub="Mitteilungszentrale, Kalender-Wecker, Ruhezeiten" onClick={go('erinnerungen')} />
         <Row icon="flask" color="#ff375f" title="Datenraum & Simulation" onClick={go('datenraum')} />
         <Row icon="trash" color="#8e8e93" title="Papierkorb" onClick={go('papierkorb')} />
-        <Row icon="link" color="#64d2ff" title="iPhone-Integration" sub="Kennzeichen am Symbol, Kurzbefehle & Links" onClick={go('kurzbefehle')} />
+        <Row icon="link" color="#64d2ff" title="iPhone-Integration" sub="Kurzbefehle, Siri, Schnellvorlagen, Kennzeichen" onClick={go('kurzbefehle')} />
+        <Row icon="nfc" color="#30d158" title="NFC-Tags" sub="Aktionen per Tag über Kurzbefehle" onClick={go('nfc')} />
+        <Row icon="grid" color="#0a84ff" title="Widgets" sub="Vorschau und Ersatzlösungen" onClick={go('widgets')} />
+        <Row icon="pin" color="#ff9f0a" title="Anwesenheit" sub="Zu Hause / unterwegs, Regeln beim Verlassen" onClick={go('anwesenheit')} />
       </Section>
       <Section>
         <Row icon="list" color="#8e8e93" title="Fehlerprotokoll" onClick={go('protokoll')} />
@@ -133,113 +144,6 @@ function SecurityPage() {
         </Sheet>
       )}
     </>
-  );
-}
-
-function BackupPage() {
-  const { app, pop, tick, refresh, toast } = useApp();
-  const history = useAsync(() => app.prodSettings.get<BackupRecord[]>('backup.history', []), [tick]);
-  const [busy, setBusy] = useState(false);
-  const [restore, setRestore] = useState<{ bytes: Uint8Array; mode: 'pruefen' | 'wiederherstellen' } | null>(null);
-
-  async function create() {
-    setBusy(true);
-    try {
-      const b = await app.createBackup();
-      // Sofort-Prüfung: Kopf lesbar, Größe plausibel (volle Testentschlüsselung über „Backup prüfen“)
-      readBackupHeader(b.bytes);
-      const result = await saveFile(b.bytes, b.name);
-      if (result === 'abgebrochen') { toast('Backup nicht gespeichert'); return; }
-      await app.recordBackup({ at: b.header.createdAt, name: b.name, size: b.bytes.length, verified: false });
-      toast('Backup erstellt – bitte in „Dateien“ (iCloud Drive) sichern');
-      refresh();
-    } catch (e) {
-      logger.error('backup', 'fehlgeschlagen', (e as Error).name);
-      toast(`Backup fehlgeschlagen: ${(e as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function choose(mode: 'pruefen' | 'wiederherstellen') {
-    const f = await pickFile('.myhome-backup,application/octet-stream');
-    if (!f) return;
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    try {
-      readBackupHeader(bytes);
-      setRestore({ bytes, mode });
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  }
-
-  return (
-    <>
-      <TopBar title="Backup" large={false} onBack={pop} />
-      <p className="footnote">Backups sind mit deinem Schlüssel verschlüsselt und lassen sich nur mit Passphrase oder Wiederherstellungsschlüssel öffnen. Automatische Cloud-Backups folgen nach Entscheidung E-06.</p>
-      <button className="btn" disabled={busy} onClick={create}>{busy ? 'Erstelle Backup …' : 'Backup jetzt erstellen'}</button>
-      <button className="btn secondary" onClick={() => choose('pruefen')}>Backup-Datei prüfen</button>
-      <button className="btn danger" onClick={() => choose('wiederherstellen')}>Aus Backup wiederherstellen</button>
-      <Section title="Verlauf">
-        {(history.data ?? []).length === 0 && <div className="row muted">Noch keine Backups.</div>}
-        {(history.data ?? []).map((h) => <Row key={h.at} title={fmtDateTime(h.at)} sub={`${h.name} · ${formatBytes(h.size)}`} chevron={false} right={h.verified ? <span className="badge ok">geprüft</span> : undefined} />)}
-      </Section>
-      {restore && <RestoreSheet {...restore} onClose={() => setRestore(null)} onDone={(msg) => { setRestore(null); toast(msg); refresh(); }} />}
-    </>
-  );
-}
-
-function RestoreSheet({ bytes, mode, onClose, onDone }: { bytes: Uint8Array; mode: 'pruefen' | 'wiederherstellen'; onClose: () => void; onDone: (msg: string) => void }) {
-  const { app } = useApp();
-  const { header } = readBackupHeader(bytes);
-  const [kind, setKind] = useState<'passphrase' | 'recovery'>('passphrase');
-  const [value, setValue] = useState('');
-  const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-
-  async function run() {
-    setBusy(true); setErr('');
-    try {
-      const input = kind === 'passphrase' ? { kind, passphrase: value } as const : { kind, key: parseRecoveryKey(value) } as const;
-      if (mode === 'pruefen') {
-        const r = await app.verifyBackup(bytes, input);
-        const hist = await app.prodSettings.get<BackupRecord[]>('backup.history', []);
-        await app.prodSettings.set('backup.history', hist.map((h) => (h.at === header.createdAt ? { ...h, verified: true } : h)));
-        onDone(`Backup in Ordnung: ${r.files.map((f) => `${f.name} (${formatBytes(f.size)})`).join(', ')}`);
-      } else {
-        await app.restoreBackup(bytes, input);
-        onDone('Wiederherstellung abgeschlossen. Der vorherige Stand wurde lokal gesichert.');
-      }
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet label={mode === 'pruefen' ? 'Backup prüfen' : 'Wiederherstellen'} onClose={onClose}>
-      <div className="group">
-        <Row title="Erstellt" right={<span className="muted">{fmtDateTime(header.createdAt)}</span>} chevron={false} />
-        <Row title="App-Version" right={<span className="muted">{header.appVersion}</span>} chevron={false} />
-      </div>
-      <div className="segmented" style={{ marginTop: 12 }}>
-        <button className={kind === 'passphrase' ? 'on' : ''} onClick={() => setKind('passphrase')}>Passphrase</button>
-        <button className={kind === 'recovery' ? 'on' : ''} onClick={() => setKind('recovery')}>Wiederherstellungsschlüssel</button>
-      </div>
-      <div className="field"><input className="input" aria-label="Schlüssel" type={kind === 'passphrase' ? 'password' : 'text'} value={value} onChange={(e) => setValue(e.target.value)} /></div>
-      {mode === 'wiederherstellen' && (
-        <label className="row" style={{ padding: '8px 0' }}>
-          <input type="checkbox" className="toggle" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-          <span className="grow small">Aktuelle Daten durch dieses Backup ersetzen. Der jetzige Stand wird vorher lokal gesichert.</span>
-        </label>
-      )}
-      {err && <div className="error">{err}</div>}
-      <button className={mode === 'pruefen' ? 'btn' : 'btn danger'} disabled={busy || !value || (mode === 'wiederherstellen' && !confirm)} onClick={run}>
-        {busy ? 'Bitte warten …' : mode === 'pruefen' ? 'Prüfen' : 'Wiederherstellen'}
-      </button>
-    </Sheet>
   );
 }
 

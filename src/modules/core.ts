@@ -47,9 +47,33 @@ export const coreModule: ModuleManifest = {
           dedupeKey: 'backup',
           severity: age > 30 ? 'kritisch' : 'warnung',
           title: last ? `Letztes Backup vor ${Math.floor(age)} Tagen` : 'Noch kein Backup erstellt',
-          explanation: `iOS kann die Daten von Web-Apps bei Speicherknappheit löschen. Ein aktuelles, verschlüsseltes Backup schützt vor Datenverlust. Regel: Hinweis, wenn das letzte Backup älter als ${limit} Tage ist.`,
+          explanation: `Automatische Sicherungen liegen nur auf diesem iPhone. Gegen Verlust oder Austausch des iPhones schützt nur eine Kopie in iCloud Drive. Regel: Hinweis, wenn die letzte Ablage in iCloud älter als ${limit} Tage ist.`,
           facts: [{ label: 'Letztes Backup', value: last ? new Date(last).toLocaleDateString('de-DE') : 'noch keins' }, { label: 'Schwelle', value: `${limit} Tage` }],
-          nextStep: 'Einstellungen → Backup öffnen und ein verschlüsseltes Backup erstellen.',
+          nextStep: 'Einstellungen → Backup öffnen und „Neueste Sicherung in iCloud ablegen“ tippen.',
+          actionModule: 'settings:backup',
+        }];
+      },
+    },
+    {
+      id: 'core.autobackup-problem',
+      description: 'Warnt, wenn die automatische lokale Sicherung fehlgeschlagen oder überfällig ist.',
+      async evaluate({ facts, now }) {
+        const st = facts.backupStatus as { health: string; lastError: { at: string; message: string } | null; autoAgeDays: number | null } | null | undefined;
+        if (!st || (st.health !== 'fehler' && st.health !== 'veraltet')) return [];
+        const failed = st.health === 'fehler';
+        return [{
+          dedupeKey: failed ? 'autobackup-fehler' : 'autobackup-alt',
+          severity: 'warnung',
+          title: failed ? 'Automatische Sicherung fehlgeschlagen' : 'Automatische Sicherung überfällig',
+          explanation: failed
+            ? 'Die letzte automatische Sicherung konnte nicht erstellt oder nicht geprüft werden. Die vorherige geprüfte Version bleibt erhalten.'
+            : 'Seit längerer Zeit wurde keine automatische Sicherung erstellt. Sie entsteht beim Öffnen der App und nach Änderungen, solange MyHome entsperrt ist.',
+          facts: [
+            ...(st.lastError ? [{ label: 'Fehler', value: st.lastError.message }, { label: 'Zeitpunkt', value: new Date(st.lastError.at).toLocaleString('de-DE') }] : []),
+            { label: 'Letzte geprüfte Sicherung', value: st.autoAgeDays === null ? 'noch keine' : `vor ${Math.floor(st.autoAgeDays)} Tagen` },
+            { label: 'Geprüft am', value: now.toLocaleDateString('de-DE') },
+          ],
+          nextStep: 'Einstellungen → Backup öffnen und „Jetzt automatisch sichern“ tippen.',
           actionModule: 'settings:backup',
         }];
       },

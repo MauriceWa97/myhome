@@ -182,6 +182,33 @@ Eine Putzroutine hält genau eine offene Kern-Aufgabe (Kategorie „Putzen“), 
 - Ersatz innerhalb der App: Schnellvorlagen im +-Menü. Gespeichert als geprüfte Link-Parameter (gleiches Format und gleiche Prüfung wie ADR-042) in den Einstellungen des jeweiligen Datenraums, höchstens 12; ungültige Einträge werden beim Laden verworfen. Eine Vorlage füllt nur vor, gespeichert wird mit „Speichern“.
 - Link-Format und Link-Test bleiben erhalten, falls iOS das Verhalten ändert.
 
+### ADR-045 Automatische Sicherungen auf dem Gerät – UMGESETZT in 0.49.0
+- [BESTÄTIGT, Recherche 12/2026] Eine Web-App auf dem iPhone kann weder im Hintergrund laufen (keine Background/Periodic Sync) noch selbst in iCloud Drive schreiben (keine File System Access API). Ein vollautomatisches iCloud-Backup ist als PWA nicht möglich; E-06 (manuell nach iCloud + Erinnerung) bleibt gültig.
+- Umgesetzt: automatische, verschlüsselte Versionen im privaten App-Speicher (OPFS `autobackup/`), ausgelöst beim Start, bei Änderungen (höchstens alle 60 Minuten), beim Verlassen der App (nur bei aktiver Auto-Sperre) und nach Zeitplan (täglich/wöchentlich/nur manuell). Gleiches Format wie das manuelle Backup (ADR-007), Schlüssel aus der Sitzung, keine Passphrase-Eingabe.
+- Jede Version wird zurückgelesen, per SHA-256 verglichen und vollständig entschlüsselt geprüft; scheitert die Prüfung, wird die Datei gelöscht und der Fehler gemeldet. Aufbewahrung: 7 Versionen bzw. 30 Tage, die neueste geprüfte Version wird nie gelöscht.
+- „Neueste Sicherung in iCloud ablegen“ (Teilen → In Dateien sichern) bleibt ein bewusster Tipp. Der Assistent warnt bei Fehlern, veralteten Versionen und überfälliger iCloud-Ablage. Diese Versionen schützen vor Bedienfehlern und defekten Daten, **nicht** vor Verlust des iPhones.
+
+### ADR-046 Erinnerungszentrale ohne Push – UMGESETZT in 0.49.0
+- Ohne Push-Server (E-12 offen) kann eine Web-App bei geschlossener App nicht benachrichtigen. Zuverlässige Wecker kommen deshalb aus der **Kalenderdatei** mit Alarmen (VALARM, relative Auslöser); Text standardmäßig neutral („MyHome: Frist“), ausführlich nur auf Wunsch.
+- In der App: zentrale Einstellungen je Kategorie (17 Kategorien, Vorlauf in Tagen), Mindest-Priorität, Uhrzeit, Ruhezeit, tägliche und wöchentliche Zusammenfassung, Verlauf (max. 200, Entdoppelung über Schlüssel), Glocke mit Zähler auf der Übersicht, Sprung zum Eintrag. Quellen nur über Modul-APIs (Kalender-Ableitung, Vorräte, Forderungen, Hinweise).
+
+### ADR-047 Kurzbefehle über die Zwischenablage – UMGESETZT in 0.49.0
+- Ersetzt für Kurzbefehle den Link-Weg (ADR-044): Text → In Zwischenablage → MyHome öffnen → „Aus Kurzbefehl einfügen“. Gleiche Prüfung wie ADR-042 (Befehl `myhome:…`, max. 1.500 Zeichen), erst nach Entsperren und mit Bestätigung. Neue Typen: Einnahme, Termin, Bestellung, Öffnen (14 Ziele), Backup, Dokument, Anwesenheit, Szene, Gerät (nur Licht/Steckdose), Tag, Text.
+- Öffnet sich ein Link in Safari, bietet die Einrichtungsseite „Eintrag kopieren“ als Übergabe an.
+- [UNVERIFIZIERT] Ob die Aktion „App öffnen“ Home-Bildschirm-Web-Apps anbietet.
+
+### ADR-048 Sprachbefehle lokal und regelbasiert – UMGESETZT in 0.49.0
+- Keine Web-Speech-Erkennung (sendet Audio an Apple-Server) und keine KI (E-16). Eingabe per Diktat der Tastatur oder Kurzbefehl „Text diktieren“; Auswertung lokal in `src/core/spoken.ts` (Beträge, Zahlwörter, Mengen mit Einheit, Datum/Uhrzeit, Kategorie-Hinweise). Bei geringer Sicherheit Rückfrage „Was meinst du?“; gespeichert wird nur nach Bestätigung.
+
+### ADR-049 Anwesenheit ohne Dauerortung – UMGESETZT in 0.49.0
+- Quellen: manuell, Kurzbefehl (iOS-Automation Ankommen/Verlassen), Standort einmalig, NFC, später Home Assistant, Simulation. Schutz gegen Flattern: Verzögerung beim Verlassen (5 min), Gegenmeldung verwirft, Mindestabstand 10 min; Hysterese am Radius. Koordinaten der Wohnung gerundet (4 Nachkommastellen); Prüfpositionen werden nicht gespeichert. Automatisierungen haben den Auslöser „Anwesenheit“; Klasse „hoch“ bleibt ausgeschlossen.
+
+### ADR-050 NFC über Kurzbefehle-Automation – UMGESETZT in 0.49.0
+- [BESTÄTIGT] Kein Web NFC in WebKit. Tags tragen nur eine zufällige Kennung im Kurzbefehl; die Aktion liegt verschlüsselt in MyHome (max. 30 Tags, Verlauf, Simulation). Unbekannte Kennungen werden abgelehnt.
+
+### ADR-051 Widget-Schnittstelle statt Widgets – UMGESETZT in 0.49.0
+- [BESTÄTIGT] Widgets brauchen WidgetKit (native App, E-03). Umgesetzt: Datenformat `myhome-widget/1`, Vorschau, Kurzbefehle-Widget als Schnellzugriff, exportierbare Momentaufnahme (Standard ohne Beträge und Namen, unverschlüsselt, aktualisiert sich nicht selbst). Keine echten Widgets.
+
 ### Abnahme Phase 10 und Projektabschluss (10.12.2026)
 [BESTÄTIGT] Der Auftraggeber hat Phase 10 (bis Version 0.46.0) und damit alle Phasen abgenommen. Es beginnt die Praxisphase. Offen bleiben E-06, E-10, E-12 und F-HW-1 bis F-HW-3; eine native App wird erst nach Praxiserfahrung neu bewertet.
 

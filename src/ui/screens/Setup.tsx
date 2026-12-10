@@ -6,13 +6,14 @@ import { Icon } from '../components/Icon';
 import { useAsync } from '../components/common';
 
 /** Ersteinrichtung: Passphrase → Wiederherstellungsschlüssel → optional Face ID. */
-export function Setup({ onDone, fromLink = false }: { onDone: () => void; fromLink?: boolean }) {
+export function Setup({ onDone, fromLink = false, handover = null }: { onDone: () => void; fromLink?: boolean; handover?: string | null }) {
   const app = useAppService();
   const [step, setStep] = useState<'intro' | 'pass' | 'recovery' | 'faceid'>('intro');
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   const [recovery, setRecovery] = useState('');
   const [secret, setSecret] = useState<Uint8Array | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -67,7 +68,15 @@ export function Setup({ onDone, fromLink = false }: { onDone: () => void; fromLi
           {fromLink && (
             <div className="tile breit" role="alert" data-testid="link-in-safari" style={{ minHeight: 0 }}>
               <b>Link in Safari geöffnet?</b>
-              <span className="small">Du hast MyHome über einen Link oder Kurzbefehl geöffnet, aber hier ist noch nichts eingerichtet. Wenn du MyHome schon auf dem Home-Bildschirm nutzt, hat iOS den Link in Safari statt in der App geöffnet. Safari und die App haben getrennte Daten. Richte hier nichts ein, sondern öffne MyHome über das Symbol auf dem Home-Bildschirm.</span>
+              <span className="small">Du hast MyHome über einen Link oder Kurzbefehl geöffnet, aber hier ist noch nichts eingerichtet. Wenn du MyHome schon auf dem Home-Bildschirm nutzt, hat iOS den Link in Safari statt in der App geöffnet. Safari und die App haben getrennte Daten. Richte hier nichts ein.</span>
+              {handover && (
+                <>
+                  <span className="small"><b>Eintrag übergeben:</b> 1. „Eintrag kopieren“ tippen · 2. MyHome über das Symbol auf dem Home-Bildschirm öffnen · 3. + → „Aus Kurzbefehl einfügen“. Safari speichert dabei nichts.</span>
+                  <button type="button" className="btn" data-testid="uebergabe-kopieren" onClick={async () => {
+                    try { await navigator.clipboard.writeText(handover); setCopied(true); } catch { setCopied(false); setErr('Kopieren nicht möglich'); }
+                  }}>{copied ? 'Kopiert – jetzt MyHome öffnen' : 'Eintrag kopieren'}</button>
+                </>
+              )}
             </div>
           )}
           <p className="muted center">Deine Daten bleiben verschlüsselt auf diesem iPhone. Zum Schutz legst du jetzt eine Passphrase fest und erhältst einen Wiederherstellungsschlüssel.</p>

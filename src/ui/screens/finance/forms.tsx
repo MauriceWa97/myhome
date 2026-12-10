@@ -47,10 +47,10 @@ function StatusSwitch({ value, onChange }: { value: TxStatus; onChange: (s: TxSt
 }
 
 /** Neue Buchung oder Bearbeitung einer bestehenden (keine Umbuchung). */
-export function TransactionSheet({ tx, defaultAccountId, prefill, onClose }: { tx?: Transaction; defaultAccountId?: string; prefill?: { amount?: string | null; counterparty?: string | null; purpose?: string | null }; onClose: () => void }) {
+export function TransactionSheet({ tx, defaultAccountId, prefill, onClose }: { tx?: Transaction; defaultAccountId?: string; prefill?: { amount?: string | null; counterparty?: string | null; purpose?: string | null; kind?: 'ausgabe' | 'einnahme'; category?: string | null }; onClose: () => void }) {
   const { app, refresh, toast } = useApp();
   const accounts = useAsync(() => app.ledger.accounts(), []);
-  const [kind, setKind] = useState<'ausgabe' | 'einnahme'>(tx && tx.amount.minor > 0n ? 'einnahme' : 'ausgabe');
+  const [kind, setKind] = useState<'ausgabe' | 'einnahme'>(tx ? (tx.amount.minor > 0n ? 'einnahme' : 'ausgabe') : prefill?.kind ?? 'ausgabe');
   const [amount, setAmount] = useState(tx ? moneyInput(tx.amount) : prefill?.amount ?? '');
   const [date, setDate] = useState(tx?.booking_date ?? localToday());
   const [accountId, setAccountId] = useState(tx?.account_id ?? defaultAccountId ?? '');
@@ -66,6 +66,13 @@ export function TransactionSheet({ tx, defaultAccountId, prefill, onClose }: { t
   const acc = accountId || list[0]?.id || '';
   const parsed = parseAmount(amount);
   const categories = useAsync(() => app.ledger.categories(kind), [kind]);
+  // Vorbelegung aus Sprache/Kurzbefehl (11.4): passender Kategoriename wird übernommen
+  useEffect(() => {
+    const want = prefill?.category?.trim().toLocaleLowerCase('de');
+    if (!want || categoryId || !categories.data) return;
+    const hit = categories.data.find((c) => c.name.toLocaleLowerCase('de') === want);
+    if (hit) setCategoryId(hit.id);
+  }, [categories.data, prefill?.category, categoryId]);
   const sign = kind === 'ausgabe' ? -1 : 1;
   const [preview, setPreview] = useState<{ name: string; reason: string } | null>(null);
   useEffect(() => {

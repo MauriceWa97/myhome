@@ -56,6 +56,7 @@ export function Dashboard() {
         title="Übersicht"
         right={
           <>
+            <BellButton />
             <button className="iconbtn" aria-label="Suchen" onClick={openSearch}><Icon name="search" /></button>
             <button className="iconbtn" aria-label={editing ? 'Fertig' : 'Kacheln bearbeiten'} onClick={() => setEditing(!editing)}>
               {editing ? 'Fertig' : <Icon name="grid" />}
@@ -498,5 +499,18 @@ function StorageTile({ title }: { title: string }) {
       <div className="big num">{est.data ? formatBytes(est.data.usage) : '–'}</div>
       <div className="small muted">{app.persistent ? 'dauerhaft gesichert' : app.persistent === false ? 'nicht dauerhaft!' : 'Status unbekannt'}</div>
     </>
+  );
+}
+
+/** Glocke mit Anzahl ungelesener Erinnerungen (11.2). */
+function BellButton() {
+  const { app, tick, push } = useApp();
+  const unread = useAsync(async () => (await app.notifyHistory()).filter((h) => !h.read).length, [tick]);
+  const n = unread.data ?? 0;
+  return (
+    <button className="iconbtn" aria-label={n ? `Erinnerungen, ${n} ungelesen` : 'Erinnerungen'} style={{ position: 'relative' }} onClick={() => push({ kind: 'settings', page: 'erinnerungen' })}>
+      <Icon name="bell" />
+      {n > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--crit)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{n > 99 ? '99+' : n}</span>}
+    </button>
   );
 }

@@ -3,11 +3,21 @@ import { useApp } from '../AppContext';
 import { Section, TopBar, useAsync } from '../components/common';
 import { badgePermission, badgeSupported, requestBadgePermission } from '../../platform/badge';
 import type { BadgeMode } from '../../core/assistant';
-import { buildQuickLink, QUICK_TYPE_LABEL, type QuickIntent } from '../../core/quickLink';
+import { buildCommand, buildQuickLink, QUICK_TYPE_LABEL, type QuickIntent } from '../../core/quickLink';
 
-type Typ = Exclude<QuickIntent['typ'], 'test'>;
-const FIELDS: Record<Typ, [key: string, label: string, hint: string][]> = {
+export type Typ = Exclude<QuickIntent['typ'], 'test' | 'tag'>;
+export const FIELDS: Record<Typ, [key: string, label: string, hint: string][]> = {
   ausgabe: [['betrag', 'Betrag', 'z. B. 3,50'], ['text', 'Empfänger', 'z. B. Bäckerei'], ['zweck', 'Verwendungszweck', 'optional']],
+  einnahme: [['betrag', 'Betrag', 'z. B. 50'], ['text', 'Von', 'z. B. Rückerstattung'], ['zweck', 'Verwendungszweck', 'optional']],
+  termin: [['titel', 'Titel', 'z. B. Zahnarzt'], ['datum', 'Datum', 'heute, morgen oder JJJJ-MM-TT'], ['zeit', 'Uhrzeit', 'HH:MM, optional']],
+  bestellung: [['beschreibung', 'Was', 'z. B. Laufschuhe'], ['haendler', 'Händler', 'optional'], ['betrag', 'Betrag', 'optional']],
+  oeffnen: [['ziel', 'Ziel', 'finanzen, einkaufsliste, aufgaben, kalender, vorraete, zaehler, smarthome, backup …']],
+  backup: [],
+  dokument: [],
+  anwesenheit: [['status', 'Status', 'anwesend oder abwesend']],
+  szene: [['name', 'Szene', 'Name wie unter Automatisierungen']],
+  geraet: [['name', 'Gerät', 'Name wie unter Geräte'], ['aktion', 'Aktion', 'an oder aus']],
+  text: [['text', 'Text', 'z. B. Milch zur Einkaufsliste']],
   aufgabe: [['titel', 'Titel', 'z. B. Müll rausbringen'], ['faellig', 'Fällig', 'heute, morgen oder JJJJ-MM-TT']],
   einkauf: [['artikel', 'Artikel', 'z. B. Milch'], ['menge', 'Menge', 'optional']],
   vorrat: [['produkt', 'Produkt', 'Name wie in den Vorräten'], ['menge', 'Menge', 'z. B. 1']],
@@ -53,8 +63,8 @@ export function ShortcutsPage() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const url = buildQuickLink(base, { typ, ...Object.fromEntries(FIELDS[typ].map(([k]) => [k, (vals[`${typ}.${k}`] ?? '').trim()])) });
   const test = buildQuickLink(base, { typ: 'test' });
-  const copy = async (s: string) => {
-    try { await navigator.clipboard.writeText(s); toast('Link kopiert'); } catch { toast('Kopieren nicht möglich; Link bitte markieren und kopieren'); }
+  const copy = async (s: string, ok = 'Link kopiert') => {
+    try { await navigator.clipboard.writeText(s); toast(ok); } catch { toast('Kopieren nicht möglich; Link bitte markieren und kopieren'); }
   };
   const tpls = useAsync(() => app.quickTemplates(), [tick]);
   const [name, setName] = useState('');
@@ -96,9 +106,18 @@ export function ShortcutsPage() {
           <span className="small muted">Leere Felder fragt MyHome beim Öffnen ab.</span>
         </div>
       </Section>
-      <Section title="Links für Kurzbefehle">
+      <Section title="Kurzbefehle über die Zwischenablage">
         <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span className="small">Dieselben Angaben als Link, z. B. für die App „Kurzbefehle“ (Aktion „URL öffnen“). <b>Auf deinem iPhone öffnet iOS solche Links in Safari statt in MyHome</b> (getestet am 10.12.2026); Safari hat getrennte Daten. Nutze deshalb die Schnellvorlagen. Der Link-Test bleibt, falls sich das mit einem iOS-Update ändert.</span>
+          <span className="small">Weil iOS Links aus Kurzbefehlen in Safari öffnet, übergibt ein Kurzbefehl den Befehl über die Zwischenablage: Aktion „Text“ mit dem Befehl unten → „In Zwischenablage kopieren“ → MyHome öffnen → <b>+ → Aus Kurzbefehl einfügen</b>. MyHome prüft den Befehl und zeigt ein vorausgefülltes Formular; ohne Bestätigung wird nichts gespeichert. Anleitung für alle Kurzbefehle und Siri: <b>docs/KURZBEFEHLE.md</b>.</span>
+          <code className="small" style={{ wordBreak: 'break-all' }} data-testid="gebauter-befehl">{buildCommand(params)}</code>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="chip" onClick={() => void copy(buildCommand(params), 'Befehl kopiert')}>Befehl kopieren</button>
+          </div>
+        </div>
+      </Section>
+      <Section title="Links (öffnen in Safari)">
+        <div style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span className="small">Dieselben Angaben als Link. <b>Auf deinem iPhone öffnet iOS solche Links in Safari</b> (getestet am 10.12.2026). Safari zeigt dann eine Übergabe-Seite: ein Tipp kopiert den Eintrag, in MyHome fügst du ihn über + → Aus Kurzbefehl einfügen ein.</span>
           <code className="small" style={{ wordBreak: 'break-all' }} data-testid="gebauter-link">{url}</code>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="chip" onClick={() => void copy(url)}>Link kopieren</button>

@@ -13,13 +13,20 @@ import {
   newMasterSecret, newRecoveryKey, openSession, unwrapSecret, wrapWithPasskeyPrf, wrapWithPassphrase, wrapWithRecovery,
   type UnlockInput, type VaultSession, type WrappedSecret,
 } from '../core/crypto/keyring';
-import { createBackup, openBackup, backupFileName, type BackupHeader } from '../core/backup/backupFormat';
+import { createBackup, openBackup, backupFileName, verifyBackupWithSession, type BackupHeader } from '../core/backup/backupFormat';
+import { AutoBackup, backupStatus, type AutoBackupReason } from '../core/backup/autoBackup';
+import { storageEstimate } from '../platform/storage';
 import { fromBase64 } from '../core/crypto/encoding';
 import { evaluatePrf, registerPasskey } from '../platform/passkey';
 import { requestPersistence } from '../platform/storage';
 import { KEYRING_FILE, KEYRING_LOCAL_STORAGE, pickKeyring, serializeKeyring, type KeyEntry } from '../core/crypto/keyringFile';
 import { evaluateNotices, openNotices } from '../core/notices';
 import { weeklyReview } from '../core/weeklyReview';
+import { Presence } from '../core/presence';
+import { NfcTags } from '../core/nfc';
+import { buildSnapshot, type WidgetFull, type WidgetPrivacy } from '../core/widgetData';
+import { formatMoney, sum as sumMoney, money as toMoney } from '../core/money';
+import { addToHistory, dueAlarms, fromCalendar, fromNotices, fromPantry, fromReceivables, normalizeNotifyPrefs, remindersIcs, upcomingAlarms, type HistoryEntry, type NotifyPrefs, type Reminder } from '../core/notify';
 import { makeTemplate, validTemplates, type QuickTemplate } from '../core/quickLink';
 import { Assistant, BADGE_MODES, badgeCount, type BadgeMode } from '../core/assistant';
 import { setBadge } from '../platform/badge';
@@ -424,6 +431,54 @@ export class AppService {
     return { bytes, name: backupFileName(header), header };
   }
 
+  /** Automatische lokale Sicherungen (11.1). Nur Produktivraum, nur entsperrt. */
+  get autoBackup(): AutoBackup {
+    if (!this.prodDb || !this.session) throw new Error('Gesperrt');
+    const prod = this.prodDb;
+    const session = this.session;
+    return new AutoBackup({
+      settings: this.prodSettings,
+      blobs: this.vault.blobs,
+      create: () => this.createBackup(),
+      verify: (bytes) => verifyBackupWithSession(bytes, session),
+      latestChange: async () => (await prod.query<{ at: string | null }>('SELECT MAX(at) AS at FROM change_log'))[0]?.at ?? null,
+      freeBytes: async () => {
+        const e = await storageEstimate();
+        return e && e.quota ? e.quota - e.usage : null;
+      },
+    });
+  }
+
+  /** Auslöser für automatische Sicherungen; Fehler werden protokolliert und als Hinweis gemeldet. */
+  async runAutoBackup(reason: AutoBackupReason): Promise<boolean> {
+    if (!this.session || !this.prodDb) return false;
+    try {
+      const entry = await this.autoBackup.maybeRun(reason);
+      if (entry) logger.info('backup', 'automatisch', `${reason} ${entry.size} Bytes`);
+      return !!entry;
+    } catch (e) {
+      logger.error('backup', 'automatisch-fehlgeschlagen', (e as Error).message);
+      return false;
+    }
+  }
+
+  async backupStatus(now = new Date()) {
+    const ab = this.autoBackup;
+    const p = await new Assistant(this.prodSettings, this.registry).prefs();
+    const days = p.params['core.backup-alt']?.tage ?? 7;
+    return backupStatus(await ab.state(), await ab.prefs(), await this.prodSettings.get<string | null>('backup.lastAt', null), days, now);
+  }
+
+  /** Neueste (oder gewählte) automatische Sicherung als Datei für iCloud Drive. */
+  async autoBackupFile(id?: string): Promise<{ bytes: Uint8Array; name: string; id: string }> {
+    const ab = this.autoBackup;
+    const st = await ab.state();
+    const target = id ?? st.entries.find((e) => e.verifiedAt)?.id;
+    if (!target) throw new Error('Noch keine geprüfte automatische Sicherung');
+    const { entry, bytes } = await ab.read(target);
+    return { bytes, name: entry.name.split('/').pop()!, id: entry.id };
+  }
+
   async recordBackup(rec: BackupRecord) {
     const s = this.prodSettings;
     const list = await s.get<BackupRecord[]>('backup.history', []);
@@ -455,8 +510,11 @@ export class AppService {
 
     // Dokumentdateien zuerst ablegen (neue Dateinamen, vorhandene bleiben für die Sicherungskopie erhalten).
     await new DocumentStore(this.prodDb, this.store, this.vault.blobs, session.dataKey, 'produktiv').importFiles(files.filter((f) => f.name.startsWith('docs/')));
+    // Liste der automatischen Sicherungen gehört zum Gerät (Dateien liegen hier), nicht zum Backup.
+    const autoState = await this.prodSettings.get<unknown>('backup.auto', null);
     await this.prodDb.importBytes(dbFile.bytes);
     await this.prodDb.run('DELETE FROM keyring');
+    await this.prodSettings.set('backup.auto', autoState ?? { entries: [], lastError: null, lastChangeSeen: null });
     const sim = await WorkerDatabase.open('simulation', this.session.dbKey);
     try {
       await new DocumentStore(sim, null as unknown as EntityStore, this.vault.blobs, this.session.dataKey, 'simulation').rewrapKeys(this.session.dataKey, session.dataKey);
@@ -509,6 +567,129 @@ export class AppService {
     await setBadge(badgeCount(open, mode));
   }
 
+  // ---------- Anwesenheit (11.7) und NFC (11.6) ----------
+  /** Anwesenheit des aktiven Datenraums; ein Wechsel startet passende Automatisierungen. */
+  get presence() {
+    return new Presence(this.settings, async (st) => {
+      logger.info('anwesenheit', 'gewechselt', `${st.status} (${st.source})`);
+      if (this.registry.isEnabled('smarthome.automations') && (st.status === 'anwesend' || st.status === 'abwesend')) {
+        try { await this.automations.onPresence(st.status); } catch (e) { logger.error('anwesenheit', 'regeln-fehlgeschlagen', (e as Error).message); }
+      }
+    });
+  }
+  get nfc() { return new NfcTags(this.settings); }
+
+  // ---------- Widget-Schnittstelle (11.5) ----------
+  /** Rohdaten für Widgets aus den aktiven Modulen (Momentaufnahme). */
+  async widgetFull(now = new Date()): Promise<WidgetFull> {
+    const on = (id: string) => this.registry.isEnabled(id);
+    const today = localDate(now);
+    const month = today.slice(0, 7);
+    const in14 = localDate(new Date(now.getTime() + 14 * 86_400_000));
+    const out: WidgetFull = { finanzen: null, organisation: null, haushalt: null, smarthome: null };
+    const tasks = await this.tasks.list(today).catch(() => []);
+    if (on('finance.ledger')) {
+      const t = await this.ledger.totals(`${month}-01`, today);
+      let budgetLeft: string | null = null;
+      let budgetState: NonNullable<WidgetFull['finanzen']>['budgetState'] = 'keins';
+      let savingsPercent: number | null = null;
+      if (on('finance.planning')) {
+        const b = (await this.planning.budgets(month)).filter((x) => x.is_active);
+        if (b.length) {
+          budgetLeft = formatMoney(sumMoney(b.map((x) => x.left)));
+          budgetState = b.some((x) => x.level === 'ueberschritten') ? 'ueberschritten' : b.some((x) => x.level === 'warnung') ? 'knapp' : 'ok';
+        }
+        const g = (await this.planning.goals(today)).filter((x) => x.target.minor > 0n);
+        if (g.length) savingsPercent = Math.round(g.reduce((a, x) => a + x.progress.percent, 0) / g.length);
+      }
+      out.finanzen = { income: formatMoney(t.income), expense: formatMoney(t.expense.minor < 0n ? toMoney(-t.expense.minor) : t.expense), budgetLeft, budgetState, savingsPercent };
+    }
+    {
+      const entries = await this.calendar.entries(today, in14, today, { kinds: ['termin', 'frist'] }).catch(() => []);
+      out.organisation = {
+        tasksToday: tasks.filter((x) => x.due_date === today && x.category !== 'Putzen').map((x) => x.title),
+        overdue: tasks.filter((x) => x.overdue).length,
+        nextEvents: entries.filter((e) => e.kind === 'termin').slice(0, 3).map((e) => ({ date: e.date, time: e.time ?? null, title: e.title })),
+        deadlines: entries.filter((e) => e.kind === 'frist').map((e) => ({ date: e.date, title: e.title })),
+      };
+    }
+    if (on('household.shopping') || on('household.cleaning') || on('org.waste')) {
+      const shopping = on('household.shopping') ? (await this.shopping.items(await this.shopping.defaultList())).filter((i) => !i.checked).map((i) => i.name) : [];
+      const cleaningDue = tasks.filter((x) => x.category === 'Putzen' && x.due_date && x.due_date <= today).map((x) => x.title);
+      const waste = on('org.waste') ? (await this.waste.pickups(today, in14))[0] : undefined;
+      out.haushalt = { shopping, cleaningDue, nextWaste: waste ? { date: waste.date, type: waste.typeName } : null };
+    }
+    if (on('smarthome.devices') || on('energy.climate')) {
+      const rooms = on('energy.climate') ? (await this.climate.overview(now)).filter((r) => r.latest).map((r) => ({ name: r.roomName, temperature: r.latest!.temperature?.replace('.', ',') ?? null, humidity: r.latest!.humidity })) : [];
+      const devs = on('smarthome.devices') ? await this.devices.list() : [];
+      const scenes = on('smarthome.automations') ? (await this.automations.scenes()).map((x) => x.name) : [];
+      out.smarthome = { rooms, devicesOn: devs.filter((d) => d.state.on === true).length, unavailable: devs.filter((d) => !d.available).length, scenes };
+    }
+    return out;
+  }
+  async widgetSnapshot(privacy: WidgetPrivacy, now = new Date()) {
+    return buildSnapshot(await this.widgetFull(now), privacy, now);
+  }
+
+  // ---------- Erinnerungen (11.2) ----------
+  async notifyPrefs(): Promise<NotifyPrefs> {
+    return normalizeNotifyPrefs(await this.settings.get<unknown>('notify.prefs', null));
+  }
+  async setNotifyPrefs(p: Partial<NotifyPrefs>) {
+    const next = normalizeNotifyPrefs({ ...(await this.notifyPrefs()), ...p });
+    await this.settings.set('notify.prefs', next);
+    return next;
+  }
+  /** Alle Anlässe der nächsten `days` Tage aus den aktiven Modulen. */
+  async reminders(now = new Date(), days = 60): Promise<Reminder[]> {
+    const today = localDate(now);
+    const until = localDate(new Date(now.getTime() + days * 86_400_000));
+    const on = (id: string) => this.registry.isEnabled(id);
+    const out: Reminder[] = [];
+    const safe = async (label: string, fn: () => Promise<Reminder[]>) => {
+      try { out.push(...await fn()); } catch (e) { logger.error('erinnerungen', `${label}-fehlgeschlagen`, (e as Error).message); }
+    };
+    await safe('kalender', async () => {
+      const tasks = await this.tasks.list(today);
+      const maint = new Set(tasks.filter((t) => t.source_module === 'home.maintenance').map((t) => t.id));
+      const kinds = (['frist', 'aufgabe', 'zahlung', 'abfuhr', ...(on('org.calendar') ? ['termin'] : [])]) as ('frist' | 'aufgabe' | 'zahlung' | 'abfuhr' | 'termin')[];
+      // Überfällige Aufgaben ab 14 Tagen zurück, damit sie nicht verschwinden
+      return fromCalendar(await this.calendar.entries(localDate(new Date(now.getTime() - 14 * 86_400_000)), until, today, { kinds }), today, maint)
+        .filter((r) => r.date >= today || r.category === 'aufgaben' || r.category === 'wartung');
+    });
+    if (on('household.pantry')) await safe('vorraete', async () => fromPantry(await this.pantry.expiring(today, 3), today));
+    if (on('finance.planning')) await safe('forderungen', async () => fromReceivables((await this.planning.receivables(today)).filter((r) => r.open.minor > 0n), today));
+    await safe('hinweise', async () => fromNotices(await openNotices(this.need(), new Set(this.registry.enabledIds()), now), today));
+    return out;
+  }
+  async notifyHistory(): Promise<HistoryEntry[]> {
+    const h = await this.settings.get<HistoryEntry[]>('notify.history', []);
+    return Array.isArray(h) ? h : [];
+  }
+  /** Prüft fällige Erinnerungen, legt sie im Verlauf ab und gibt die neuen zurück. */
+  async checkReminders(now = new Date()): Promise<HistoryEntry[]> {
+    const p = await this.notifyPrefs();
+    const history = await this.notifyHistory();
+    const due = dueAlarms(await this.reminders(now), p, now, history);
+    if (!due.length) return [];
+    const next = addToHistory(history, due, p, now);
+    await this.settings.set('notify.history', next);
+    return next.slice(0, due.length);
+  }
+  async upcomingReminders(now = new Date()) {
+    return upcomingAlarms(await this.reminders(now), await this.notifyPrefs(), now, 14);
+  }
+  async markRemindersRead(keys?: string[]) {
+    const h = await this.notifyHistory();
+    await this.settings.set('notify.history', h.map((e) => (!keys || keys.includes(e.key) ? { ...e, read: true } : e)));
+  }
+  async clearReminderHistory() {
+    await this.settings.set('notify.history', []);
+  }
+  async remindersIcs(now = new Date()) {
+    return remindersIcs(await this.reminders(now), await this.notifyPrefs(), localDate(now), { now });
+  }
+
   // ---------- Hinweise ----------
   async refreshNotices() {
     if (this.registry.isEnabled('finance.ledger')) {
@@ -528,6 +709,7 @@ export class AppService {
     await evaluateNotices(this.need(), this.registry, {
       lastBackupAt: await this.prodSettings.get<string | null>('backup.lastAt', null),
       persistentStorage: this.persistent,
+      backupStatus: await this.backupStatus().catch(() => null),
     }, new Date(), await this.assistant.prefs());
     try { await this.updateBadge(); } catch (e) { logger.error('kennzeichen', 'aktualisieren-fehlgeschlagen', (e as Error).message); }
   }

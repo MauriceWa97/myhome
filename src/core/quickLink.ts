@@ -9,15 +9,40 @@ import { parseQty } from './quantity';
 export type QuickIntent =
   | { typ: 'ausgabe'; betrag: string | null; text: string | null; zweck: string | null }
   | { typ: 'aufgabe'; titel: string; faellig: string | null }
-  | { typ: 'einkauf'; artikel: string; menge: string | null }
+  | { typ: 'einkauf'; artikel: string; menge: string | null; einheit?: string | null }
   | { typ: 'vorrat'; produkt: string; menge: string | null }
   | { typ: 'zaehler'; zaehler: string | null; stand: string | null }
-  | { typ: 'test' };
+  | { typ: 'test' }
+  // Ab 11.3 (Kurzbefehle, Sprache, NFC):
+  | { typ: 'einnahme'; betrag: string | null; text: string | null; zweck: string | null }
+  | { typ: 'termin'; titel: string; datum: string | null; zeit: string | null }
+  | { typ: 'bestellung'; beschreibung: string; haendler: string | null; betrag: string | null }
+  | { typ: 'oeffnen'; ziel: OpenTarget }
+  | { typ: 'backup' }
+  | { typ: 'dokument' }
+  | { typ: 'anwesenheit'; status: 'anwesend' | 'abwesend' }
+  | { typ: 'szene'; name: string }
+  | { typ: 'geraet'; name: string; aktion: 'an' | 'aus' }
+  | { typ: 'tag'; id: string }
+  | { typ: 'text'; text: string };
 
-export const QUICK_TYPES = ['ausgabe', 'aufgabe', 'einkauf', 'vorrat', 'zaehler', 'test'] as const;
-export const QUICK_TYPE_LABEL: Record<QuickIntent['typ'], string> = { ausgabe: 'Ausgabe', aufgabe: 'Aufgabe', einkauf: 'Einkauf', vorrat: 'Vorrat verbraucht', zaehler: 'Zählerstand', test: 'Link-Test' };
+export const OPEN_TARGETS = ['uebersicht', 'finanzen', 'einkaufsliste', 'aufgaben', 'kalender', 'vorraete', 'zaehler', 'smarthome', 'assistent', 'backup', 'erinnerungen', 'dokumente', 'waesche', 'putzen'] as const;
+export type OpenTarget = typeof OPEN_TARGETS[number];
+export const OPEN_TARGET_LABEL: Record<OpenTarget, string> = {
+  uebersicht: 'Übersicht', finanzen: 'Finanzübersicht', einkaufsliste: 'Einkaufsliste', aufgaben: 'Aufgaben', kalender: 'Kalender', vorraete: 'Vorräte', zaehler: 'Zähler',
+  smarthome: 'Smart Home', assistent: 'Assistent', backup: 'Backup', erinnerungen: 'Erinnerungen', dokumente: 'Dokumente', waesche: 'Wäsche', putzen: 'Putzplan',
+};
+
+export const QUICK_TYPES = ['ausgabe', 'einnahme', 'aufgabe', 'termin', 'einkauf', 'vorrat', 'zaehler', 'bestellung', 'oeffnen', 'backup', 'dokument', 'anwesenheit', 'szene', 'geraet', 'tag', 'text', 'test'] as const;
+export const QUICK_TYPE_LABEL: Record<QuickIntent['typ'], string> = {
+  ausgabe: 'Ausgabe', einnahme: 'Einnahme', aufgabe: 'Aufgabe', termin: 'Termin', einkauf: 'Einkauf', vorrat: 'Vorrat verbraucht', zaehler: 'Zählerstand', bestellung: 'Bestellung',
+  oeffnen: 'Öffnen', backup: 'Backup', dokument: 'Dokument hinzufügen', anwesenheit: 'Anwesenheit', szene: 'Szene', geraet: 'Gerät schalten', tag: 'NFC-Tag', text: 'Freitext', test: 'Link-Test',
+};
 /** Modul, das für den Typ aktiv sein muss. */
-export const QUICK_TYPE_MODULE: Record<QuickIntent['typ'], string | null> = { ausgabe: 'finance.ledger', aufgabe: 'org.tasks', einkauf: 'household.shopping', vorrat: 'household.pantry', zaehler: null, test: null };
+export const QUICK_TYPE_MODULE: Record<QuickIntent['typ'], string | null> = {
+  ausgabe: 'finance.ledger', einnahme: 'finance.ledger', aufgabe: 'org.tasks', termin: 'org.calendar', einkauf: 'household.shopping', vorrat: 'household.pantry', zaehler: null, bestellung: 'org.orders',
+  oeffnen: null, backup: null, dokument: null, anwesenheit: null, szene: 'smarthome.automations', geraet: 'smarthome.devices', tag: null, text: null, test: null,
+};
 
 export class QuickLinkError extends Error {}
 
@@ -52,6 +77,7 @@ function due(v: string | null, today: string): string | null {
   if (!s) return null;
   if (s === 'heute') return today;
   if (s === 'morgen') return addDays(today, 1);
+  if (s === 'übermorgen' || s === 'uebermorgen') return addDays(today, 2);
   if (DATE.test(s) && !Number.isNaN(Date.parse(s))) return s;
   throw new QuickLinkError('Fälligkeit bitte als heute, morgen oder JJJJ-MM-TT');
 }
@@ -73,7 +99,8 @@ export function parseQuickLink(hash: string, today: string): QuickIntent | null 
     case 'einkauf': {
       const artikel = text(p.get('artikel'));
       if (!artikel) throw new QuickLinkError('Artikel fehlt');
-      return { typ, artikel, menge: qty(p.get('menge')) };
+      const einheit = text(p.get('einheit'));
+      return { typ, artikel, menge: qty(p.get('menge')), ...(einheit ? { einheit: einheit.slice(0, 10) } : {}) };
     }
     case 'vorrat': {
       const produkt = text(p.get('produkt'));
@@ -82,8 +109,75 @@ export function parseQuickLink(hash: string, today: string): QuickIntent | null 
     }
     case 'zaehler': return { typ, zaehler: text(p.get('zaehler')), stand: qty(p.get('stand')) };
     case 'test': return { typ };
+    case 'einnahme': return { typ, betrag: amount(p.get('betrag')), text: text(p.get('text')), zweck: text(p.get('zweck')) };
+    case 'termin': {
+      const titel = text(p.get('titel'));
+      if (!titel) throw new QuickLinkError('Titel fehlt');
+      const zeit = text(p.get('zeit'));
+      if (zeit && !/^([01]\d|2[0-3]):[0-5]\d$/.test(zeit)) throw new QuickLinkError('Uhrzeit bitte als HH:MM');
+      return { typ, titel, datum: due(p.get('datum'), today), zeit };
+    }
+    case 'bestellung': {
+      const beschreibung = text(p.get('beschreibung')) ?? text(p.get('titel'));
+      if (!beschreibung) throw new QuickLinkError('Beschreibung fehlt');
+      return { typ, beschreibung, haendler: text(p.get('haendler')), betrag: amount(p.get('betrag')) };
+    }
+    case 'oeffnen': {
+      const ziel = text(p.get('ziel'))?.toLowerCase() as OpenTarget | undefined;
+      if (!ziel || !OPEN_TARGETS.includes(ziel)) throw new QuickLinkError('Unbekanntes Ziel');
+      return { typ, ziel };
+    }
+    case 'backup': return { typ };
+    case 'dokument': return { typ };
+    case 'anwesenheit': {
+      const st = text(p.get('status'))?.toLowerCase();
+      if (st !== 'anwesend' && st !== 'abwesend') throw new QuickLinkError('Status bitte anwesend oder abwesend');
+      return { typ, status: st };
+    }
+    case 'szene': {
+      const name = text(p.get('name'));
+      if (!name) throw new QuickLinkError('Szene fehlt');
+      return { typ, name };
+    }
+    case 'geraet': {
+      const name = text(p.get('name'));
+      const aktion = text(p.get('aktion'))?.toLowerCase();
+      if (!name) throw new QuickLinkError('Gerät fehlt');
+      if (aktion !== 'an' && aktion !== 'aus') throw new QuickLinkError('Aktion bitte an oder aus');
+      return { typ, name, aktion };
+    }
+    case 'tag': {
+      const id = text(p.get('id'));
+      if (!id || !/^[a-z0-9]{6,16}$/.test(id)) throw new QuickLinkError('Tag-Kennung ungültig');
+      return { typ, id };
+    }
+    case 'text': {
+      const t = text(p.get('text'));
+      if (!t) throw new QuickLinkError('Text fehlt');
+      return { typ, text: t };
+    }
     default: throw new QuickLinkError('Unbekannter Typ');
   }
+}
+
+/**
+ * Befehl aus der Zwischenablage (11.3): Kurzbefehle, Safari-Übergabe und NFC-Automationen legen
+ * `myhome:typ=…&…` (oder einen MyHome-Link) in die Zwischenablage. Gibt null zurück, wenn der
+ * Text kein MyHome-Befehl ist – fremde Inhalte der Zwischenablage werden nicht ausgewertet.
+ */
+export function parseCommand(raw: string, today: string): QuickIntent | null {
+  const s = (raw ?? '').trim();
+  if (s.length > 1500) throw new QuickLinkError('Befehl zu lang');
+  const m = /^myhome:\/{0,2}(.*)$/i.exec(s);
+  if (m) return parseQuickLink(`#/neu?${m[1]!.replace(/^\?/, '')}`, today);
+  const h = /#\/neu(\?.*)?$/.exec(s);
+  if (h && /^https:\/\/[^\s]+$/.test(s)) return parseQuickLink(`#/neu${h[1] ?? ''}`, today);
+  return null;
+}
+
+/** Text für die Zwischenablage (Gegenstück zu parseCommand). */
+export function buildCommand(params: Record<string, string>): string {
+  return `myhome:${new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '')).toString()}`;
 }
 
 /** Baut einen Link (für die Kurzbefehle-Vorlagen). */

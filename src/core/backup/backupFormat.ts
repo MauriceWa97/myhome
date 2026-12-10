@@ -111,22 +111,41 @@ export function readBackupHeader(bytes: Uint8Array): { header: BackupHeader; hea
 
 /** Entschlüsselt und prüft ein Backup vollständig. Verändert keine Daten. */
 export async function openBackup(bytes: Uint8Array, input: UnlockInput): Promise<{ header: BackupHeader; files: BackupFile[]; session: VaultSession }> {
-  const { header, headerBytes, bodyOffset } = readBackupHeader(bytes);
+  const { header } = readBackupHeader(bytes);
   const entry = header.keys.find((k) => k.kind === input.kind);
   if (!entry) throw new BackupError('Dieses Backup enthält keinen passenden Schlüssel');
   const secret = await unwrapSecret(entry, input);
   const session = await openSession(secret);
   secret.fill(0);
+  const files = await decryptBody(bytes, session);
+  return { header, files, session };
+}
+
+/**
+ * Integritätsprüfung mit der entsperrten Sitzung (11.1): entschlüsselt alle Blöcke und
+ * prüft jede Prüfsumme, ohne Passphrase-Eingabe. Gleiche Prüfung wie bei der Wiederherstellung.
+ */
+export async function verifyBackupWithSession(bytes: Uint8Array, session: VaultSession): Promise<{ header: BackupHeader; files: { name: string; size: number }[] }> {
+  const { header } = readBackupHeader(bytes);
+  const files = await decryptBody(bytes, session);
+  return { header, files: files.map((f) => ({ name: f.name, size: f.bytes.length })) };
+}
+
+async function decryptBody(bytes: Uint8Array, session: VaultSession): Promise<BackupFile[]> {
+  const { header, headerBytes, bodyOffset } = readBackupHeader(bytes);
   const key = await session.deriveBackupKey(fromBase64(header.backupSalt));
   const hHash = await sha256Hex(headerBytes);
-
   const chunks: Uint8Array[] = [];
   let o = bodyOffset;
   for (let i = 0; i < header.chunkCount; i++) {
     const len = readU32(bytes, o);
     const ct = bytes.subarray(o + 4, o + 4 + len);
     if (ct.length !== len) throw new BackupError('Backup-Datei ist unvollständig');
-    chunks.push(await aesDecrypt(key, ct, aad(hHash, i, i === header.chunkCount - 1)));
+    try {
+      chunks.push(await aesDecrypt(key, ct, aad(hHash, i, i === header.chunkCount - 1)));
+    } catch {
+      throw new BackupError('Backup ist beschädigt oder gehört zu einem anderen Schlüssel');
+    }
     o += 4 + len;
   }
   if (o !== bytes.length) throw new BackupError('Unerwartete Daten am Ende der Backup-Datei');
@@ -141,7 +160,7 @@ export async function openBackup(bytes: Uint8Array, input: UnlockInput): Promise
     files.push({ name: f.name, bytes: b });
     p += f.size;
   }
-  return { header, files, session };
+  return files;
 }
 
 export function backupFileName(h: BackupHeader): string {
