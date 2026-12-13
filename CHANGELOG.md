@@ -2,6 +2,11 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.50.1] – 2026-12-13 · Praxisphase: Darstellung iPhone 14 Plus
+
+### Behoben
+- Der App-Rahmen ist jetzt fest an die Bildschirmränder gebunden; im Home-Bildschirm-Modus von iOS kann unten kein freier Streifen mehr entstehen. Geprüft bei 428 × 926 pt am Rechner, **noch nicht auf dem iPhone verifiziert**.
+
 ## [0.50.0] – 2026-12-10 · Phase 11, Arbeitspakete 11.8–11.11
 
 ### Hinzugefügt
