@@ -2,6 +2,14 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.50.3] – 2026-12-13 · Praxisphase: Masken und Updates
+
+### Behoben
+- Masken (z. B. „Konto anlegen“) haben oben rechts einen Schließen-Knopf; nach unten Wischen am Griff schließt sie; der Kopf bleibt beim Scrollen sichtbar; Scrollen in der Maske schiebt die Seite dahinter nicht mehr mit.
+- Nach dem Schließen der Tastatur setzt MyHome die verschobene Ansicht zurück (bekannter iOS-Fehler, durch den feste Elemente „hängen“).
+- Die App sucht jetzt bei jedem Zurückkehren nach Updates; die Karte „Update verfügbar“ erscheint dadurch zuverlässiger. Eingespielt wird weiterhin erst nach Bestätigung.
+- **Noch nicht auf dem iPhone verifiziert.**
+
 ## [0.50.2] – 2026-12-13 · Praxisphase: Streifen unten (iPhone 14 Plus)
 
 ### Behoben

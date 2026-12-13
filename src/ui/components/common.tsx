@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
@@ -47,10 +47,19 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  // Nach unten wischen am Griff schließt die Maske (wie bei iOS-Blättern).
+  const startY = useRef<number | null>(null);
+  const [drag, setDrag] = useState(0);
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <div className="grabber" />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} style={drag ? { transform: `translateY(${drag}px)` } : undefined}>
+        <div className="sheet-head"
+          onTouchStart={(e) => { startY.current = e.touches[0]?.clientY ?? null; }}
+          onTouchMove={(e) => { if (startY.current !== null) setDrag(Math.max(0, (e.touches[0]?.clientY ?? 0) - startY.current)); }}
+          onTouchEnd={() => { const d = drag; startY.current = null; setDrag(0); if (d > 80) onClose(); }}>
+          <div className="grabber" />
+          <button type="button" className="sheet-close" aria-label="Maske schließen" onClick={onClose}><Icon name="close" size={18} /></button>
+        </div>
         {children}
       </div>
     </div>,

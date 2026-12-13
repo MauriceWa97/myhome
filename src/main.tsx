@@ -12,7 +12,14 @@ function Root() {
   const [update, setUpdate] = useState<((reload?: boolean) => Promise<void>) | null>(null);
   useEffect(() => {
     // Updates werden nicht automatisch eingespielt, sondern erst nach Bestätigung.
-    const fn = registerSW({ onNeedRefresh: () => setNeedRefresh(true) });
+    const fn = registerSW({
+      onNeedRefresh: () => setNeedRefresh(true),
+      // Home-Bildschirm-Apps laden selten neu: beim Zurückkehren in die App nach Updates sehen (eingespielt wird weiter erst nach Bestätigung).
+      onRegisteredSW: (_url, r) => {
+        if (!r) return;
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void r.update().catch(() => {}); });
+      },
+    });
     setUpdate(() => fn);
   }, []);
   return <App updater={{ needRefresh, apply: async () => { await update?.(true); } }} />;

@@ -128,8 +128,10 @@ button.row:active { background: var(--bg-2); }
 
 /* Overlays */
 .sheet-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: calc(0px - var(--gap-b, 0px)); background: rgba(0, 0, 0, .5); z-index: 20; display: flex; align-items: flex-end; animation: fade .2s; }
-.sheet { background: var(--bg-1); width: 100%; border-radius: 14px 14px 0 0; padding: 8px 16px calc(var(--safe-b) + 16px); max-height: 90%; overflow-y: auto; animation: up .25s ease-out; }
-.sheet .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--bg-3); margin: 0 auto 10px; }
+.sheet { background: var(--bg-1); width: 100%; border-radius: 14px 14px 0 0; padding: 0 16px calc(var(--safe-b) + 16px); max-height: calc(100% - var(--safe-t) - 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; animation: up .25s ease-out; }
+.sheet-head { position: sticky; top: 0; z-index: 2; background: var(--bg-1); padding: 8px 0 6px; margin-bottom: 4px; touch-action: none; }
+.sheet-close { position: absolute; right: -4px; top: 6px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--bg-3); color: var(--text); display: flex; align-items: center; justify-content: center; }
+.sheet .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--bg-3); margin: 6px auto 14px; }
 .sheet .group { background: var(--bg-2); }
 .toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-b) + 140px - var(--gap-b, 0px)); background: var(--bg-2); border-radius: 12px; padding: 12px 14px; z-index: 30; box-shadow: 0 8px 30px rgba(0,0,0,.5); animation: up .2s; }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }

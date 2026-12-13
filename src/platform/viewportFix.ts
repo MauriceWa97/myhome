@@ -23,4 +23,12 @@ export function installViewportFix() {
   apply();
   window.addEventListener('resize', apply);
   window.addEventListener('orientationchange', () => setTimeout(apply, 300));
+  // iOS-Fehler: Nach dem Schließen der Tastatur bleibt die Ansicht verschoben, feste Elemente „hängen“.
+  // Wenn kein Eingabefeld mehr aktiv ist, Ansicht zurücksetzen.
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || !['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) { window.scrollTo(0, 0); apply(); }
+    }, 80);
+  });
 }

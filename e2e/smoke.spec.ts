@@ -1917,7 +1917,7 @@ test('Simulator: Fehlerfälle im Simulationsraum, Daten nur dort sichtbar', asyn
   await expect(r.getByText('−40 °C im Wohnzimmer: abgefangen')).toBeVisible();
   await expect(r.getByText('nicht abgefangen')).toHaveCount(0);
   await page.screenshot({ path: 'e2e-out/53-simulator.png', fullPage: true });
-  await r.getByRole('button', { name: 'Schließen' }).click();
+  await r.getByRole('button', { name: 'Schließen', exact: true }).click();
 
   // Simulierte Daten sind unter Zuhause sichtbar und als simuliert gekennzeichnet
   await page.getByRole('button', { name: 'Zuhause', exact: true }).click();
@@ -2072,7 +2072,7 @@ test('Automatisierungen: Szene mit Bestätigung, Regel mit Konflikt-Warnung und 
   await r.getByRole('button', { name: 'Trockenlauf' }).click();
   await expect(r.getByText(/Deckenlicht: ein \(geplant\)/)).toBeVisible();
   await page.screenshot({ path: 'e2e-out/55-automationen.png', fullPage: true });
-  await r.getByRole('button', { name: 'Schließen' }).click();
+  await r.getByRole('button', { name: 'Schließen', exact: true }).click();
   await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
   await expect(page.getByText(/Trockenlauf · von Hand/)).toBeVisible();
   expect(errors).toEqual([]);
@@ -2315,4 +2315,11 @@ test('Kurzbefehle, Sprache, NFC und Anwesenheit (11.3–11.7)', async ({ page, c
   await expect(page.getByText('Adresse gespeichert')).toBeVisible();
   await expect(page.getByLabel('Verbindungsweg Unterwegs')).toHaveValue('tailscale');
   await page.screenshot({ path: 'e2e-out/96-fernzugriff.png' });
+  // Jede Maske hat einen Schließen-Knopf oben rechts
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Übersicht' }).click();
+  await page.getByRole('button', { name: 'Schnellerfassung' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Maske schließen' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
