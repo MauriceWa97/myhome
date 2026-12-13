@@ -135,6 +135,7 @@ Abnahme: Waschmaschinen-Durchlauf (ARCHITEKTUR.md §5) ohne Doppelerfassung.
 | 4.5 | Abfallkalender: Abfuhrtermine manuell/Regeln, ICS-Import der Kommune, Erinnerungen; danach Entscheidungsvorlage PWA vs. native App (Erinnerungen) | **fertig (0.20.0)**, Vorlage `docs/ENTSCHEIDUNGSVORLAGE-PWA-NATIV.md` |
 
 ## Tests
+- Ab 0.50.2: 361 Einheits-/Integrationstests (neu: Lückenmessung unten) und 41 End-to-End-Abläufe grün.
 - Ab 0.50.1: 359 Einheits-/Integrationstests und 41 End-to-End-Abläufe grün; Seitenprüfung bei 428 × 926 pt ohne seitliches Überlaufen.
 - Ab 0.50.0: 359 Einheits-/Integrationstests (neu: Gerätemodell/Diagnose, Fernzugriffs-Verbinder gegen nachgebaute Gegenstelle, Assistent 11.10) und 41 End-to-End-Abläufe grün (Smart Home mit Wassermelder und Diagnose, Fernzugriff). Nur Chrome am Rechner.
 - Ab 0.49.0: 348 Einheits-/Integrationstests (neu: automatische Sicherung, Erinnerungen, Sprache, Anwesenheit/NFC, Widget-Daten) und 41 End-to-End-Abläufe grün (neu: Erinnerungszentrale; Kurzbefehle, Sprache, NFC, Anwesenheit, Widgets). Nur Chrome am Rechner; iPhone-Prüfung offen.

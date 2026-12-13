@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
 import './ui/styles.css';
+import { installViewportFix } from './platform/viewportFix';
+
+installViewportFix();
 
 function Root() {
   const [needRefresh, setNeedRefresh] = useState(false);

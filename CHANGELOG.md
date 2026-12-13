@@ -2,6 +2,11 @@
 
 Format angelehnt an „Keep a Changelog“; Versionen nach SemVer.
 
+## [0.50.2] – 2026-12-13 · Praxisphase: Streifen unten (iPhone 14 Plus)
+
+### Behoben
+- Schwarzer Streifen unter der Tab-Leiste in der Home-Bildschirm-App: iOS meldet das Fenster dort um die Höhe der Statusleiste zu kurz (Screenshot vom 13.12.2026, 47 pt). MyHome misst diese Lücke beim Start und bei Drehung und verlängert App-Rahmen, Tab-Leiste, Plus-Knopf, Hinweise und Blätter entsprechend nach unten (`src/platform/viewportFix.ts`). **Noch nicht auf dem iPhone verifiziert.**
+
 ## [0.50.1] – 2026-12-13 · Praxisphase: Darstellung iPhone 14 Plus
 
 ### Behoben
